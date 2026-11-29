@@ -12,4 +12,18 @@ describe('DescriptionList (MAIR-930)', () => {
     expect(terms[0].style.width).toBe('min(100%, 200px)');
     expect((await axe(container)).violations).toEqual([]);
   });
+
+  it('MAIR-1260: stacked layout keeps the label above the value at every width', () => {
+    const { container } = render(<DescriptionList layout="stacked" items={[{ label: 'Service', value: 'Direction générale' }]} />);
+    const row = screen.getByRole('term').parentElement as HTMLElement;
+    expect(container.querySelector('dl')).toHaveAttribute('data-layout', 'stacked');
+    expect(row.className).not.toContain('sm:flex-row');
+    expect(screen.getByRole('term').style.width).toBe('');
+  });
+
+  it('MAIR-1260: the default layout is still inline', () => {
+    const { container } = render(<DescriptionList items={[{ label: 'Service', value: 'Direction générale' }]} />);
+    expect(container.querySelector('dl')).toHaveAttribute('data-layout', 'inline');
+    expect((screen.getByRole('term').parentElement as HTMLElement).className).toContain('sm:flex-row');
+  });
 });

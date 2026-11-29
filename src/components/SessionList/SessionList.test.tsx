@@ -199,3 +199,15 @@ describe('MAIR-1260 SessionList artifact details', () => {
     expect(screen.getAllByRole('columnheader').at(-1)).toHaveTextContent('Actions');
   });
 });
+
+describe('MAIR-1260 SessionList columns follow the Settings artifact', () => {
+  it('sizes the five columns 342 / 149 / 186 / 201 / 134 px (+16 px gap) with sentence-case headers', () => {
+    const { container } = render(<SessionList sessions={sessions} currentSessionId="cur" onRevoke={jest.fn()} timeZone="Europe/Paris" now={NOW} />);
+    const cols = Array.from(container.querySelectorAll('colgroup col')) as HTMLElement[];
+    expect(cols.slice(0, 5).map(col => col.style.width)).toEqual(['358px', '165px', '202px', '217px', '150px']);
+    const head = container.querySelector('thead') as HTMLElement;
+    expect(head.className).not.toContain('uppercase');
+    expect(within(head).getByText('Appareil').className).toContain('py-2.5');
+    expect((container.querySelector('tbody td') as HTMLElement).className).toContain('py-[11px]');
+  });
+});
