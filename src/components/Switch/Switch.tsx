@@ -21,7 +21,17 @@ export interface SwitchProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonE
   layout?: 'inline' | 'row';
 }
 
-const trackHeight: Record<Size, number> = { xs: 16, s: 20, m: 24, l: 28, xl: 32 };
+/**
+ * Track per size: height, width and the knob inset. MAIR-1260 (29/11 Figma pass): size m is 44×26 with a
+ * 20 px knob inset by 3 px, like the artifacts; the other sizes keep their 2 px inset and 1.8 ratio.
+ */
+const tracks: Record<Size, { height: number; width: number; inset: number }> = {
+  xs: { height: 16, width: 28.8, inset: 2 },
+  s: { height: 20, width: 36, inset: 2 },
+  m: { height: 26, width: 44, inset: 3 },
+  l: { height: 28, width: 50.4, inset: 2 },
+  xl: { height: 32, width: 57.6, inset: 2 },
+};
 
 /** Toggle applied immediately (MAIR-608, Figma `Base/Switch`): a `role=switch` button, keyboard and form friendly. */
 export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(function Switch(
@@ -32,7 +42,8 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(function 
   const switchId = id ?? `switch-${generated}`;
   const [internal, setInternal] = React.useState(defaultChecked);
   const on = checked ?? internal;
-  const height = trackHeight[size];
+  const { height, width, inset } = tracks[size];
+  const knob = height - inset * 2;
   const toggle = (event: React.MouseEvent<HTMLButtonElement>) => {
     onClick?.(event);
     if (event.defaultPrevented || disabled) return;
@@ -50,10 +61,10 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(function 
       aria-describedby={hint ? `${switchId}-hint` : undefined}
       disabled={disabled}
       onClick={toggle}
-      className={`relative inline-flex shrink-0 items-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed ${on ? 'bg-[var(--mairie-action-background)]' : 'bg-[var(--mairie-control-border)]'}`}
-      style={{ width: height * 1.8, height, padding: 2 }}
+      className={`relative inline-flex shrink-0 items-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed ${on ? 'bg-[var(--mairie-accent)]' : 'bg-[var(--mairie-control-border)]'}`}
+      style={{ width, height, padding: inset }}
     >
-      <span aria-hidden="true" className="block rounded-full bg-[var(--mairie-surface)] shadow transition-transform" style={{ width: height - 4, height: height - 4, transform: on ? `translateX(${height * 0.8}px)` : 'translateX(0)' }} />
+      <span aria-hidden="true" className="block rounded-full bg-[var(--mairie-surface)] shadow transition-transform" style={{ width: knob, height: knob, transform: on ? `translateX(${width - height}px)` : 'translateX(0)' }} />
     </button>
   );
   const hidden = name ? <input type="hidden" name={name} value={on ? 'true' : 'false'} /> : null;

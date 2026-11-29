@@ -17,6 +17,11 @@ import { joinClasses } from '../shared-classes';
 import { componentMarker } from '../component-marker';
 
 /** One session as the BFF User contract returns it (Administrator and Settings share this shape). */
+
+/** MAIR-1260 (Settings artifact): content width of the Device, IP, Created, Expiration and State columns. */
+export const SESSION_COLUMN_WIDTHS = [342, 149, 186, 201, 134] as const;
+const headCell = 'px-2 py-2.5';
+const bodyCell = 'px-2 py-[11px]';
 export interface SessionRecord {
   id: string;
   device_info: string;
@@ -251,14 +256,19 @@ export const SessionList = ({
     <div {...props} {...marker} className={joinClasses(frame, 'overflow-x-auto')} data-layout="default">
       <table className="min-w-[760px] w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-[var(--mairie-surface-raised)] text-xs font-semibold uppercase tracking-wide text-[var(--mairie-muted)]">
+        {/* MAIR-1260 (Settings artifact): content columns 342 / 149 / 186 / 201 / 134 px, 16 px apart. */}
+        <colgroup>
+          {SESSION_COLUMN_WIDTHS.map(width => <col key={width} style={{ width: width + 16 }} />)}
+          {onRevoke || onSelect ? <col /> : null}
+        </colgroup>
+        <thead className="bg-[var(--mairie-surface-raised)] text-xs font-semibold text-[var(--mairie-muted)]">
           <tr>
-            <th scope="col" className="px-4 py-3">Appareil</th>
-            <th scope="col" className="px-4 py-3">Adresse IP</th>
-            <th scope="col" className="px-4 py-3">Créée le</th>
-            <th scope="col" className="px-4 py-3">{dateColumnLabel}</th>
-            <th scope="col" className="px-4 py-3">État</th>
-            {onRevoke || onSelect ? <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th> : null}
+            <th scope="col" className={`${headCell} pl-3.5`}>Appareil</th>
+            <th scope="col" className={headCell}>Adresse IP</th>
+            <th scope="col" className={headCell}>Créée le</th>
+            <th scope="col" className={headCell}>{dateColumnLabel}</th>
+            <th scope="col" className={headCell}>État</th>
+            {onRevoke || onSelect ? <th scope="col" className={`${headCell} pr-3.5`}><span className="sr-only">Actions</span></th> : null}
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--mairie-border)]">
@@ -266,7 +276,7 @@ export const SessionList = ({
             <tr key={session.id} data-session-state={state} data-current={current || undefined}
               className={onSelect ? 'cursor-pointer hover:bg-[var(--mairie-surface-raised)]' : undefined}
               onClick={onSelect ? () => onSelect(session) : undefined}>
-              <td className="px-4 py-3.5">
+              <td className={`${bodyCell} pl-3.5`}>
                 <div className="flex flex-wrap items-center gap-2">
                   {onSelect
                     // The row is clickable with the mouse; the keyboard reaches the same action through this button.
@@ -276,16 +286,16 @@ export const SessionList = ({
                 </div>
                 {showIds ? <div className="mt-0.5 font-mono text-xs text-[var(--mairie-muted)]">{session.id}</div> : null}
               </td>
-              <td className="px-4 py-3.5 text-[var(--mairie-text)]">{session.ip_address}</td>
-              <td className="px-4 py-3.5 text-[var(--mairie-text)]"><SessionDate value={session.created_at} timeZone={timeZone} /></td>
-              <td className="px-4 py-3.5 text-[var(--mairie-text)]">
+              <td className={`${bodyCell} text-[var(--mairie-text)]`}>{session.ip_address}</td>
+              <td className={`${bodyCell} text-[var(--mairie-text)]`}><SessionDate value={session.created_at} timeZone={timeZone} /></td>
+              <td className={`${bodyCell} text-[var(--mairie-text)]`}>
                 {state === 'active' || state === 'unknown'
                   ? <SessionDate value={end.at} timeZone={timeZone} />
                   : <>{end.label} <SessionDate value={end.at} timeZone={timeZone} /></>}
               </td>
-              <td className="px-4 py-3.5"><StatusBadge status={sessionStateStatuses[state]} label={sessionStateLabels[state]} size="s" /></td>
+              <td className={bodyCell}><StatusBadge status={sessionStateStatuses[state]} label={sessionStateLabels[state]} size="s" /></td>
               {onRevoke || onSelect ? (
-                <td className="px-4 py-3.5 text-right">
+                <td className={`${bodyCell} pr-3.5 text-right`}>
                   {revocable
                     ? revokeButton(session)
                     // MAIR-1260 (artifact): a row that opens its detail but cannot be revoked (this device) shows a chevron.

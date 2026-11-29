@@ -48,3 +48,10 @@ describe('MAIR-1151 icons', () => {
     expect(ban).not.toHaveClass('motion-safe:animate-spin');
   });
 });
+
+describe('MAIR-1260 Calendar statistics icons', () => {
+  it.each(['party-popper', 'landmark'] as const)('publishes %s in the icon registry', name => {
+    const { container } = render(<Icon icon={icons[name]} />);
+    expect(container.querySelector('svg')).toHaveClass(`lucide-${name}`);
+  });
+});
