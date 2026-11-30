@@ -1,10 +1,17 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server.js';
 import { publicOrigin, serviceBase } from './config';
-import { readSessionCookies, setSessionCookies, validSessionToken, type SessionCookieOptions, type SessionCookies } from './session';
+import { accessCookieMaxAge, readSessionCookies, setSessionCookies, validSessionToken, type SessionCookieOptions, type SessionCookies } from './session';
 
 export type SessionServerConfig = {
-  userBffUrl: () => string;
+  /** Base URL of BFF User: `/auth/refresh` and `/auth/logout`, the session delivered as `Set-Cookie`. */
+  userBffUrl?: () => string;
+  /**
+   * Base URL of the authentication API, called without a BFF. When set it is the upstream, with its own
+   * protocol: `POST /api/v1/sessions/refresh` answers the access JWT in the `Authorization` header and the
+   * rotated refresh token in the body, `POST /api/v1/auth/logout` ends the session of a refresh token.
+   */
+  authApiUrl?: () => string;
   cookieOptions: () => SessionCookieOptions;
   allowedOrigins: () => readonly string[];
   trustedHeaders?: (request: NextRequest) => Record<string, string>;
@@ -31,6 +38,22 @@ export function rejectSessionMutation(request: NextRequest, origins: readonly st
   return null;
 }
 
+/** The configured upstream of the session owner: the authentication API when it is set, BFF User otherwise. */
+export function sessionUpstream(config: SessionServerConfig): { base: string; authApi: boolean } {
+  return config.authApiUrl
+    ? { base: serviceBase(config.authApiUrl()), authApi: true }
+    : { base: serviceBase(config.userBffUrl?.()), authApi: false };
+}
+
+/** Session of an authentication API renewal: `Authorization: Bearer <jwt>` and `{ refresh_token }`. */
+function readAuthApiSession(response: Response, body: unknown): SessionCookies | null {
+  const accessToken = response.headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  const refreshToken = typeof body === 'object' && body !== null && 'refresh_token' in body ? body.refresh_token : undefined;
+  if (!validSessionToken(accessToken) || typeof refreshToken !== 'string' || !validSessionToken(refreshToken)) return null;
+  const maxAge = accessCookieMaxAge(accessToken);
+  return maxAge > 0 ? { accessToken, refreshToken, maxAge } : null;
+}
+
 /** The browser's User-Agent, relayed by the fronts' servers so the renewal is recorded with the real device. */
 export function userAgentOf(request: { headers: Headers }): Record<string, string> {
   const value = request.headers.get('user-agent');
@@ -41,9 +64,9 @@ function keyFor(base: string, refresh: string): string {
   return base + ':' + createHash('sha256').update(refresh).digest('hex');
 }
 
-/** Coordinate the actual cookie-only /auth/refresh contract at the Login owner. */
+/** Coordinate the renewal of the configured upstream at the Login owner. */
 export async function renewUserSession(request: NextRequest, config: SessionServerConfig): Promise<Renewal> {
-  const base = serviceBase(config.userBffUrl());
+  const { base, authApi } = sessionUpstream(config);
   const token = request.cookies.get('refreshToken')?.value;
   if (!base) return { status: 503 };
   if (!validSessionToken(token)) return { status: 401 };
@@ -58,15 +81,16 @@ export async function renewUserSession(request: NextRequest, config: SessionServ
   const flight: Flight = { result: Promise.resolve({ status: 503 }), retainUntil: Infinity, invalidated: false };
   const result = (async (): Promise<Renewal> => {
     try {
-      const response = await fetch(`${base}/auth/refresh`, {
+      const response = await fetch(base + (authApi ? '/api/v1/sessions/refresh' : '/auth/refresh'), {
         // The browser's User-Agent is the device Core records when the token turns out to be reused.
         method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...userAgentOf(request), ...config.trustedHeaders?.(request) },
         body: JSON.stringify({ refresh_token: token }), cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(10_000),
       });
       if (response.status !== 200) return { status: response.status >= 400 && response.status < 600 ? response.status : 502 };
       const body: unknown = await response.json();
-      const session = readSessionCookies(response);
-      if (!session || session.refreshToken === token || typeof body !== 'object' || body === null || !('message' in body) || typeof body.message !== 'string') return { status: 502 };
+      const session = authApi ? readAuthApiSession(response, body) : readSessionCookies(response);
+      if (!session || session.refreshToken === token) return { status: 502 };
+      if (!authApi && (typeof body !== 'object' || body === null || !('message' in body) || typeof body.message !== 'string')) return { status: 502 };
       return { session, expiresAt: Date.now() + session.maxAge * 1000 };
     } catch { return { status: 502 }; }
   })();
