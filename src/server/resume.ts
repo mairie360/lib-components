@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server.js';
 import { publicOrigin, serviceBase } from './config';
-import { rejectSessionMutation, userAgentOf } from './refresh';
+import { rejectSessionMutation, renewedSessionCookies, renewUserSession, userAgentOf } from './refresh';
 import { readSessionCookies, setSessionCookies, validSessionToken } from './session';
 import type { SessionPeerConfig } from './session-peer';
 
@@ -9,6 +9,16 @@ function unavailable(status:number) {
   return NextResponse.json({message},{status,headers:{'Cache-Control':'no-store'}});
 }
 async function renewAtOwner(request:NextRequest,config:SessionPeerConfig):Promise<NextResponse> {
+  if (config.session) {
+    // This front owns the session: the renewal is shared with its `/api/auth/refresh` route and its proxy.
+    const renewed=await renewUserSession(request,config.session);
+    if (!('session' in renewed)) return unavailable([401,409].includes(renewed.status)?renewed.status:503);
+    const cookies=renewedSessionCookies(renewed,config.session);
+    if (!cookies) return unavailable(503);
+    const receipt=NextResponse.json({message:'Session renouvelée.'},{headers:{'Cache-Control':'no-store'}});
+    for (const cookie of cookies) receipt.headers.append('Set-Cookie',cookie);
+    return receipt;
+  }
   const own = publicOrigin(config.frontUrl()), login = serviceBase(config.loginUrl());
   if (process.env.NODE_ENV === 'production' && !process.env.COOKIE_DOMAIN?.trim()) return unavailable(503);
   const token = request.cookies.get('refreshToken')?.value;

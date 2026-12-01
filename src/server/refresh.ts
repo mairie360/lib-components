@@ -12,6 +12,12 @@ export type SessionServerConfig = {
    * rotated refresh token in the body, `POST /api/v1/auth/logout` ends the session of a refresh token.
    */
   authApiUrl?: () => string;
+  /**
+   * Base URL of a BFF that relays the authentication API's protocol unchanged under `POST /auth/refresh` and
+   * `POST /auth/logout`: the front that owns the session cookies renews and ends its session through its own BFF.
+   * Ignored when `authApiUrl` is set.
+   */
+  sessionBffUrl?: () => string;
   cookieOptions: () => SessionCookieOptions;
   allowedOrigins: () => readonly string[];
   trustedHeaders?: (request: NextRequest) => Record<string, string>;
@@ -38,11 +44,20 @@ export function rejectSessionMutation(request: NextRequest, origins: readonly st
   return null;
 }
 
-/** The configured upstream of the session owner: the authentication API when it is set, BFF User otherwise. */
-export function sessionUpstream(config: SessionServerConfig): { base: string; authApi: boolean } {
-  return config.authApiUrl
-    ? { base: serviceBase(config.authApiUrl()), authApi: true }
-    : { base: serviceBase(config.userBffUrl?.()), authApi: false };
+/**
+ * The configured upstream of the session owner: the authentication API when it is set, then a BFF relaying its
+ * protocol (`viaBff`), BFF User otherwise. `authApi` tells the protocol: JWT in `Authorization`, rotated token in the body.
+ */
+export function sessionUpstream(config: SessionServerConfig): { base: string; authApi: boolean; viaBff?: true } {
+  if (config.authApiUrl) return { base: serviceBase(config.authApiUrl()), authApi: true };
+  if (config.sessionBffUrl) return { base: serviceBase(config.sessionBffUrl()), authApi: true, viaBff: true };
+  return { base: serviceBase(config.userBffUrl?.()), authApi: false };
+}
+
+/** Paths of the renewal and of the sign-out on the configured upstream. */
+export function sessionPaths(config: SessionServerConfig): { refresh: string; logout: string } {
+  const { authApi, viaBff } = sessionUpstream(config);
+  return authApi && !viaBff ? { refresh: '/api/v1/sessions/refresh', logout: '/api/v1/auth/logout' } : { refresh: '/auth/refresh', logout: '/auth/logout' };
 }
 
 /** Session of an authentication API renewal: `Authorization: Bearer <jwt>` and `{ refresh_token }`. */
@@ -81,7 +96,7 @@ export async function renewUserSession(request: NextRequest, config: SessionServ
   const flight: Flight = { result: Promise.resolve({ status: 503 }), retainUntil: Infinity, invalidated: false };
   const result = (async (): Promise<Renewal> => {
     try {
-      const response = await fetch(base + (authApi ? '/api/v1/sessions/refresh' : '/auth/refresh'), {
+      const response = await fetch(base + sessionPaths(config).refresh, {
         // The browser's User-Agent is the device Core records when the token turns out to be reused.
         method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...userAgentOf(request), ...config.trustedHeaders?.(request) },
         body: JSON.stringify({ refresh_token: token }), cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(10_000),
@@ -105,6 +120,20 @@ export async function renewUserSession(request: NextRequest, config: SessionServ
     flights.set(keyFor(base, completed.session.refreshToken), flight);
   } else flights.delete(key);
   return completed;
+}
+
+/**
+ * `Set-Cookie` headers of a renewal, the access cookie bounded by the time the renewal is still shared; `null` when the
+ * shared cookie domain is missing in a secure deployment or the renewed session has already expired.
+ */
+export function renewedSessionCookies(renewed: { session: SessionCookies; expiresAt: number }, config: SessionServerConfig): string[] | null {
+  const options = config.cookieOptions();
+  if (options.secure && !options.domain?.trim()) return null;
+  const maxAge = Math.min(renewed.session.maxAge, Math.floor((renewed.expiresAt - Date.now()) / 1000));
+  if (maxAge <= 0) return null;
+  const response = new NextResponse(null);
+  setSessionCookies(response, { ...renewed.session, maxAge }, options);
+  return response.headers.getSetCookie();
 }
 
 export function createSessionRefreshHandler(config: SessionServerConfig) {

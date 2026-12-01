@@ -1,14 +1,20 @@
 import { NextRequest } from 'next/server.js';
 import { publicOrigin, serviceBase } from './config';
-import { userAgentOf } from './refresh';
+import { renewedSessionCookies, renewUserSession, userAgentOf, type SessionServerConfig } from './refresh';
 import { readSessionCookies, validSessionToken } from './session';
 
 export type PublishedPaths = Record<string, Record<string, unknown>>;
 export type SessionProxyConfig = {
   baseUrl: () => string;
   paths: PublishedPaths;
-  loginUrl: () => string;
+  /** The Login front that renews the session of a front that does not own it. Unused with `session`. */
+  loginUrl?: () => string;
   frontUrl: () => string;
+  /**
+   * The session this front owns (`sessionBffUrl`): a 401 is renewed in process, through the same shared renewal as
+   * its own `/api/auth/refresh` route, instead of asking the Login front.
+   */
+  session?: SessionServerConfig;
   trustedHeaders?: (request: NextRequest) => Record<string, string>;
   maxBodyBytes?: number;
 };
@@ -79,10 +85,25 @@ export async function proxyPublishedBffRequest(request: NextRequest, path: strin
     let upstream = await send();
     if (upstream.status === 401 && path[0] !== 'auth') {
       const refresh = request.cookies.get('refreshToken')?.value;
-      const login = serviceBase(config.loginUrl()), origin = publicOrigin(config.frontUrl());
+      const login = serviceBase(config.loginUrl?.()), origin = publicOrigin(config.frontUrl());
       // Root business routes do not receive the /api-scoped refresh cookie.
       // The browser must still be allowed to renew through its own /api route.
       if (!validSessionToken(refresh)) return errorResponse(401, 'Votre session doit être renouvelée.');
+      if (config.session) {
+        // This front owns the session: the renewal is shared with its own `/api/auth/refresh` route.
+        await upstream.body?.cancel();
+        const renewed = await renewUserSession(request, config.session);
+        if (!('session' in renewed)) {
+          if (renewed.status === 409) return errorResponse(401, 'La session vient d’être renouvelée par un autre onglet.', false, true);
+          return errorResponse(renewed.status === 401 ? 401 : 503, 'Votre session n’a pas pu être renouvelée.', renewed.status === 401);
+        }
+        const cookies = renewedSessionCookies(renewed, config.session);
+        if (!cookies) return errorResponse(503, 'La connexion partagée n’est pas configurée.');
+        renewedCookies = cookies;
+        headers.set('Authorization', `Bearer ${renewed.session.accessToken}`);
+        upstream = await send();
+        if (upstream.status === 401) return errorResponse(401, 'Votre session a expiré. Veuillez vous reconnecter.', true);
+      } else {
       if (!login || !origin) return errorResponse(503, 'La connexion partagée n’est pas configurée.');
       if (process.env.NODE_ENV === 'production' && new URL(login).protocol !== 'https:') return errorResponse(503, 'La connexion partagée n’est pas configurée.');
       await upstream.body?.cancel();
@@ -103,6 +124,7 @@ export async function proxyPublishedBffRequest(request: NextRequest, path: strin
       headers.set('Authorization', `Bearer ${session.accessToken}`);
       upstream = await send();
       if (upstream.status === 401) return errorResponse(401, 'Votre session a expiré. Veuillez vous reconnecter.', true);
+      }
     }
     const responseHeaders = new Headers();
     for(const name of responseHeaderNames) {const value=upstream.headers.get(name);if(value!==null) responseHeaders.set(name,value);}
