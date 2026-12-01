@@ -1,9 +1,14 @@
 import { NextRequest } from 'next/server.js';
 import { publicOrigin, serviceBase } from './config';
-import { rejectSessionMutation } from './refresh';
+import { rejectSessionMutation, type SessionServerConfig } from './refresh';
 import { validSessionToken } from './session';
 
-export type SessionPeerConfig = { loginUrl: () => string; frontUrl: () => string };
+export type SessionPeerConfig = {
+  loginUrl: () => string;
+  frontUrl: () => string;
+  /** The session this front owns: `createSessionResumeHandler` renews it in process instead of asking Login. */
+  session?: SessionServerConfig;
+};
 
 /** A frontend's explicit POST delegates revocation to the same Login owner. */
 export function createSessionLogoutProxy(config: SessionPeerConfig) {

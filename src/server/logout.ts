@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server.js';
 import { publicOrigin } from './config';
 import { accessCookieMaxAge, clearSessionCookies, setSessionCookies, validSessionToken, type SessionCookies } from './session';
-import { forgetUserSession, rejectSessionMutation, renewUserSession, sessionUpstream, type SessionServerConfig } from './refresh';
+import { forgetUserSession, rejectSessionMutation, renewUserSession, sessionPaths, sessionUpstream, type SessionServerConfig } from './refresh';
 
 /** Only the published Keycloak end-session URL may leave the trusted instance. */
 export function sessionLogoutUrl(value: unknown, domain: string | undefined, allowedOrigins: readonly string[]): string | undefined {
@@ -89,7 +89,7 @@ async function logoutFromAuthApi(request: NextRequest, config: SessionServerConf
   let revoked = false;
   if (validSessionToken(refresh)) {
     try {
-      const upstream = await fetch(base + '/api/v1/auth/logout', {
+      const upstream = await fetch(base + sessionPaths(config).logout, {
         method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...config.trustedHeaders?.(request) },
         body: JSON.stringify({ refresh_token: refresh }), cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(10_000),
       });
