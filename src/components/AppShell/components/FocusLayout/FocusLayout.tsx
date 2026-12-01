@@ -1,9 +1,8 @@
 'use client';
 
 import React from 'react';
-import { ListTree } from 'lucide-react';
-
 import { joinClasses } from '../../../shared-classes';
+import { FocusAside } from '../FocusAside';
 
 export interface FocusLayoutProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'content'> {
   /** Top bar (64 px, surface, bottom rule): title, step, close action… */
@@ -28,7 +27,6 @@ export interface FocusLayoutProps extends Omit<React.HTMLAttributes<HTMLDivEleme
 export function FocusLayout({ bar, aside, asideLabel = 'Sommaire', footer, skipLinkInactive = false, children, className, ...props }: FocusLayoutProps) {
   const [asideOpen, setAsideOpen] = React.useState(false);
   const mainId = React.useId();
-  const asideId = React.useId();
   const mainRef = React.useRef<HTMLElement>(null);
   const hasAside = aside !== undefined && aside !== null && aside !== false;
 
@@ -49,21 +47,7 @@ export function FocusLayout({ bar, aside, asideLabel = 'Sommaire', footer, skipL
         </a>
       </div>
       {bar !== undefined && <header className="app-focus-bar">{bar}</header>}
-      {hasAside && (
-        <div className="app-focus-aside">
-          <button
-            type="button"
-            className="app-focus-aside-toggle"
-            aria-expanded={asideOpen}
-            aria-controls={asideId}
-            onClick={() => setAsideOpen((open) => !open)}
-          >
-            <ListTree aria-hidden="true" className="h-4 w-4" />
-            {asideLabel}
-          </button>
-          <nav id={asideId} aria-label={asideLabel} className="app-focus-aside-nav">{aside}</nav>
-        </div>
-      )}
+      {hasAside && <FocusAside label={asideLabel} open={asideOpen} onToggle={() => setAsideOpen((open) => !open)}>{aside}</FocusAside>}
       <main id={mainId} ref={mainRef} tabIndex={-1} className="app-focus-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mairie-accent)]">
         {children}
       </main>

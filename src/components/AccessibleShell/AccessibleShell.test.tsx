@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import { AccessibleShell } from './AccessibleShell';
@@ -81,5 +81,32 @@ describe('AccessibleShell (MAIR-578)', () => {
     );
     await act(async () => { await Promise.resolve(); });
     expect(skip.parentElement).not.toHaveAttribute('inert');
+  });
+});
+
+describe('AccessibleShell focus layout (MAIR-1264)', () => {
+  function Draft() {
+    const [text, setText] = React.useState('');
+    return <textarea aria-label="Brouillon" value={text} onChange={(event) => setText(event.target.value)} />;
+  }
+  const frame = (layout: 'default' | 'focus') => (
+    <InstanceProvider role="User" timeZone="Europe/Paris">
+      <AccessibleShell activeItem="dashboard" hrefs={hrefs} layout={layout} bar={<h1>Lecture</h1>}><Draft /></AccessibleShell>
+    </InstanceProvider>
+  );
+
+  it('keeps the draft typed in the content when the shell switches to focus and back', () => {
+    const { rerender, container } = render(frame('default'));
+    const draft = screen.getByRole('textbox', { name: 'Brouillon' });
+    fireEvent.change(draft, { target: { value: 'Très bien' } });
+    rerender(frame('focus'));
+    expect(screen.getByRole('textbox', { name: 'Brouillon' })).toBe(draft);
+    expect(draft).toHaveValue('Très bien');
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(container.querySelector('.app-main-content')).toContainElement(draft);
+    expect(container.querySelector('aside.app-desktop-navigation')).toBeNull();
+    rerender(frame('default'));
+    expect(draft).toHaveValue('Très bien');
+    expect(container.querySelector('aside.app-desktop-navigation')).not.toBeNull();
   });
 });

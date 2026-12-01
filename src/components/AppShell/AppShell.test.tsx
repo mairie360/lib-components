@@ -398,3 +398,77 @@ describe('MAIR-1218 one header for every front', () => {
     });
   });
 });
+
+describe('AppShell one tree for both layouts (MAIR-1264)', () => {
+  function Counter() {
+    const [count, setCount] = React.useState(0);
+    return <button type="button" onClick={() => setCount((value) => value + 1)}>Compteur {count}</button>;
+  }
+  const hrefs = { dashboard: '/', settings: '/settings' };
+  const shell = (layout: 'default' | 'focus') => (
+    <AppShell collapsibleSidebar layout={layout} user={user} hrefs={hrefs} bar={<h1>Lecture</h1>} aside={<p>Plan</p>} footer={<button type="button">Terminer</button>}>
+      <Counter />
+    </AppShell>
+  );
+
+  it('keeps the content mounted and its state when layout goes default → focus → default', () => {
+    const { rerender } = render(shell('default'));
+    fireEvent.click(screen.getByRole('button', { name: 'Compteur 0' }));
+    const counter = screen.getByRole('button', { name: 'Compteur 1' });
+    rerender(shell('focus'));
+    expect(screen.getByRole('button', { name: 'Compteur 1' })).toBe(counter);
+    fireEvent.click(counter);
+    rerender(shell('default'));
+    expect(screen.getByRole('button', { name: 'Compteur 2' })).toBe(counter);
+    expect(counter.isConnected).toBe(true);
+  });
+
+  it('keeps one main landmark in both layouts and exposes no header nor navigation in focus', () => {
+    const { rerender, container } = render(shell('default'));
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(container.querySelector('aside.app-desktop-navigation')).not.toBeNull();
+    const main = screen.getByRole('main');
+    rerender(shell('focus'));
+    expect(screen.getByRole('main')).toBe(main);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('banner')).toHaveClass('app-focus-bar');
+    expect(container.querySelector('aside.app-desktop-navigation')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Notifications/ })).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Sommaire' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Terminer' })).toBeInTheDocument();
+    rerender(shell('default'));
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.queryByRole('navigation', { name: 'Sommaire' })).toBeNull();
+    expect(container.querySelector('aside.app-desktop-navigation')).not.toBeNull();
+  });
+
+  it('closes the navigation drawer when entering focus and does not bring it back', () => {
+    const { rerender } = render(shell('default'));
+    fireEvent.click(screen.getByRole('button', { name: 'Ouvrir la navigation' }));
+    expect(screen.getByRole('dialog', { name: 'Navigation mobile' })).toBeInTheDocument();
+    rerender(shell('focus'));
+    expect(screen.queryByRole('dialog', { name: 'Navigation mobile' })).toBeNull();
+    rerender(shell('default'));
+    expect(screen.queryByRole('dialog', { name: 'Navigation mobile' })).toBeNull();
+  });
+
+  it('keeps the skip link of each mode pointing at the single main and focusing it', () => {
+    const { rerender } = render(shell('focus'));
+    const skip = screen.getByRole('link', { name: 'Aller au contenu' });
+    expect(skip).toHaveAttribute('href', `#${screen.getByRole('main').id}`);
+    fireEvent.click(skip);
+    expect(screen.getByRole('main')).toHaveFocus();
+    rerender(shell('default'));
+    expect(screen.getAllByRole('link', { name: 'Aller au contenu' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('link', { name: 'Aller au contenu' }));
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+
+  it('keeps the table of contents fold state of the focus layout', () => {
+    render(shell('focus'));
+    const toggle = screen.getByRole('button', { name: 'Sommaire' });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+});
