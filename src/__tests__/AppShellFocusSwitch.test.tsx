@@ -24,7 +24,7 @@ describe('MAIR-1264 server rendering of both shell layouts', () => {
     );
     expect(html).toContain('data-layout="focus"');
     expect(html).not.toContain('app-desktop-navigation');
-    expect(html).not.toContain('<header class="sticky');
+    expect(html.match(/<header/g)).toHaveLength(1);
     expect(html).toContain('app-focus-bar');
     expect(html).toContain('Leçon');
     expect(html).toContain('Actions');

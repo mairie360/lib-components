@@ -106,6 +106,7 @@ describe('AccessibleShell focus layout (MAIR-1264)', () => {
     expect(container.querySelector('.app-main-content')).toContainElement(draft);
     expect(container.querySelector('aside.app-desktop-navigation')).toBeNull();
     rerender(frame('default'));
+    expect(screen.getByRole('textbox', { name: 'Brouillon' })).toBe(draft);
     expect(draft).toHaveValue('Très bien');
     expect(container.querySelector('aside.app-desktop-navigation')).not.toBeNull();
   });
