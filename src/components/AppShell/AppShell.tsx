@@ -8,12 +8,14 @@ import { Sidebar, defaultSidebarItems, type SidebarItem, type SidebarProps } fro
 import { NotificationCenter, type NotificationSource } from '../NotificationCenter';
 import { joinClasses } from '../shared-classes';
 import { componentMarker } from '../component-marker';
-import { FocusLayout } from './components/FocusLayout';
+import { FocusAside } from './components/FocusAside';
 
 export interface AppShellProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onNavigate' | 'content'> {
   /**
    * MAIR-1139: `default` is the application shell (navigation band, Header); `focus` is a focused task
    * without navigation band nor Header, built from the `bar`, `aside`, `content` and `footer` slots.
+   * Both layouts are one React tree: switching `layout` never remounts the content, only the
+   * chrome around it changes (Header and navigation are unmounted in `focus`), with a single `main`.
    */
   layout?: 'default' | 'focus';
   /** Focus layout: top bar (64 px). */
@@ -123,13 +125,17 @@ export const AppShell = ({
   className = '',
   ...props
 }: AppShellProps) => {
+  const focus = layout === 'focus';
+  const hasAside = aside !== undefined && aside !== null && aside !== false;
+  const [asideOpen, setAsideOpen] = React.useState(false);
   const accountKey = JSON.stringify(user ?? {});
   const [notificationsOwner, setNotificationsOwner] = React.useState<string | null>(null);
   const [notificationReceipt, setNotificationReceipt] = React.useState<{ owner: string; count: number } | null>(null);
-  const notificationsOpen = notificationsOwner === accountKey;
+  const notificationsOpen = notificationsOwner === accountKey && !focus;
   const notificationCount = notificationReceipt?.owner === accountKey ? notificationReceipt.count : undefined;
   const receiveNotificationCount = React.useCallback((count: number) => setNotificationReceipt({ owner:accountKey,count }), [accountKey]);
-  const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const [sidebarOpenRequested, setSidebarOpen] = React.useState(false);
+  const sidebarOpen = sidebarOpenRequested && !focus;
   const [collapsed, setCollapsed] = React.useState(true);
   configureSidebarCookieDomain(sidebarCookieDomain);
   const effectiveFooterPlacement = collapsibleSidebar ? 'content' : footerPlacement;
@@ -138,6 +144,13 @@ export const AppShell = ({
   const menuButtonRef = React.useRef<HTMLButtonElement>(null);
   const drawerRef = React.useRef<HTMLDivElement>(null);
   const closeButtonRef = React.useRef<HTMLButtonElement>(null);
+
+  // The navigation drawer and the notification panel belong to the default chrome: entering `focus` closes them.
+  React.useEffect(() => {
+    if (!focus) return;
+    setSidebarOpen(false);
+    setNotificationsOwner(null);
+  }, [focus]);
 
   React.useEffect(() => {
     if (!sidebarOpen) return;
@@ -179,14 +192,6 @@ export const AppShell = ({
       if (menuButtonRef.current?.isConnected) menuButtonRef.current.focus();
     };
   }, [sidebarOpen]);
-
-  if (layout === 'focus') {
-    return (
-      <FocusLayout {...props} {...componentMarker('AppShell', props)} className={className} bar={bar} aside={aside} asideLabel={asideLabel} footer={footer} skipLinkInactive={skipLinkInactive}>
-        {content ?? children}
-      </FocusLayout>
-    );
-  }
 
   // One header for every front: the logo always comes from the library (`brandLogoSrc` and its `brandLogoAlt` are ignored here) and the
   // commune from the shell's `commune` prop, falling back to the legacy `brandLabel` / `headerProps.commune`.
@@ -235,8 +240,18 @@ export const AppShell = ({
     />
   );
 
+  // One tree for both layouts: every conditional below keeps its slot (`false` placeholder) so that the
+  // elements around `children` have the same type and position in `default` and in `focus`.
+  const rootClassName = focus
+    ? joinClasses('app-focus-shell font-sans text-[var(--mairie-text)]', hasAside ? 'app-focus-shell-with-aside' : undefined, className)
+    : joinClasses('app-shell-veil h-screen overflow-hidden font-sans text-[var(--mairie-text)]', collapsibleSidebar ? 'app-shell-frame flex flex-col' : undefined, className);
+  const mainClassName = focus
+    ? 'app-focus-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mairie-accent)]'
+    : joinClasses('app-shell-main-area min-h-0 flex-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mairie-accent)]', mainLayout === 'fill' ? undefined : 'overflow-auto', collapsibleSidebar ? 'app-shell-main' : mainLayout === 'fill' ? undefined : 'px-4 py-6 sm:px-6 lg:px-8 lg:py-8');
+  const defaultFooter = !focus && showFooter && !collapsibleSidebar && effectiveFooterPlacement === 'content';
+
   return (
-    <div {...props} {...componentMarker('AppShell', props)} data-sidebar-collapsed={collapsibleSidebar ? collapsed : undefined} className={joinClasses('app-shell-veil h-screen overflow-hidden font-sans text-[var(--mairie-text)]', collapsibleSidebar ? 'app-shell-frame flex flex-col' : undefined, className)}>
+    <div {...props} {...componentMarker('AppShell', props)} data-layout={focus ? 'focus' : undefined} data-aside-open={focus && hasAside ? asideOpen : undefined} data-sidebar-collapsed={!focus && collapsibleSidebar ? collapsed : undefined} className={rootClassName}>
       <div inert={skipLinkInactive || sidebarOpen || notificationsOpen}>
         <a
           href={`#${mainId}`}
@@ -247,9 +262,9 @@ export const AppShell = ({
         </a>
       </div>
       {notificationsOpen && <NotificationCenter key={accountKey} source={notificationsSource} onClose={() => setNotificationsOwner(null)} onUnreadCount={receiveNotificationCount} />}
-      <div className={collapsibleSidebar ? 'app-shell-body flex min-h-0 flex-1' : 'flex h-screen'}>
-        {desktopNavigation !== undefined ? desktopNavigation : collapsibleSidebar && <DesktopNavigation activeItem={activeItem} isAdmin={isAdmin} hrefs={hrefs} onNavigate={onNavigate} onPageChange={onPageChange} sidebarProps={shellSidebarProps} inactive={skipLinkInactive || sidebarOpen || notificationsOpen} onCollapsedChange={setCollapsed} />}
-        {!collapsibleSidebar && <div className="hidden shrink-0 lg:block">{renderSidebar()}</div>}
+      <div className={focus ? 'app-focus-contents' : collapsibleSidebar ? 'app-shell-body flex min-h-0 flex-1' : 'flex h-screen'}>
+        {!focus && (desktopNavigation !== undefined ? desktopNavigation : collapsibleSidebar && <DesktopNavigation activeItem={activeItem} isAdmin={isAdmin} hrefs={hrefs} onNavigate={onNavigate} onPageChange={onPageChange} sidebarProps={shellSidebarProps} inactive={skipLinkInactive || sidebarOpen || notificationsOpen} onCollapsedChange={setCollapsed} />)}
+        {!focus && !collapsibleSidebar && <div className="hidden shrink-0 lg:block">{renderSidebar()}</div>}
 
         {sidebarOpen && (
           <div ref={drawerRef} tabIndex={-1} className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation mobile">
@@ -275,35 +290,39 @@ export const AppShell = ({
           </div>
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col" inert={sidebarOpen || notificationsOpen}>
-          <Header
-            key={accountKey}
-            {...headerProps}
-            commune={communeName}
-            showCommune={Boolean(communeName)}
-            notificationCount={notificationCount ?? headerProps?.notificationCount}
-            onNotificationsClick={headerProps?.onNotificationsClick ?? (() => setNotificationsOwner(accountKey))}
-            user={user}
-            isAdmin={isAdmin}
-            setSidebarOpen={setSidebarOpen}
-            menuButtonRef={menuButtonRef}
-            onPageChange={headerCanNavigate ? navigate : undefined}
-            onLogout={onLogout}
-            profileHref={profileHref}
-            showProfile={canNavigate('profile') || canNavigate('settings')}
-            showSettings={canNavigate('settings')}
-            showAdministration={canNavigate('admin')}
-            searchSource={searchSource ?? headerProps?.searchSource}
-            searchResultHref={searchResultHref ?? headerProps?.searchResultHref ?? ((item, module) => (module === 'agents' && !isAdmin ? undefined : globalSearchHref(item, module, hrefs)))}
-            onSearchNavigate={headerProps?.onSearchNavigate ?? (onNavigate ? (href) => (isAbsoluteWebUrl(href) ? window.location.assign(href) : onNavigate(href, 'search')) : undefined)}
-          />
-          <main id={mainId} ref={mainRef} tabIndex={-1} data-layout={mainLayout} className={joinClasses('app-shell-main-area min-h-0 flex-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--mairie-accent)]', mainLayout === 'fill' ? undefined : 'overflow-auto', collapsibleSidebar ? 'app-shell-main' : mainLayout === 'fill' ? undefined : 'px-4 py-6 sm:px-6 lg:px-8 lg:py-8')}>
-            {children}
+        <div className={focus ? 'app-focus-contents' : 'flex min-w-0 flex-1 flex-col'} inert={sidebarOpen || notificationsOpen}>
+          {!focus && (
+            <Header
+              key={accountKey}
+              {...headerProps}
+              commune={communeName}
+              showCommune={Boolean(communeName)}
+              notificationCount={notificationCount ?? headerProps?.notificationCount}
+              onNotificationsClick={headerProps?.onNotificationsClick ?? (() => setNotificationsOwner(accountKey))}
+              user={user}
+              isAdmin={isAdmin}
+              setSidebarOpen={setSidebarOpen}
+              menuButtonRef={menuButtonRef}
+              onPageChange={headerCanNavigate ? navigate : undefined}
+              onLogout={onLogout}
+              profileHref={profileHref}
+              showProfile={canNavigate('profile') || canNavigate('settings')}
+              showSettings={canNavigate('settings')}
+              showAdministration={canNavigate('admin')}
+              searchSource={searchSource ?? headerProps?.searchSource}
+              searchResultHref={searchResultHref ?? headerProps?.searchResultHref ?? ((item, module) => (module === 'agents' && !isAdmin ? undefined : globalSearchHref(item, module, hrefs)))}
+              onSearchNavigate={headerProps?.onSearchNavigate ?? (onNavigate ? (href) => (isAbsoluteWebUrl(href) ? window.location.assign(href) : onNavigate(href, 'search')) : undefined)}
+            />
+          )}
+          {focus && bar !== undefined && <header className="app-focus-bar">{bar}</header>}
+          {focus && hasAside && <FocusAside label={asideLabel ?? 'Sommaire'} open={asideOpen} onToggle={() => setAsideOpen((open) => !open)}>{aside}</FocusAside>}
+          <main id={mainId} ref={mainRef} tabIndex={-1} data-layout={focus ? undefined : mainLayout} className={mainClassName}>
+            {focus ? content ?? children : children}
           </main>
-          {showFooter && !collapsibleSidebar && effectiveFooterPlacement === 'content' && <Footer {...footerProps} variant="horizontal" />}
+          {focus ? footer !== undefined && <div className="app-focus-footer">{footer}</div> : defaultFooter && <Footer {...footerProps} variant="horizontal" />}
         </div>
       </div>
-      {showFooter && collapsibleSidebar && <div className="app-shell-footer shrink-0" inert={sidebarOpen || notificationsOpen}>
+      {!focus && showFooter && collapsibleSidebar && <div className="app-shell-footer shrink-0" inert={sidebarOpen || notificationsOpen}>
         <Footer {...footerProps} className={joinClasses('app-accessible-footer', footerProps?.className)} variant="horizontal" />
       </div>}
     </div>
