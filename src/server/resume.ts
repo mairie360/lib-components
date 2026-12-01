@@ -10,7 +10,10 @@ function unavailable(status:number) {
 }
 async function renewAtOwner(request:NextRequest,config:SessionPeerConfig):Promise<NextResponse> {
   if (config.session) {
-    // This front owns the session: the renewal is shared with its `/api/auth/refresh` route and its proxy.
+    // This front owns the session: the renewal is shared with its `/api/auth/refresh` route and its proxy. Without the
+    // shared cookie domain the rotated pair could not be handed back, so nothing is rotated.
+    const options=config.session.cookieOptions();
+    if (options.secure && !options.domain?.trim()) return unavailable(503);
     const renewed=await renewUserSession(request,config.session);
     if (!('session' in renewed)) return unavailable([401,409].includes(renewed.status)?renewed.status:503);
     const cookies=renewedSessionCookies(renewed,config.session);

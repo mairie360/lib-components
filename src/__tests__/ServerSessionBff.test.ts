@@ -117,14 +117,33 @@ describe('MAIR-1267 session owned through the single BFF', () => {
     expect(response.headers.getSetCookie()).toEqual([]);
   });
 
-  it('refuses to renew in process without the shared cookie domain of a secure deployment', async () => {
-    jest.spyOn(global, 'fetch').mockImplementation(async input => String(input) === bff + '/auth/refresh'
-      ? renewed(jwt(), refresh())
-      : Response.json({ error: { message: 'expired' } }, { status: 401 }));
+  it('never rotates the session without the shared cookie domain of a secure deployment', async () => {
+    const calls: string[] = [];
+    jest.spyOn(global, 'fetch').mockImplementation(async input => {
+      calls.push(String(input));
+      return String(input) === bff + '/auth/refresh' ? renewed(jwt(), refresh()) : Response.json({ error: { message: 'expired' } }, { status: 401 });
+    });
+    const unconfigured = { cookieOptions: () => ({ secure: true }) };
     const request = new NextRequest(front + '/api/items', { headers: { Cookie: `accessToken=${jwt()}; refreshToken=${refresh()}` } });
-    const response = await proxyPublishedBffRequest(request, ['api', 'items'], proxyConfig({ cookieOptions: () => ({ secure: true }) }));
+    const response = await proxyPublishedBffRequest(request, ['api', 'items'], proxyConfig(unconfigured));
     expect(response.status).toBe(503);
     expect(response.headers.getSetCookie()).toEqual([]);
+    const resumed = await createSessionResumeHandler({ frontUrl: () => front, loginUrl: () => 'https://login.dev.test', session: session(unconfigured) })(
+      new NextRequest(front + '/api/auth/resume?next=%2F', { headers: { Cookie: `refreshToken=${refresh()}` } }));
+    expect(resumed.status).toBe(503);
+    expect(calls).not.toContain(bff + '/auth/refresh');
+  });
+
+  it('hands back the rotated cookies when the replay is still refused', async () => {
+    const access = jwt(), rotated = refresh();
+    jest.spyOn(global, 'fetch').mockImplementation(async input => String(input) === bff + '/auth/refresh'
+      ? renewed(access, rotated)
+      : Response.json({ error: { message: 'expired' } }, { status: 401 }));
+    const request = new NextRequest(front + '/api/items', { headers: { Cookie: `accessToken=${jwt()}; refreshToken=${refresh()}` } });
+    const response = await proxyPublishedBffRequest(request, ['api', 'items'], proxyConfig());
+    expect(response.status).toBe(401);
+    expect(response.headers.get('X-Mairie360-Login-Required')).toBe('true');
+    expect(response.headers.getSetCookie().some(cookie => cookie.startsWith(`refreshToken=${rotated}`))).toBe(true);
   });
 
   it('bounds the renewed cookies by the shared renewal and refuses an expired one', () => {

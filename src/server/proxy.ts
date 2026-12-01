@@ -90,8 +90,11 @@ export async function proxyPublishedBffRequest(request: NextRequest, path: strin
       // The browser must still be allowed to renew through its own /api route.
       if (!validSessionToken(refresh)) return errorResponse(401, 'Votre session doit être renouvelée.');
       if (config.session) {
-        // This front owns the session: the renewal is shared with its own `/api/auth/refresh` route.
+        // This front owns the session: the renewal is shared with its own `/api/auth/refresh` route. Without the
+        // shared cookie domain the rotated pair could not be handed back, so nothing is rotated.
         await upstream.body?.cancel();
+        const options = config.session.cookieOptions();
+        if (options.secure && !options.domain?.trim()) return errorResponse(503, 'La connexion partagée n’est pas configurée.');
         const renewed = await renewUserSession(request, config.session);
         if (!('session' in renewed)) {
           if (renewed.status === 409) return errorResponse(401, 'La session vient d’être renouvelée par un autre onglet.', false, true);
@@ -102,7 +105,12 @@ export async function proxyPublishedBffRequest(request: NextRequest, path: strin
         renewedCookies = cookies;
         headers.set('Authorization', `Bearer ${renewed.session.accessToken}`);
         upstream = await send();
-        if (upstream.status === 401) return errorResponse(401, 'Votre session a expiré. Veuillez vous reconnecter.', true);
+        if (upstream.status === 401) {
+          // The refresh token the browser holds is already rotated: hand back the new pair even with this refusal.
+          const refused = errorResponse(401, 'Votre session a expiré. Veuillez vous reconnecter.', true);
+          for (const cookie of renewedCookies) refused.headers.append('Set-Cookie', cookie);
+          return refused;
+        }
       } else {
       if (!login || !origin) return errorResponse(503, 'La connexion partagée n’est pas configurée.');
       if (process.env.NODE_ENV === 'production' && new URL(login).protocol !== 'https:') return errorResponse(503, 'La connexion partagée n’est pas configurée.');
