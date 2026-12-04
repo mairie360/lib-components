@@ -21,6 +21,11 @@ test('shared CSP keeps production scripts restricted to nonce and strict dynamic
   assert.match(buildContentSecurityPolicy('example'), /script-src 'self' 'nonce-example' 'strict-dynamic'/);
   assert.doesNotMatch(buildContentSecurityPolicy('example'), /unsafe-eval/);
 });
+test('MAIR-1268 shared CSP declares worker-src and no wildcard source', () => {
+  const policy = buildContentSecurityPolicy('example');
+  assert.match(policy, /(^|; )worker-src 'self'(;|$)/);
+  for (const directive of policy.split('; ')) assert.doesNotMatch(directive, /(^|\s)(\*|https?:)(\s|$)/, directive);
+});
 test('public profile destinations preserve configured paths and refuse legacy loops',()=>{
   assert.equal(settingsProfileUrl('https://settings.example.test/account/?tab=profile'),'https://settings.example.test/account/?tab=profile');
   for(const value of [undefined,'','not-a-url','javascript:alert(1)','https://name:secret@example.test/']) assert.equal(publicFrontHref(value),undefined);

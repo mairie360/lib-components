@@ -19,6 +19,10 @@ export function buildContentSecurityPolicy(nonce: string, isDevelopment = false)
     "img-src 'self' data: blob:",
     "font-src 'self'",
     "connect-src 'self'",
+    // Declared rather than left to the script-src fallback: scanners (ZAP 10055)
+    // treat an undefined worker-src as a wildcard. No front starts a worker from
+    // another origin, blob: or data:.
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
