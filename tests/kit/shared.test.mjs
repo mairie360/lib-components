@@ -24,7 +24,12 @@ test('shared CSP keeps production scripts restricted to nonce and strict dynamic
 test('MAIR-1268 shared CSP declares worker-src and no wildcard source', () => {
   const policy = buildContentSecurityPolicy('example');
   assert.match(policy, /(^|; )worker-src 'self'(;|$)/);
-  for (const directive of policy.split('; ')) assert.doesNotMatch(directive, /(^|\s)(\*|https?:)(\s|$)/, directive);
+  for (const directive of policy.split('; ')) {
+    for (const source of directive.split(/\s+/).slice(1)) {
+      assert.doesNotMatch(source, /\*/, `${directive}: wildcard source`);
+      assert.doesNotMatch(source, /^https?:$/, `${directive}: bare scheme`);
+    }
+  }
 });
 test('public profile destinations preserve configured paths and refuse legacy loops',()=>{
   assert.equal(settingsProfileUrl('https://settings.example.test/account/?tab=profile'),'https://settings.example.test/account/?tab=profile');
