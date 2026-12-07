@@ -39,6 +39,14 @@ test('MAIR-1293 a cookie with a future exp but no valid signature is refused lik
     assert.equal(await verifySessionJwt(token, publicPem), null); // eslint-disable-line no-await-in-loop
   }
 });
+test('MAIR-1293 a well signed JWT without an expiry or a subject is no session', async () => {
+  const base = () => new SignJWT({ role: 'Admin' }).setProtectedHeader({ alg: 'EdDSA' }).setIssuer('mairie360-core').setAudience('mairie360');
+  for (const token of [await base().setSubject('2').sign(signer.privateKey), await base().setExpirationTime(Math.floor(Date.now() / 1000) + 60).sign(signer.privateKey)]) {
+    assert.equal(await verifySessionJwt(token, publicPem), null); // eslint-disable-line no-await-in-loop
+    const document = await guard(new NextRequest('https://projects.example.test/', { headers: { cookie: 'accessToken=' + token } })); // eslint-disable-line no-await-in-loop
+    assert.equal(new URL(document.headers.get('location')).pathname, '/api/auth/resume');
+  }
+});
 test('MAIR-1293 claims are only returned once verified, with every key of a rotation and escaped line breaks', async () => {
   const token = await sign({ role: 'Admin' });
   assert.equal((await verifySessionJwt(token, publicPem)).role, 'Admin');

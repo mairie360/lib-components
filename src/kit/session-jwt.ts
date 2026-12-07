@@ -30,7 +30,7 @@ export async function hasSessionPublicKey(value: string | undefined): Promise<bo
 
 /**
  * The claims of a session JWT whose EdDSA signature, issuer, audience and expiry check out against one of the keys of
- * `publicKey` (`JWT_PUBLIC_KEY`); `null` for anything else: forged, expired, another algorithm, no key. Only claims
+ * `publicKey` (`JWT_PUBLIC_KEY`); `null` for anything else: forged, expired or without expiry, another algorithm, no key. Only claims
  * returned here may drive what a page shows (role, menu entries); the BFF still authorizes every piece of data.
  */
 export async function verifySessionJwt(token: string | undefined, publicKey: string | undefined): Promise<JWTPayload | null> {
@@ -38,7 +38,7 @@ export async function verifySessionJwt(token: string | undefined, publicKey: str
   for (const key of await publicKeys(publicKey)) {
     try {
       // Each key is tried in turn during a rotation: a signature failure with one is expected.
-      return (await jwtVerify(token, key, { algorithms: ['EdDSA'], issuer: SESSION_JWT_ISSUER, audience: SESSION_JWT_AUDIENCE })).payload; // eslint-disable-line no-await-in-loop
+      return (await jwtVerify(token, key, { algorithms: ['EdDSA'], issuer: SESSION_JWT_ISSUER, audience: SESSION_JWT_AUDIENCE, requiredClaims: ['exp', 'sub'] })).payload; // eslint-disable-line no-await-in-loop
     } catch { /* next key */ }
   }
   return null;
