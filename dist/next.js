@@ -1,0 +1,580 @@
+// src/server/session.ts
+import { NextResponse } from "next/server.js";
+var cookieValue = (value) => typeof value === "string" && /^[\x21\x23-\x2b\x2d-\x3a\x3c-\x5b\x5d-\x7e]+$/.test(value);
+function readSessionCookies(response) {
+  var _a2, _b;
+  const headers = response.headers.getSetCookie();
+  const sessionHeaders = headers.filter((header) => ["accessToken", "refreshToken"].some((name) => header.trimStart().startsWith(name + "=")));
+  if (!sessionHeaders.length) return void 0;
+  for (const header of sessionHeaders) {
+    const maxAge2 = (_a2 = header.match(/;\s*max-age\s*=\s*([^;]*)/i)) == null ? void 0 : _a2[1].trim();
+    if (maxAge2 !== void 0 && (!/^-?\d+$/.test(maxAge2) || !Number.isFinite(Number(maxAge2)) || Number(maxAge2) <= 0)) return null;
+    const expires = (_b = header.match(/;\s*expires\s*=\s*([^;]*)/i)) == null ? void 0 : _b[1].trim();
+    if (expires !== void 0 && (!Number.isFinite(Date.parse(expires)) || Date.parse(expires) <= Date.now())) return null;
+  }
+  const cookies = new NextResponse(null, { headers: response.headers }).cookies;
+  const access = cookies.get("accessToken"), refresh = cookies.get("refreshToken");
+  if (!access || !refresh || !cookieValue(access.value) || !cookieValue(refresh.value)) return null;
+  for (const name of ["accessToken", "refreshToken"]) if (sessionHeaders.filter((header) => header.trimStart().startsWith(name + "=")).length !== 1) return null;
+  const lifetime = (cookie) => {
+    var _a3;
+    return Math.min(
+      Infinity,
+      (_a3 = cookie.maxAge) != null ? _a3 : Infinity,
+      cookie.expires === void 0 ? Infinity : Math.floor((cookie.expires.valueOf() - Date.now()) / 1e3)
+    );
+  };
+  const maxAge = Math.min(lifetime(access), accessCookieMaxAge(access.value));
+  if (maxAge <= 0 || lifetime(refresh) <= 0) return null;
+  return { accessToken: access.value, refreshToken: refresh.value, maxAge };
+}
+function accessCookieMaxAge(token) {
+  const part = token.split(".")[1];
+  if (!part) return 3600;
+  try {
+    const claims = JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
+    if (typeof claims !== "object" || claims === null || !("exp" in claims) || typeof claims.exp !== "number" || !Number.isSafeInteger(claims.exp)) return 3600;
+    return Math.min(86400, Math.floor(claims.exp - Date.now() / 1e3));
+  } catch (e) {
+    return 3600;
+  }
+}
+function setSessionCookies(response, session, options) {
+  if (!cookieValue(session.accessToken) || !cookieValue(session.refreshToken) || !Number.isFinite(session.maxAge) || session.maxAge <= 0) throw new Error("Invalid session cookie pair");
+  const maxAge = Math.min(session.maxAge, accessCookieMaxAge(session.accessToken));
+  if (maxAge <= 0) throw new Error("Expired session cookie pair");
+  const common = { httpOnly: true, secure: options.secure, sameSite: "strict", ...options.domain ? { domain: options.domain } : {} };
+  response.cookies.set("accessToken", session.accessToken, { ...common, path: "/", maxAge });
+  response.cookies.set("refreshToken", session.refreshToken, { ...common, path: "/api", maxAge: 30 * 86400 });
+}
+function clearSessionCookies(response, options) {
+  const common = { httpOnly: true, secure: options.secure, sameSite: "strict", expires: /* @__PURE__ */ new Date(0), maxAge: 0, ...options.domain ? { domain: options.domain } : {} };
+  response.cookies.set("accessToken", "", { ...common, path: "/" });
+  response.cookies.set("refreshToken", "", { ...common, path: "/api" });
+}
+function validSessionToken(token) {
+  return typeof token === "string" && cookieValue(token);
+}
+
+// src/server/refresh.ts
+import { createHash } from "crypto";
+import { NextResponse as NextResponse2 } from "next/server.js";
+
+// src/server/config.ts
+function serviceBase(value) {
+  if (!(value == null ? void 0 : value.trim())) return "";
+  try {
+    const url = new URL(value.trim());
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) return "";
+    return url.href.replace(/\/+$/, "");
+  } catch (e) {
+    return "";
+  }
+}
+function publicOrigin(value) {
+  const base = serviceBase(value);
+  return base ? new URL(base).origin : void 0;
+}
+
+// src/server/refresh.ts
+var flightKey = /* @__PURE__ */ Symbol.for("@mairie360/session-refresh-flights");
+var state = globalThis;
+var _a;
+var flights = (_a = state[flightKey]) != null ? _a : state[flightKey] = /* @__PURE__ */ new Map();
+var maximumFlights = 128;
+function rejectSessionMutation(request, origins) {
+  var _a2;
+  const origin = request.headers.get("origin");
+  const known = origins.flatMap((value) => {
+    const parsed = publicOrigin(value);
+    return parsed ? [parsed] : [];
+  });
+  const site = request.headers.get("sec-fetch-site");
+  if (!origin || !known.includes(origin) || !["same-origin", "same-site"].includes(site != null ? site : "")) {
+    return NextResponse2.json({ message: "Cette demande doit provenir d\u2019un outil Mairie360 autoris\xE9." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
+  if (((_a2 = request.headers.get("content-type")) == null ? void 0 : _a2.split(";", 1)[0].trim().toLowerCase()) !== "application/json") {
+    return NextResponse2.json({ message: "La requ\xEAte doit utiliser le format JSON." }, { status: 415, headers: { "Cache-Control": "no-store" } });
+  }
+  return null;
+}
+function sessionUpstream(config) {
+  var _a2;
+  if (config.authApiUrl) return { base: serviceBase(config.authApiUrl()), authApi: true };
+  if (config.sessionBffUrl) return { base: serviceBase(config.sessionBffUrl()), authApi: true, viaBff: true };
+  return { base: serviceBase((_a2 = config.userBffUrl) == null ? void 0 : _a2.call(config)), authApi: false };
+}
+function sessionPaths(config) {
+  const { authApi, viaBff } = sessionUpstream(config);
+  return authApi && !viaBff ? { refresh: "/api/v1/sessions/refresh", logout: "/api/v1/auth/logout" } : { refresh: "/auth/refresh", logout: "/auth/logout" };
+}
+function readAuthApiSession(response, body) {
+  var _a2, _b;
+  const accessToken = (_b = (_a2 = response.headers.get("authorization")) == null ? void 0 : _a2.match(/^Bearer\s+(\S+)$/i)) == null ? void 0 : _b[1];
+  const refreshToken = typeof body === "object" && body !== null && "refresh_token" in body ? body.refresh_token : void 0;
+  if (!validSessionToken(accessToken) || typeof refreshToken !== "string" || !validSessionToken(refreshToken)) return null;
+  const maxAge = accessCookieMaxAge(accessToken);
+  return maxAge > 0 ? { accessToken, refreshToken, maxAge } : null;
+}
+function userAgentOf(request) {
+  const value = request.headers.get("user-agent");
+  return value ? { "User-Agent": value } : {};
+}
+function keyFor(base, refresh) {
+  return base + ":" + createHash("sha256").update(refresh).digest("hex");
+}
+async function renewUserSession(request, config) {
+  var _a2;
+  const { base, authApi } = sessionUpstream(config);
+  const token = (_a2 = request.cookies.get("refreshToken")) == null ? void 0 : _a2.value;
+  if (!base) return { status: 503 };
+  if (!validSessionToken(token)) return { status: 401 };
+  const key = keyFor(base, token), now = Date.now();
+  for (const [existingKey, flight2] of flights) if (flight2.retainUntil <= now) flights.delete(existingKey);
+  const existing = flights.get(key);
+  if (existing) {
+    const completed2 = await existing.result;
+    return existing.invalidated ? { status: 401 } : completed2;
+  }
+  if (new Set(flights.values()).size >= maximumFlights) return { status: 503 };
+  const flight = { result: Promise.resolve({ status: 503 }), retainUntil: Infinity, invalidated: false };
+  const result = (async () => {
+    var _a3;
+    try {
+      const response = await fetch(base + sessionPaths(config).refresh, {
+        // The browser's User-Agent is the device Core records when the token turns out to be reused.
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json", ...userAgentOf(request), ...(_a3 = config.trustedHeaders) == null ? void 0 : _a3.call(config, request) },
+        body: JSON.stringify({ refresh_token: token }),
+        cache: "no-store",
+        redirect: "manual",
+        signal: AbortSignal.timeout(1e4)
+      });
+      if (response.status !== 200) return { status: response.status >= 400 && response.status < 600 ? response.status : 502 };
+      const body = await response.json();
+      const session = authApi ? readAuthApiSession(response, body) : readSessionCookies(response);
+      if (!session || session.refreshToken === token) return { status: 502 };
+      if (!authApi && (typeof body !== "object" || body === null || !("message" in body) || typeof body.message !== "string")) return { status: 502 };
+      return { session, expiresAt: Date.now() + session.maxAge * 1e3 };
+    } catch (e) {
+      return { status: 502 };
+    }
+  })();
+  flight.result = result;
+  flights.set(key, flight);
+  const completed = await result;
+  if (flight.invalidated) return { status: 401 };
+  if ("session" in completed) {
+    flight.retainUntil = Math.min(Date.now() + 3e4, completed.expiresAt);
+    flights.set(keyFor(base, completed.session.refreshToken), flight);
+  } else flights.delete(key);
+  return completed;
+}
+function renewedSessionCookies(renewed, config) {
+  var _a2;
+  const options = config.cookieOptions();
+  if (options.secure && !((_a2 = options.domain) == null ? void 0 : _a2.trim())) return null;
+  const maxAge = Math.min(renewed.session.maxAge, Math.floor((renewed.expiresAt - Date.now()) / 1e3));
+  if (maxAge <= 0) return null;
+  const response = new NextResponse2(null);
+  setSessionCookies(response, { ...renewed.session, maxAge }, options);
+  return response.headers.getSetCookie();
+}
+function createSessionRefreshHandler(config) {
+  return async function POST(request) {
+    var _a2;
+    const rejected = rejectSessionMutation(request, config.allowedOrigins());
+    if (rejected) return rejected;
+    const options = config.cookieOptions();
+    if (options.secure && !((_a2 = options.domain) == null ? void 0 : _a2.trim())) return NextResponse2.json({ message: "La session partag\xE9e n\u2019est pas configur\xE9e." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    const renewed = await renewUserSession(request, config);
+    if (!("session" in renewed)) return NextResponse2.json({ message: renewed.status === 409 ? "La session vient d\u2019\xEAtre renouvel\xE9e par un autre onglet." : "La session n\u2019a pas pu \xEAtre renouvel\xE9e." }, { status: renewed.status, headers: { "Cache-Control": "no-store" } });
+    const maxAge = Math.min(renewed.session.maxAge, Math.floor((renewed.expiresAt - Date.now()) / 1e3));
+    if (maxAge <= 0) return NextResponse2.json({ message: "La session a expir\xE9." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+    const response = NextResponse2.json({ message: "Session renouvel\xE9e." }, { headers: { "Cache-Control": "no-store" } });
+    setSessionCookies(response, { ...renewed.session, maxAge }, options);
+    return response;
+  };
+}
+function forgetUserSession(baseUrl, refreshToken) {
+  if (!refreshToken) return;
+  const found = flights.get(keyFor(serviceBase(baseUrl), refreshToken));
+  if (!found) return;
+  found.invalidated = true;
+  for (const [key, flight] of flights) if (flight === found) flights.delete(key);
+}
+
+// src/server/proxy.ts
+var requestHeaderNames = ["accept", "accept-language", "content-type", "if-match", "if-none-match", "if-modified-since", "if-unmodified-since", "user-agent", "x-request-id", "last-event-id"];
+var responseHeaderNames = ["content-type", "content-disposition", "etag", "last-modified", "retry-after", "allow", "x-request-id"];
+async function readBoundedBody(request, maximum) {
+  var _a2;
+  if (Number((_a2 = request.headers.get("content-length")) != null ? _a2 : 0) > maximum) return null;
+  if (!request.body) return new ArrayBuffer(0);
+  const reader = request.body.getReader();
+  const chunks = [];
+  let length = 0;
+  const read = async () => {
+    const chunk = await reader.read();
+    if (chunk.done) {
+      const result = new Uint8Array(length);
+      let offset = 0;
+      for (const item of chunks) {
+        result.set(item, offset);
+        offset += item.length;
+      }
+      return result.buffer;
+    }
+    length += chunk.value.byteLength;
+    if (length > maximum) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(chunk.value);
+    return read();
+  };
+  try {
+    return await read();
+  } finally {
+    reader.releaseLock();
+  }
+}
+var errorResponse = (status, message, loginRequired = false, superseded = false) => Response.json({ error: { message } }, {
+  status,
+  headers: { "Cache-Control": "no-store", ...loginRequired ? { "X-Mairie360-Login-Required": "true", "X-Mairie360-Refresh-Refused": "true" } : {}, ...superseded ? { "X-Mairie360-Refresh-Superseded": "true" } : {} }
+});
+async function proxyPublishedBffRequest(request, path, config) {
+  var _a2, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
+  if (path.length === 1 && ["openapi.json", "swagger.json"].includes(path[0])) return errorResponse(404, "Route inconnue.");
+  if (path.some((part) => !part || part === "." || part === ".." || /[\/\\\x00-\x1f\x7f]/.test(part))) return errorResponse(400, "Chemin invalide.");
+  const route = Object.entries(config.paths).find(([template]) => {
+    const parts = template.split("/").filter(Boolean);
+    return parts.length === path.length && parts.every((part, index) => /^\{[^}]+\}$/.test(part) || part === path[index]);
+  });
+  if (!route) return errorResponse(404, "Route inconnue.");
+  const allowed = Object.keys(route[1]).filter((method) => ["get", "post", "put", "patch", "delete", "head", "options"].includes(method)).map((method) => method.toUpperCase());
+  if (allowed.includes("GET") && !allowed.includes("HEAD")) allowed.push("HEAD");
+  if (!allowed.includes(request.method)) return Response.json({ error: { message: "M\xE9thode non autoris\xE9e." } }, { status: 405, headers: { "Cache-Control": "no-store", Allow: allowed.join(", ") } });
+  const base = serviceBase(config.baseUrl());
+  if (!base) return errorResponse(503, "Le service n\u2019est pas configur\xE9.");
+  const origin = request.headers.get("origin"), ownOrigin = publicOrigin(config.frontUrl());
+  const site = request.headers.get("sec-fetch-site");
+  if (site === "cross-site" || origin && origin !== ownOrigin || !["GET", "HEAD", "OPTIONS"].includes(request.method) && site && !["same-origin", "none"].includes(site)) return errorResponse(403, "Cette demande doit provenir de cet outil Mairie360.");
+  const target = new URL(base + "/" + path.map(encodeURIComponent).join("/"));
+  target.search = new URL(request.url).search;
+  const headers = new Headers();
+  for (const name of requestHeaderNames) {
+    const value = request.headers.get(name);
+    if (value !== null) headers.set(name, value);
+  }
+  for (const [name, value] of Object.entries((_b = (_a2 = config.trustedHeaders) == null ? void 0 : _a2.call(config, request)) != null ? _b : {})) headers.set(name, value);
+  const access = (_c = request.cookies.get("accessToken")) == null ? void 0 : _c.value;
+  if (validSessionToken(access)) headers.set("Authorization", `Bearer ${access}`);
+  let body;
+  if (!["GET", "HEAD"].includes(request.method)) {
+    try {
+      const read = await readBoundedBody(request, (_d = config.maxBodyBytes) != null ? _d : 1024 * 1024);
+      if (read === null) return errorResponse(413, "Le corps de la requ\xEAte est trop volumineux.");
+      body = read;
+    } catch (e) {
+      return errorResponse(400, "Le corps de la requ\xEAte est invalide.");
+    }
+  }
+  if (body && body.byteLength > 0) {
+    const declared = Object.keys((_g = (_f = (_e = route[1][request.method.toLowerCase()]) == null ? void 0 : _e.requestBody) == null ? void 0 : _f.content) != null ? _g : {}).map((type) => type.split(";")[0].trim().toLowerCase());
+    if (declared.length > 0 && !declared.includes((_i = (_h = headers.get("content-type")) == null ? void 0 : _h.split(";")[0].trim().toLowerCase()) != null ? _i : "")) return errorResponse(415, "Type de contenu non pris en charge.");
+  }
+  let renewedCookies = [];
+  try {
+    const send = () => fetch(target, { method: request.method, headers, body, cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15e3) });
+    let upstream = await send();
+    if (upstream.status === 401 && path[0] !== "auth") {
+      const refresh = (_j = request.cookies.get("refreshToken")) == null ? void 0 : _j.value;
+      const login = serviceBase((_k = config.loginUrl) == null ? void 0 : _k.call(config)), origin2 = publicOrigin(config.frontUrl());
+      if (!validSessionToken(refresh)) return errorResponse(401, "Votre session doit \xEAtre renouvel\xE9e.");
+      if (config.session) {
+        await ((_l = upstream.body) == null ? void 0 : _l.cancel());
+        const options = config.session.cookieOptions();
+        if (options.secure && !((_m = options.domain) == null ? void 0 : _m.trim())) return errorResponse(503, "La connexion partag\xE9e n\u2019est pas configur\xE9e.");
+        const renewed = await renewUserSession(request, config.session);
+        if (!("session" in renewed)) {
+          if (renewed.status === 409) return errorResponse(401, "La session vient d\u2019\xEAtre renouvel\xE9e par un autre onglet.", false, true);
+          return errorResponse(renewed.status === 401 ? 401 : 503, "Votre session n\u2019a pas pu \xEAtre renouvel\xE9e.", renewed.status === 401);
+        }
+        const cookies = renewedSessionCookies(renewed, config.session);
+        if (!cookies) return errorResponse(503, "La connexion partag\xE9e n\u2019est pas configur\xE9e.");
+        renewedCookies = cookies;
+        headers.set("Authorization", `Bearer ${renewed.session.accessToken}`);
+        upstream = await send();
+        if (upstream.status === 401) {
+          const refused = errorResponse(401, "Votre session a expir\xE9. Veuillez vous reconnecter.", true);
+          for (const cookie of renewedCookies) refused.headers.append("Set-Cookie", cookie);
+          return refused;
+        }
+      } else {
+        if (!login || !origin2) return errorResponse(503, "La connexion partag\xE9e n\u2019est pas configur\xE9e.");
+        if (process.env.NODE_ENV === "production" && new URL(login).protocol !== "https:") return errorResponse(503, "La connexion partag\xE9e n\u2019est pas configur\xE9e.");
+        await ((_n = upstream.body) == null ? void 0 : _n.cancel());
+        const renewal = await fetch(new URL("/api/auth/refresh", login), {
+          method: "POST",
+          headers: { Accept: "application/json", "Content-Type": "application/json", Origin: origin2, "Sec-Fetch-Site": "same-site", Cookie: `refreshToken=${encodeURIComponent(refresh)}`, ...userAgentOf(request) },
+          body: "{}",
+          cache: "no-store",
+          redirect: "manual",
+          signal: AbortSignal.timeout(12e3)
+        });
+        if (renewal.status === 409) {
+          await ((_o = renewal.body) == null ? void 0 : _o.cancel());
+          return errorResponse(401, "La session vient d\u2019\xEAtre renouvel\xE9e par un autre onglet.", false, true);
+        }
+        if (!renewal.ok) return errorResponse(renewal.status === 401 ? 401 : 503, "Votre session n\u2019a pas pu \xEAtre renouvel\xE9e.", renewal.status === 401);
+        const session = readSessionCookies(renewal);
+        const receipt = await renewal.json();
+        if (!session || typeof receipt !== "object" || receipt === null || !("message" in receipt) || typeof receipt.message !== "string") return errorResponse(502, "La r\xE9ponse de renouvellement est invalide.");
+        renewedCookies = renewal.headers.getSetCookie().filter((cookie) => /^(?:accessToken|refreshToken)=/.test(cookie));
+        headers.set("Authorization", `Bearer ${session.accessToken}`);
+        upstream = await send();
+        if (upstream.status === 401) return errorResponse(401, "Votre session a expir\xE9. Veuillez vous reconnecter.", true);
+      }
+    }
+    const responseHeaders = new Headers();
+    for (const name of responseHeaderNames) {
+      const value = upstream.headers.get(name);
+      if (value !== null) responseHeaders.set(name, value);
+    }
+    for (const cookie of renewedCookies) responseHeaders.append("Set-Cookie", cookie);
+    responseHeaders.set("Cache-Control", "no-store");
+    return new Response(request.method === "HEAD" || [204, 205, 304].includes(upstream.status) ? null : upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
+  } catch (e) {
+    const response = errorResponse(502, "Le service est indisponible.");
+    for (const cookie of renewedCookies) response.headers.append("Set-Cookie", cookie);
+    return response;
+  }
+}
+
+// src/server/logout.ts
+import { NextResponse as NextResponse3 } from "next/server.js";
+function sessionLogoutUrl(value, domain, allowedOrigins) {
+  if (typeof value !== "string" || /[\x00-\x20\x7f\\]/.test(value)) return void 0;
+  try {
+    const url = new URL(value), host = domain == null ? void 0 : domain.trim().replace(/^\./, "").toLowerCase();
+    if (url.protocol !== "https:" || url.username || url.password || url.hash || !/^\/realms\/[^/]+\/protocol\/openid-connect\/logout$/.test(url.pathname) || !url.searchParams.get("client_id")) return void 0;
+    if (!host || url.hostname !== host && !url.hostname.endsWith("." + host)) return void 0;
+    if ([...url.searchParams.keys()].some((key) => !["client_id", "post_logout_redirect_uri"].includes(key) || url.searchParams.getAll(key).length !== 1)) return void 0;
+    const redirect = url.searchParams.get("post_logout_redirect_uri");
+    if (redirect && (!publicOrigin(redirect) || !allowedOrigins.some((origin) => publicOrigin(origin) === publicOrigin(redirect)))) return void 0;
+    return url.href;
+  } catch (e) {
+    return void 0;
+  }
+}
+function failedLogout(message, status, options) {
+  const response = NextResponse3.json({ message, session_revoked: false }, { status, headers: { "Cache-Control": "no-store" } });
+  clearSessionCookies(response, options);
+  return response;
+}
+function createSessionLogoutHandler(config) {
+  return async function POST(request) {
+    var _a2, _b, _c, _d;
+    const rejected = rejectSessionMutation(request, config.allowedOrigins());
+    if (rejected) return rejected;
+    const { base, authApi } = sessionUpstream(config), options = config.cookieOptions();
+    if (!base || options.secure && !((_a2 = options.domain) == null ? void 0 : _a2.trim())) return failedLogout("La d\xE9connexion est temporairement indisponible.", 503, options);
+    let access = (_b = request.cookies.get("accessToken")) == null ? void 0 : _b.value, refresh = (_c = request.cookies.get("refreshToken")) == null ? void 0 : _c.value;
+    const originalRefresh = refresh;
+    const failure = (message, status) => failedLogout(message, status, options);
+    if (authApi) return logoutFromAuthApi(request, config, base, refresh);
+    if ((!validSessionToken(access) || accessCookieMaxAge(access) <= 0) && validSessionToken(refresh)) {
+      const renewed = await renewUserSession(request, config);
+      if ("session" in renewed) {
+        access = renewed.session.accessToken;
+        refresh = renewed.session.refreshToken;
+      }
+    }
+    try {
+      const upstream = await fetch(base + "/auth/logout", {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json", ...(_d = config.trustedHeaders) == null ? void 0 : _d.call(config, request), ...validSessionToken(access) ? { Authorization: `Bearer ${access}` } : {} },
+        body: JSON.stringify(validSessionToken(refresh) ? { refresh_token: refresh } : {}),
+        cache: "no-store",
+        redirect: "manual",
+        signal: AbortSignal.timeout(1e4)
+      });
+      if (upstream.status !== 200) return failure("La d\xE9connexion n\u2019a pas abouti. Veuillez r\xE9essayer.", upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502);
+      const body = await upstream.json();
+      if (typeof body !== "object" || body === null || !("message" in body) || typeof body.message !== "string" || "session_revoked" in body && typeof body.session_revoked !== "boolean") {
+        return failure("La d\xE9connexion n\u2019a pas pu \xEAtre confirm\xE9e.", 502);
+      }
+      const logoutUrl = "logout_url" in body ? sessionLogoutUrl(body.logout_url, options.domain, config.allowedOrigins()) : void 0;
+      if ("logout_url" in body && !logoutUrl) return failure("La fermeture de la connexion unique est indisponible.", 502);
+      forgetUserSession(base, originalRefresh);
+      forgetUserSession(base, refresh);
+      const revoked = "session_revoked" in body && body.session_revoked === true;
+      const response = NextResponse3.json({ message: revoked ? "Session ferm\xE9e." : "La fermeture de la session serveur n\u2019a pas pu \xEAtre confirm\xE9e.", session_revoked: revoked, ...logoutUrl ? { logout_url: logoutUrl } : {} }, { headers: { "Cache-Control": "no-store" } });
+      clearSessionCookies(response, options);
+      return response;
+    } catch (e) {
+      return failure("La d\xE9connexion est temporairement indisponible.", 502);
+    }
+  };
+}
+async function logoutFromAuthApi(request, config, base, refresh) {
+  var _a2;
+  const options = config.cookieOptions();
+  const answer = (message, status) => failedLogout(message, status, options);
+  let revoked = false;
+  if (validSessionToken(refresh)) {
+    try {
+      const upstream = await fetch(base + sessionPaths(config).logout, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json", ...(_a2 = config.trustedHeaders) == null ? void 0 : _a2.call(config, request) },
+        body: JSON.stringify({ refresh_token: refresh }),
+        cache: "no-store",
+        redirect: "manual",
+        signal: AbortSignal.timeout(1e4)
+      });
+      if (upstream.status !== 204) return answer("La d\xE9connexion n\u2019a pas abouti. Veuillez r\xE9essayer.", upstream.status >= 400 && upstream.status < 600 ? upstream.status : 502);
+      revoked = true;
+    } catch (e) {
+      return answer("La d\xE9connexion est temporairement indisponible.", 502);
+    }
+    forgetUserSession(base, refresh);
+  }
+  const response = NextResponse3.json({ message: revoked ? "Session ferm\xE9e." : "La fermeture de la session serveur n\u2019a pas pu \xEAtre confirm\xE9e.", session_revoked: revoked }, { headers: { "Cache-Control": "no-store" } });
+  clearSessionCookies(response, options);
+  return response;
+}
+
+// src/server/session-peer.ts
+function createSessionLogoutProxy(config) {
+  return async function POST(request) {
+    const front = publicOrigin(config.frontUrl()), login = serviceBase(config.loginUrl());
+    const rejected = rejectSessionMutation(request, front ? [front] : []);
+    if (rejected) return rejected;
+    if (!login || process.env.NODE_ENV === "production" && new URL(login).protocol !== "https:") {
+      return Response.json({ message: "La d\xE9connexion partag\xE9e n\u2019est pas configur\xE9e." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+    const cookies = ["accessToken", "refreshToken"].flatMap((name) => {
+      var _a2;
+      const value = (_a2 = request.cookies.get(name)) == null ? void 0 : _a2.value;
+      return validSessionToken(value) ? [`${name}=${encodeURIComponent(value)}`] : [];
+    });
+    try {
+      const response = await fetch(new URL("/api/auth/logout", login), {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json", Origin: front, "Sec-Fetch-Site": "same-site", ...cookies.length ? { Cookie: cookies.join("; ") } : {} },
+        body: "{}",
+        cache: "no-store",
+        redirect: "manual",
+        signal: AbortSignal.timeout(12e3)
+      });
+      const headers = new Headers(response.headers);
+      for (const name of ["content-encoding", "content-length", "transfer-encoding", "connection"]) headers.delete(name);
+      headers.set("Cache-Control", "no-store");
+      return new Response(response.body, { status: response.status, headers });
+    } catch (e) {
+      return Response.json({ message: "La d\xE9connexion est temporairement indisponible." }, { status: 502, headers: { "Cache-Control": "no-store" } });
+    }
+  };
+}
+
+// src/server/resume.ts
+import { NextResponse as NextResponse4 } from "next/server.js";
+function unavailable(status) {
+  const message = status === 401 ? "Votre session a expir\xE9." : status === 409 ? "La session vient d\u2019\xEAtre renouvel\xE9e par un autre onglet." : "La session est temporairement indisponible.";
+  return NextResponse4.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
+}
+async function renewAtOwner(request, config) {
+  var _a2, _b, _c, _d, _e;
+  if (config.session) {
+    const options = config.session.cookieOptions();
+    if (options.secure && !((_a2 = options.domain) == null ? void 0 : _a2.trim())) return unavailable(503);
+    const renewed = await renewUserSession(request, config.session);
+    if (!("session" in renewed)) return unavailable([401, 409].includes(renewed.status) ? renewed.status : 503);
+    const cookies = renewedSessionCookies(renewed, config.session);
+    if (!cookies) return unavailable(503);
+    const receipt = NextResponse4.json({ message: "Session renouvel\xE9e." }, { headers: { "Cache-Control": "no-store" } });
+    for (const cookie of cookies) receipt.headers.append("Set-Cookie", cookie);
+    return receipt;
+  }
+  const own = publicOrigin(config.frontUrl()), login = serviceBase(config.loginUrl());
+  if (process.env.NODE_ENV === "production" && !((_b = process.env.COOKIE_DOMAIN) == null ? void 0 : _b.trim())) return unavailable(503);
+  const token = (_c = request.cookies.get("refreshToken")) == null ? void 0 : _c.value;
+  if (!own || !login || process.env.NODE_ENV === "production" && !login.startsWith("https:")) return unavailable(503);
+  if (!validSessionToken(token)) return unavailable(401);
+  try {
+    const response = await fetch(new URL("/api/auth/refresh", login), {
+      method: "POST",
+      headers: { Accept: "application/json", "Content-Type": "application/json", Origin: own, "Sec-Fetch-Site": "same-site", Cookie: `refreshToken=${encodeURIComponent(token)}`, ...userAgentOf(request) },
+      body: "{}",
+      cache: "no-store",
+      redirect: "manual",
+      signal: AbortSignal.timeout(12e3)
+    });
+    if (!response.ok) {
+      await ((_d = response.body) == null ? void 0 : _d.cancel());
+      return unavailable([401, 409].includes(response.status) ? response.status : 503);
+    }
+    const session = readSessionCookies(response);
+    const body = await response.json();
+    if (!session || !body || typeof body !== "object" || !("message" in body) || typeof body.message !== "string" || !body.message.trim()) return unavailable(502);
+    const receipt = NextResponse4.json({ message: "Session renouvel\xE9e." }, { headers: { "Cache-Control": "no-store" } });
+    setSessionCookies(receipt, session, { secure: process.env.NODE_ENV === "production", domain: ((_e = process.env.COOKIE_DOMAIN) == null ? void 0 : _e.trim()) || void 0 });
+    return receipt;
+  } catch (e) {
+    return unavailable(503);
+  }
+}
+function createSessionRefreshProxy(config) {
+  return async (request) => {
+    const rejected = rejectSessionMutation(request, [config.frontUrl()]);
+    return rejected != null ? rejected : renewAtOwner(request, config);
+  };
+}
+function createSessionResumeHandler(config) {
+  return async (request) => {
+    var _a2;
+    const next = (_a2 = request.nextUrl.searchParams.get("next")) != null ? _a2 : "/";
+    if (!next.startsWith("/") || next.startsWith("//") || /[\\\x00-\x20\x7f]/.test(next) || /^\/(?:api|_next)(?:\/|\?|$)/.test(next)) return unavailable(400);
+    const own = publicOrigin(config.frontUrl());
+    if (!own) return unavailable(503);
+    const destination = new URL(next, own);
+    if (destination.origin !== own || /^\/(?:api|_next)(?:\/|$)/.test(destination.pathname)) return unavailable(400);
+    const renewed = await renewAtOwner(request, config);
+    if (renewed.ok) {
+      const result = NextResponse4.redirect(destination, 303);
+      for (const cookie of renewed.headers.getSetCookie()) result.headers.append("Set-Cookie", cookie);
+      result.headers.set("Cache-Control", "no-store");
+      return result;
+    }
+    if (renewed.status !== 401) return renewed;
+    const login = publicOrigin(config.loginUrl());
+    if (!login) return unavailable(503);
+    const target = new URL("/", login);
+    target.searchParams.set("redirect", destination.href);
+    const response = NextResponse4.redirect(target, 303);
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  };
+}
+export {
+  accessCookieMaxAge,
+  clearSessionCookies,
+  createSessionLogoutHandler,
+  createSessionLogoutProxy,
+  createSessionRefreshHandler,
+  createSessionRefreshProxy,
+  createSessionResumeHandler,
+  forgetUserSession,
+  proxyPublishedBffRequest,
+  readSessionCookies,
+  rejectSessionMutation,
+  renewUserSession,
+  renewedSessionCookies,
+  sessionLogoutUrl,
+  sessionPaths,
+  sessionUpstream,
+  setSessionCookies,
+  validSessionToken
+};
+//# sourceMappingURL=next.js.map
