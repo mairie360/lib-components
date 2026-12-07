@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server.js';
-import { buildContentSecurityPolicy, createNonce, isExpiredJwt, NONCE_REQUEST_HEADER, publicOrigin, publicFrontHref } from './shared';
+import { buildContentSecurityPolicy, type ContentSecurityPolicyOptions, createNonce, isExpiredJwt, NONCE_REQUEST_HEADER, publicOrigin, publicFrontHref } from './shared';
 
 export type AuthGuardConfig = {
   paths: Record<string, Record<string, unknown>>;
   frontUrl: () => string;
   loginUrl: () => string;
   profileUrl?: () => string | undefined;
+  /** Extra sources of the page's policy, read at each request (an unset environment variable is ignored). */
+  contentSecurityPolicy?: () => ContentSecurityPolicyOptions;
 };
 export function isContractDataPath(pathname: string, paths: AuthGuardConfig['paths']): boolean {
   const segments = pathname.split('/').filter(Boolean);
@@ -14,9 +16,9 @@ export function isContractDataPath(pathname: string, paths: AuthGuardConfig['pat
     return parts.length === segments.length && parts.every((part,index) => /^\{[^}]+\}$/.test(part) || part === segments[index]);
   });
 }
-export function withContentSecurityPolicy(request: NextRequest): NextResponse {
+export function withContentSecurityPolicy(request: NextRequest, options: ContentSecurityPolicyOptions = {}): NextResponse {
   const nonce = createNonce();
-  const policy = buildContentSecurityPolicy(nonce, process.env.NODE_ENV === 'development');
+  const policy = buildContentSecurityPolicy(nonce, process.env.NODE_ENV === 'development', options);
   const headers = new Headers(request.headers);
   headers.set(NONCE_REQUEST_HEADER, nonce); headers.set('Content-Security-Policy', policy);
   const response = NextResponse.next({request:{headers}});
@@ -45,6 +47,8 @@ export function createAuthGuard(config: AuthGuardConfig) {
       response.headers.set('Cache-Control','no-store');
       return response;
     }
-    return withContentSecurityPolicy(request);
+    let options: ContentSecurityPolicyOptions = {};
+    try { options = config.contentSecurityPolicy?.() ?? {}; } catch { /* An invalid configuration keeps the strict policy. */ }
+    return withContentSecurityPolicy(request, options);
   };
 }
