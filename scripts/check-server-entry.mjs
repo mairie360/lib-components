@@ -29,7 +29,7 @@ const kitEntries = {
   shared: { exports: ['buildContentSecurityPolicy', 'buildReportingEndpoints', 'createNonce', 'publicOrigin', 'serviceBase'], allowed: [] },
   theme: { exports: ['parseAppearanceCookie', 'startAppearanceSync', 'APPEARANCE_COOKIE'], allowed: [] },
   // The react entry shares the module state of the published shared/theme entries (MAIR-126, #456).
-  react: { exports: ['InstanceProvider', 'useInstanceRole', 'useModalFocusScope'], allowed: ['react', 'react/jsx-runtime', '@mairie360/lib-components/shared', '@mairie360/lib-components/theme'] },
+  react: { exports: ['InstanceProvider', 'useInstanceRole', 'useModalFocusScope', 'useCssProperties', 'useChildrenCssProperties'], allowed: ['react', 'react/jsx-runtime', '@mairie360/lib-components/shared', '@mairie360/lib-components/theme'] },
 };
 const importedModules = source => [...source.matchAll(/(?:^|\n)\s*import\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]|require\(['"]([^'"]+)['"]\)/g)].map(match => match[1] ?? match[2]);
 for (const [name, expected] of Object.entries(kitEntries)) {

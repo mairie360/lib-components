@@ -3,6 +3,9 @@ import { createContext, useContext, useEffect, useState, type ReactNode, type Re
 import { configureAppearanceCookieDomain, startAppearanceSync, type Appearance } from './theme';
 import { setInstanceTimeZone, type DisplayRole } from './shared';
 
+// Computed styles without a style attribute (the CSP has style-src-attr 'none'): written through the CSSOM.
+export { applyCssProperties, useChildrenCssProperties, useCssProperties, type CssProperties } from '../components/use-css-properties';
+
 const InstanceContext = createContext<{role:DisplayRole;timeZone:string}>({role:'Guest',timeZone:'UTC'});
 export function InstanceProvider({role,timeZone,children,appearance,appearanceCookieDomain}:{role:DisplayRole;timeZone:string;children:ReactNode;appearance?:Appearance;appearanceCookieDomain?:string}) {
   useEffect(() => {
