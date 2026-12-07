@@ -25,10 +25,16 @@ const ROOM_ABOVE = 48;
 
 type Position = { placement: 'top' | 'bottom'; style: React.CSSProperties };
 
+const samePosition = (a: Position | null, b: Position) => a !== null && a.placement === b.placement
+  && (['top', 'bottom', 'left', 'right'] as const).every((edge) => a.style[edge] === b.style[edge]);
+
 function positionFor(trigger: DOMRect, placement: 'top' | 'bottom', align: 'start' | 'end'): Position {
   const side = placement === 'top' && trigger.top < ROOM_ABOVE ? 'bottom' : placement;
-  const vertical = side === 'top' ? { bottom: window.innerHeight - trigger.top } : { top: trigger.bottom };
-  const horizontal = align === 'end' ? { right: window.innerWidth - trigger.right } : { left: trigger.left };
+  // The fixed containing block is the viewport without its scrollbars: `clientWidth` / `clientHeight`, not
+  // `innerWidth` / `innerHeight`, which count a classic scrollbar and would shift the bubble by its thickness.
+  const viewport = document.documentElement;
+  const vertical = side === 'top' ? { bottom: viewport.clientHeight - trigger.top } : { top: trigger.bottom };
+  const horizontal = align === 'end' ? { right: viewport.clientWidth - trigger.right } : { left: trigger.left };
   return { placement: side, style: { ...vertical, ...horizontal } };
 }
 
@@ -64,18 +70,26 @@ export const ToolTip = ({ text, children, placement = 'top', align = 'start', ..
 
   const place = useCallback(() => {
     const wrapper = wrapperRef.current;
-    if (wrapper) setPosition(positionFor(wrapper.getBoundingClientRect(), placement, align));
+    if (!wrapper) return;
+    const next = positionFor(wrapper.getBoundingClientRect(), placement, align);
+    // Same coordinates: keep the state, so a resize notification never loops on a render.
+    setPosition((current) => (samePosition(current, next) ? current : next));
   }, [placement, align]);
 
-  // Placed before the browser paints each time it shows, then kept on the trigger while the page or a panel scrolls.
+  // Placed before the browser paints each time it shows, then kept on the trigger while the page or a panel
+  // scrolls, the window is resized or the trigger itself changes size (a longer label moves its edge).
   useLayoutEffect(() => {
     if (!visible) return undefined;
     place();
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
+    const wrapper = wrapperRef.current;
+    const observer = wrapper && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+    if (wrapper) observer?.observe(wrapper);
     return () => {
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
+      observer?.disconnect();
     };
   }, [visible, place]);
 

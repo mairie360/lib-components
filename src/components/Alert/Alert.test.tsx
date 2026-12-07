@@ -56,6 +56,15 @@ describe('Alert (MAIR-608, Figma Base/Alert + presets)', () => {
       render(<Alert tone="danger" title="Échec de la duplication." />);
       expect(screen.getByRole('alert')).toHaveTextContent('Échec de la duplication.');
     });
+
+    it('shows the content at once when a banner still waiting for its frame becomes an alert', () => {
+      const { container, rerender } = render(<div />);
+      rerender(<div><Alert tone="success" title="Enregistrement…" /></div>);
+      expect(screen.getByRole('status')).toHaveTextContent('');
+      rerender(<div><Alert tone="danger" title="Échec de l’enregistrement." /></div>);
+      expect(screen.getByRole('alert')).toHaveTextContent('Échec de l’enregistrement.');
+      expect(container).not.toHaveTextContent('Enregistrement…');
+    });
   });
 });
 

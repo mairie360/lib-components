@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { ToolTip } from './ToolTip';
 
 const renderTooltip = () =>
@@ -110,7 +110,7 @@ describe('ToolTip component', () => {
     const tooltip = screen.getByRole('tooltip');
     expect(tooltip).toHaveClass('pb-2');
     expect(tooltip).toHaveAttribute('data-placement', 'top');
-    expect(tooltip.style.bottom).toBe(`${window.innerHeight - 200}px`);
+    expect(tooltip.style.bottom).toBe(`${document.documentElement.clientHeight - 200}px`);
     expect(tooltip.style.left).toBe('40px');
   });
 
@@ -125,7 +125,7 @@ describe('ToolTip component', () => {
     expect(tooltip).toHaveAttribute('data-placement', 'bottom');
     expect(tooltip).toHaveAttribute('data-align', 'end');
     expect(tooltip.style.top).toBe('232px');
-    expect(tooltip.style.right).toBe(`${window.innerWidth - 72}px`);
+    expect(tooltip.style.right).toBe(`${document.documentElement.clientWidth - 72}px`);
   });
 
   describe('MAIR-1215 RGAA 10.13: a bubble inside a panel that clips its overflow', () => {
@@ -165,6 +165,43 @@ describe('ToolTip component', () => {
       const tooltip = screen.getByRole('tooltip');
       expect(tooltip).toHaveAttribute('data-placement', 'bottom');
       expect(tooltip.style.top).toBe('40px');
+    });
+
+    it('measures the viewport without its scrollbar, the containing block of a fixed bubble', () => {
+      placeTrigger({ top: 200, bottom: 232, left: 40, right: 72 });
+      jest.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1009);
+      jest.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(753);
+      render(<ToolTip text="Actions" align="end"><button type="button">…</button></ToolTip>);
+      fireEvent.mouseEnter(screen.getByRole('button', { name: '…' }));
+      const tooltip = screen.getByRole('tooltip');
+      expect(tooltip.style.right).toBe(`${1009 - 72}px`);
+      expect(tooltip.style.bottom).toBe(`${753 - 200}px`);
+    });
+
+    it('follows the trigger when it changes size, and stops watching it once hidden', () => {
+      const observed: { callback: ResizeObserverCallback; disconnect: jest.Mock }[] = [];
+      class FakeResizeObserver {
+        disconnect = jest.fn();
+        constructor(callback: ResizeObserverCallback) { observed.push({ callback, disconnect: this.disconnect }); }
+        observe() {}
+        unobserve() {}
+      }
+      const original = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+      (globalThis as { ResizeObserver?: unknown }).ResizeObserver = FakeResizeObserver;
+      try {
+        placeTrigger({ top: 200, bottom: 232, left: 40, right: 72 });
+        render(<ToolTip text="Actions" align="end"><button type="button">Court</button></ToolTip>);
+        const trigger = screen.getByRole('button', { name: 'Court' });
+        fireEvent.focus(trigger);
+        expect(screen.getByRole('tooltip').style.right).toBe(`${document.documentElement.clientWidth - 72}px`);
+        placeTrigger({ top: 200, bottom: 232, left: 40, right: 140 });
+        act(() => observed[0].callback([], {} as ResizeObserver));
+        expect(screen.getByRole('tooltip').style.right).toBe(`${document.documentElement.clientWidth - 140}px`);
+        fireEvent.blur(trigger);
+        expect(observed[0].disconnect).toHaveBeenCalled();
+      } finally {
+        (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
+      }
     });
 
     it('keeps the trigger described while the bubble is hidden, and renders no bubble on the server', () => {

@@ -45,5 +45,6 @@ export function useLiveRegionContent(live: boolean): boolean {
   const [deferred] = useState(() => live && mountedAfterLoad);
   const [shown, setShown] = useState(!deferred);
   useEffect(() => (shown ? undefined : onNextFrame(() => setShown(true))), [shown]);
-  return shown;
+  // A region that stops being live (a success turned into a danger alert) shows its content at once.
+  return !live || shown;
 }
