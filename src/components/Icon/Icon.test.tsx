@@ -11,8 +11,8 @@ describe('Icon (MAIR-608)', () => {
     expect(svg).toHaveAttribute('aria-hidden', 'true');
     expect(svg).not.toHaveAttribute('role');
     expect(svg).toHaveAttribute('data-size', size);
-    expect(svg.style.width).toBe(`var(--mairie-icon-${size})`);
-    expect(svg.style.height).toBe(`var(--mairie-icon-${size})`);
+    expect(svg).toHaveClass(`size-[var(--mairie-icon-${size})]`);
+    expect(svg).not.toHaveAttribute('style');
   });
 
   it('exposes an accessible name when labelled and defaults to size m', () => {
