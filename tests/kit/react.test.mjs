@@ -49,3 +49,17 @@ test('MAIR-126: the react entry imports the published shared and theme entries i
     assert.doesNotMatch(source, /browserTimeZone|configuredCookieDomain/, `${file} holds no shared or theme state`);
   }
 });
+
+test('MAIR-1307 the CSSOM style hooks render no style attribute and set the values through the CSSOM', async () => {
+  const { applyCssProperties, useCssProperties, useChildrenCssProperties } = await import('../../dist/react.js');
+  function Bar() { return createElement('div', { ref: useCssProperties({ width: '42%', '--bar-offset': 3 }) }); }
+  function List() { return createElement('ul', { ref: useChildrenCssProperties([{ left: 1 }]) }, createElement('li')); }
+  const markup = renderToStaticMarkup(createElement('section', null, createElement(Bar), createElement(List)));
+  assert.equal(markup, '<section><div></div><ul><li></li></ul></section>');
+  const declared = new Map();
+  const node = { style: { setProperty: (name, value) => declared.set(name, value), removeProperty: name => declared.delete(name) } };
+  const first = applyCssProperties(node, { width: 40, maxHeight: '50%', opacity: 0.5, '--bar-left': 12, hidden: false });
+  assert.deepEqual(Object.fromEntries(declared), { width: '40px', 'max-height': '50%', opacity: '0.5', '--bar-left': '12' });
+  applyCssProperties(node, { width: 10 }, first);
+  assert.deepEqual(Object.fromEntries(declared), { width: '10px' });
+});
