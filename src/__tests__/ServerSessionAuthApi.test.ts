@@ -130,7 +130,7 @@ describe('MAIR-1238 logout through the authentication API', () => {
     expect(response.cookies.get('accessToken')?.maxAge).toBe(0);
     expect(mocked).not.toHaveBeenCalled();
   });
-  it.each([['a refusal', 503, 503], ['an unexpected success body', 200, 502], ['a network failure', 0, 502]])('keeps the local session on %s', async (_name, upstream, expected) => {
+  it.each([['a refusal', 503, 503], ['an unexpected success body', 200, 502], ['a network failure', 0, 502]])('MAIR-1285 clears the local session on %s', async (_name, upstream, expected) => {
     jest.spyOn(global, 'fetch').mockImplementation(async () => {
       if (upstream === 0) throw new TypeError('network');
       return upstream === 200 ? Response.json({ message: 'ok' }) : new Response('Redis is unavailable', { status: upstream });
@@ -138,7 +138,9 @@ describe('MAIR-1238 logout through the authentication API', () => {
     const token = refresh();
     const response = await createSessionLogoutHandler(config())(request(token, '/api/auth/logout', { Cookie: `accessToken=${jwt()}; refreshToken=${token}` }));
     expect(response.status).toBe(expected);
-    expect(response.headers.getSetCookie()).toEqual([]);
+    expect((await response.json()).session_revoked).toBe(false);
+    expect(response.cookies.get('accessToken')).toMatchObject({ value: '', maxAge: 0, path: '/' });
+    expect(response.cookies.get('refreshToken')).toMatchObject({ value: '', maxAge: 0, path: '/api' });
   });
   it('a renewal still in flight cannot bring back a session that was signed out', async () => {
     const token = refresh();
