@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { jwtDisplayRole, instanceTimeZone, civilDateInZone, formatInstanceDate, buildContentSecurityPolicy, publicFrontHref, settingsProfileUrl } from '../../dist/shared.js';
+import { jwtDisplayRole, instanceTimeZone, civilDateInZone, formatInstanceDate, buildContentSecurityPolicy, buildReportingEndpoints, CSP_REPORT_GROUP, DEFAULT_CSP_REPORT_PATH, publicFrontHref, settingsProfileUrl } from '../../dist/shared.js';
 const jwt = claims => `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`;
 
 test('a valid unexpired role claim controls display with one alias table', () => {
@@ -30,6 +30,29 @@ test('MAIR-1268 shared CSP declares worker-src and no wildcard source', () => {
       assert.doesNotMatch(source, /^https?:$/, `${directive}: bare scheme`);
     }
   }
+});
+test('MAIR-1307 shared CSP refuses inline style attributes', () => {
+  const policy = buildContentSecurityPolicy('example');
+  assert.match(policy, /(^|; )style-src-attr 'none'(;|$)/);
+  assert.match(policy, /(^|; )style-src 'self' 'nonce-example'(;|$)/);
+  assert.doesNotMatch(policy, /unsafe-inline/);
+  assert.doesNotMatch(buildContentSecurityPolicy('example', true), /unsafe-inline/);
+});
+test('MAIR-1307 shared CSP reports violations to the same-origin endpoint by default', () => {
+  assert.equal(CSP_REPORT_GROUP, 'csp-endpoint');
+  assert.equal(DEFAULT_CSP_REPORT_PATH, '/api/csp-report');
+  const policy = buildContentSecurityPolicy('example');
+  assert.match(policy, /(^|; )report-to csp-endpoint(;|$)/);
+  assert.match(policy, /(^|; )report-uri \/api\/csp-report$/);
+  assert.equal(buildReportingEndpoints(), 'csp-endpoint="/api/csp-report"');
+});
+test('MAIR-1307 the report endpoint is configurable or can be left out', () => {
+  const custom = buildContentSecurityPolicy('example', false, { reportPath: '/security/csp' });
+  assert.match(custom, /report-uri \/security\/csp$/);
+  assert.equal(buildReportingEndpoints('/security/csp'), 'csp-endpoint="/security/csp"');
+  const silent = buildContentSecurityPolicy('example', false, { reportPath: false });
+  assert.doesNotMatch(silent, /report-(to|uri)/);
+  assert.match(silent, /style-src-attr 'none'/);
 });
 test('public profile destinations preserve configured paths and refuse legacy loops',()=>{
   assert.equal(settingsProfileUrl('https://settings.example.test/account/?tab=profile'),'https://settings.example.test/account/?tab=profile');

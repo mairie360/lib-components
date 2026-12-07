@@ -1,4 +1,4 @@
-export { buildContentSecurityPolicy, createNonce, NONCE_REQUEST_HEADER } from './csp';
+export { buildContentSecurityPolicy, buildReportingEndpoints, createNonce, CSP_REPORT_GROUP, DEFAULT_CSP_REPORT_PATH, NONCE_REQUEST_HEADER, type ContentSecurityPolicyOptions } from './csp';
 export * from './front-urls';
 export { checkNewPassword, NEW_PASSWORD_HINT, NEW_PASSWORD_MIN_LENGTH, NEW_PASSWORD_RULE_MESSAGE } from './password';
 export { normalizeRecoveryCode, normalizeTotpCode, TOTP_CODE_LENGTH } from './one-time-code';

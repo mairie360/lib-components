@@ -26,7 +26,7 @@ for (const entry of entries) for (const name of ['createSessionRefreshProxy', 'c
 const kitEntries = {
   guard: { exports: ['createAuthGuard', 'withContentSecurityPolicy', 'isContractDataPath'], allowed: ['next/server.js'] },
   browser: { exports: ['createSessionFetch', 'sessionFetch'], allowed: [] },
-  shared: { exports: ['buildContentSecurityPolicy', 'createNonce', 'publicOrigin', 'serviceBase'], allowed: [] },
+  shared: { exports: ['buildContentSecurityPolicy', 'buildReportingEndpoints', 'createNonce', 'publicOrigin', 'serviceBase'], allowed: [] },
   theme: { exports: ['parseAppearanceCookie', 'startAppearanceSync', 'APPEARANCE_COOKIE'], allowed: [] },
   // The react entry shares the module state of the published shared/theme entries (MAIR-126, #456).
   react: { exports: ['InstanceProvider', 'useInstanceRole', 'useModalFocusScope'], allowed: ['react', 'react/jsx-runtime', '@mairie360/lib-components/shared', '@mairie360/lib-components/theme'] },
