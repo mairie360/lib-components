@@ -212,4 +212,49 @@ describe('ToolTip component', () => {
       expect(screen.queryByRole('tooltip')).toBeNull();
     });
   });
+
+  describe('MAIR-1215: the bubble never covers what its trigger opens', () => {
+    const renderMenuTrigger = () =>
+      render(
+        <>
+          <ToolTip text="Actions">
+            <button type="button">Ouvrir le menu</button>
+          </ToolTip>
+          <button type="button">Ailleurs</button>
+        </>
+      );
+
+    it('hides the bubble when the trigger is clicked, though the pointer and the focus stay on it', () => {
+      renderMenuTrigger();
+      const trigger = screen.getByRole('button', { name: 'Ouvrir le menu' });
+      fireEvent.mouseEnter(trigger);
+      act(() => trigger.focus());
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Actions');
+      fireEvent.click(trigger);
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    });
+
+    it('shows it again when the pointer comes back or the focus returns from elsewhere', () => {
+      renderMenuTrigger();
+      const trigger = screen.getByRole('button', { name: 'Ouvrir le menu' });
+      fireEvent.mouseEnter(trigger);
+      fireEvent.click(trigger);
+      fireEvent.mouseLeave(trigger);
+      fireEvent.mouseEnter(trigger);
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+      fireEvent.click(trigger);
+      fireEvent.mouseLeave(trigger);
+      act(() => screen.getByRole('button', { name: 'Ailleurs' }).focus());
+      act(() => trigger.focus());
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    });
+
+    it('keeps it shown on a click of the bubble itself', () => {
+      renderMenuTrigger();
+      const trigger = screen.getByRole('button', { name: 'Ouvrir le menu' });
+      fireEvent.mouseEnter(trigger);
+      fireEvent.click(screen.getByRole('tooltip'));
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    });
+  });
 });
