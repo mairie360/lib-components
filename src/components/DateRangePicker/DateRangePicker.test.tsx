@@ -17,6 +17,15 @@ const day = (name: string) => within(dialog()).getByRole('button', { name: new R
 const summary = () => dialog().querySelector('[data-range-summary]');
 const apply = () => screen.getByRole('button', { name: 'Appliquer' });
 
+// jsdom applies no container query: hide the short format, as in a field wider than 15rem.
+let wideField: HTMLStyleElement;
+beforeAll(() => {
+  wideField = document.createElement('style');
+  wideField.textContent = '[data-format="short"] { display: none; }';
+  document.head.append(wideField);
+});
+afterAll(() => wideField.remove());
+
 describe('MAIR-1099 dateRangePresets', () => {
   it('computes the default periods from today', () => {
     expect(dateRangePresets('2026-12-03').map(({ label, start, end }) => [label, start, end])).toEqual([
@@ -35,7 +44,7 @@ describe('MAIR-1099 dateRangePresets', () => {
 describe('MAIR-1099 DateRangePicker', () => {
   it('writes the chosen period and its number of days', async () => {
     const { container } = render(<DateRangePicker label="Période" defaultValue={{ start: '2026-12-03', end: '2026-12-09' }} startName="du" endName="au" />);
-    expect(trigger()).toHaveAccessibleName('Période, 3 – 9 déc. 2026, 7 jours');
+    expect(trigger()).toHaveAccessibleName('Période, 3 – 9 déc. 2026 · 7 jours');
     expect(container.querySelector('[data-format="long"]')).toHaveTextContent('3 – 9 déc. 2026 · 7 jours');
     expect(container.querySelector('[data-format="short"]')).toHaveTextContent('3 – 9 déc. 2026');
     expect(container.querySelector('input[name="du"]')).toHaveValue('2026-12-03');
@@ -47,7 +56,7 @@ describe('MAIR-1099 DateRangePicker', () => {
   it('chooses the start, previews on hover, then the end, and applies', async () => {
     const onChange = jest.fn();
     const { container } = render(<DateRangePicker label="Période" onChange={onChange} />);
-    expect(trigger()).toHaveAccessibleName('Période, aucune période choisie');
+    expect(trigger()).toHaveAccessibleName('Période, Choisir une période');
     fireEvent.click(trigger());
     expect(summary()).toHaveTextContent('Choisissez la date de début');
     expect(apply()).toBeDisabled();
@@ -66,7 +75,7 @@ describe('MAIR-1099 DateRangePicker', () => {
     expect(onChange).toHaveBeenCalledWith({ start: '2026-12-07', end: '2026-12-13' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(trigger());
-    expect(trigger()).toHaveAccessibleName('Période, 7 – 13 déc. 2026, 7 jours');
+    expect(trigger()).toHaveAccessibleName('Période, 7 – 13 déc. 2026 · 7 jours');
   });
 
   it('starts again when the second day is before the first, or after a complete period', () => {
@@ -115,7 +124,7 @@ describe('MAIR-1099 DateRangePicker', () => {
     expect(dialog()).toBeInTheDocument();
     expect(summary()).toHaveTextContent('Choisissez la date de début');
     expect(screen.getByRole('button', { name: 'Effacer' })).toBeDisabled();
-    expect(trigger()).toHaveAccessibleName('Période, aucune période choisie');
+    expect(trigger()).toHaveAccessibleName('Période, Choisir une période');
   });
 
   it('closes on Échap without applying, and reopens on the applied period', () => {
@@ -141,6 +150,6 @@ describe('MAIR-1099 DateRangePicker', () => {
     fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
     expect(within(dialog()).queryByRole('group', { name: 'Périodes prédéfinies' })).toBeNull();
     rerender(<DateRangePicker label="Période" value={{ start: '2026-12-09', end: '2026-12-03' }} />);
-    expect(trigger()).toHaveAccessibleName('Période, aucune période choisie');
+    expect(trigger()).toHaveAccessibleName('Période, Choisir une période');
   });
 });

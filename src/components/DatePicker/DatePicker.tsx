@@ -84,7 +84,7 @@ export function DatePicker({
           id={fieldId}
           triggerRef={popover.trigger}
           icon={CalendarIcon}
-          name={`${label}${required ? ' (obligatoire)' : ''}, ${chosen ? formatFullDate(chosen) : 'aucune date choisie'}`}
+          label={`${label}${required ? ' (obligatoire)' : ''}`}
           longText={chosen ? formatFullDate(chosen) : ''}
           shortText={chosen ? formatShortDate(chosen) : ''}
           placeholder={placeholder}
