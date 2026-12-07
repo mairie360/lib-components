@@ -23,7 +23,7 @@ export function DayGrid({ label, weekdays, weeks, onSelect, onHover }: DayGridPr
     <div role="grid" aria-label={label} className="w-full" onMouseLeave={onHover ? () => onHover(null) : undefined}>
       <div role="row" className="grid grid-cols-7">
         {weekdays.map(({ initial, name }) => (
-          <span key={name} role="columnheader" title={name} className="grid place-items-center font-semibold text-[var(--mairie-muted)]" style={{ height: 28, fontSize: 'var(--mairie-text-xs)' }}>
+          <span key={name} role="columnheader" title={name} className="grid place-items-center font-semibold text-[var(--mairie-muted)] h-[28px] text-[length:var(--mairie-text-xs)]">
             <span aria-hidden="true">{initial}</span>
             <span className="sr-only">{name}</span>
           </span>

@@ -17,8 +17,7 @@ describe('Button (MAIR-608)', () => {
     expect(button).toHaveAttribute('data-variant', 'solid');
     expect(button).toHaveAttribute('data-tone', 'primary');
     expect(button).toHaveAttribute('data-size', 'm');
-    expect(button.style.height).toBe('var(--mairie-control-m)');
-    expect(button.style.fontSize).toBe('var(--mairie-text-m)');
+    expect(button).toHaveClass('h-[var(--mairie-control-m)]', 'text-[length:var(--mairie-text-m)]');
     expect(button.className).toContain('bg-[var(--mairie-action-background)]');
     fireEvent.click(button);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -27,8 +26,8 @@ describe('Button (MAIR-608)', () => {
   it.each(sizes)('binds the %s size to the control and text tokens', (size) => {
     render(<Button label={size} size={size} icon={Calendar} />);
     const button = screen.getByRole('button', { name: size });
-    expect(button.style.height).toBe(`var(--mairie-control-${size})`);
-    expect(button.querySelector('svg')!.style.width).toBe(`var(--mairie-icon-${size})`);
+    expect(button).toHaveClass(`h-[var(--mairie-control-${size})]`);
+    expect(button.querySelector('svg')).toHaveClass(`size-[var(--mairie-icon-${size})]`);
   });
 
   it.each(tones)('accepts the %s tone on every variant', (tone) => {
@@ -37,7 +36,7 @@ describe('Button (MAIR-608)', () => {
       const button = screen.getByRole('button', { name: `${variant} ${tone}` });
       expect(button).toHaveAttribute('data-variant', variant);
       expect(button).toHaveAttribute('data-tone', tone);
-      if (variant !== 'solid') expect(button.style.color).toContain('var(--mairie-');
+      if (variant !== 'solid') expect(button.className).toMatch(/(^| )text-\[var\(--mairie-/);
       unmount();
     }
   });
@@ -89,8 +88,7 @@ describe('IconButton (MAIR-608)', () => {
     render(<IconButton preset="delete" size="s" />);
     const button = screen.getByRole('button', { name: 'Supprimer' });
     expect(button).toHaveAttribute('data-tone', 'danger');
-    expect(button.style.width).toBe('var(--mairie-control-s)');
-    expect(button.style.height).toBe('var(--mairie-control-s)');
+    expect(button).toHaveClass('size-[var(--mairie-control-s)]');
     expect(button.querySelector('svg')).not.toBeNull();
   });
 

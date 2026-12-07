@@ -20,13 +20,12 @@ export interface TagProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'c
   /** MAIR-1260: `neutral` (default, bordered) or `purple` (tinted, no border: « Administrateur »). */
   tone?: 'neutral' | 'purple';
 }
-const heights: Record<TagSize, number> = { s: 22, m: 26, l: 30 };
+const heights: Record<TagSize, string> = { s: 'h-[22px] text-[length:var(--mairie-text-s)]', m: 'h-[26px] text-[length:var(--mairie-text-s)]', l: 'h-[30px] text-[length:var(--mairie-text-m)]' };
 
 /** Free label (keyword, theme), removable or not (MAIR-608, Figma `Base/Tag`). */
-export const Tag = React.forwardRef<HTMLSpanElement, TagProps>(function Tag({ label, size = 'm', onRemove, removeLabel, shape = 'rounded', tone = 'neutral', className = '', style, ...props }, ref) {
+export const Tag = React.forwardRef<HTMLSpanElement, TagProps>(function Tag({ label, size = 'm', onRemove, removeLabel, shape = 'rounded', tone = 'neutral', className = '', ...props }, ref) {
   return (
-    <span {...props} {...componentMarker('Tag', props)} ref={ref} data-size={size} data-shape={shape} data-tone={tone} className={`inline-flex shrink-0 items-center gap-1 border font-medium leading-none ${shape === 'pill' ? 'rounded-full' : 'rounded-md'} ${tone === 'purple' ? 'border-transparent bg-[var(--mairie-purple-surface)] text-[var(--mairie-purple-text)]' : 'border-[var(--mairie-control-border)] bg-[var(--mairie-surface)] text-[var(--mairie-text)]'} ${className}`.replace(/\s+/g, ' ').trim()}
-      style={{ height: heights[size], paddingInline: 'var(--mairie-space-s)', fontSize: `var(--mairie-text-${size === 'l' ? 'm' : 's'})`, ...style }}>
+    <span {...props} {...componentMarker('Tag', props)} ref={ref} data-size={size} data-shape={shape} data-tone={tone} className={`inline-flex shrink-0 items-center gap-1 border font-medium leading-none ${shape === 'pill' ? 'rounded-full' : 'rounded-md'} ${tone === 'purple' ? 'border-transparent bg-[var(--mairie-purple-surface)] text-[var(--mairie-purple-text)]' : 'border-[var(--mairie-control-border)] bg-[var(--mairie-surface)] text-[var(--mairie-text)]'} px-[var(--mairie-space-s)] ${heights[size]} ${className}`.replace(/\s+/g, ' ').trim()}>
       {label}
       {onRemove && (
         <button type="button" aria-label={removeLabel ?? `Retirer ${label}`} onClick={onRemove} className="-mr-1 inline-flex items-center justify-center rounded-sm text-[var(--mairie-muted)] hover:text-[var(--mairie-text)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--mairie-accent)]">

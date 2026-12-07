@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { componentMarker } from '../component-marker';
+import { useCssProperties, type CssProperties } from '../use-css-properties';
 
 export interface TooltipProps {
   /** Texte à afficher dans l’infobulle */
@@ -61,6 +62,8 @@ export const ToolTip = ({ text, children, placement = 'top', align = 'start', ..
   const visible = (hovered || focused) && !dismissed;
   const id = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
+  // The fixed coordinates are computed: they go through the CSSOM, never a style attribute (MAIR-1307).
+  const bubbleRef = useCssProperties<HTMLDivElement>((position?.style ?? {}) as CssProperties);
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -132,13 +135,13 @@ export const ToolTip = ({ text, children, placement = 'top', align = 'start', ..
         // The transparent padding on the trigger side replaces a margin: it bridges the gap to the trigger, so
         // the pointer can move onto the bubble without leaving the tooltip (RGAA 10.13).
         <div
+          ref={bubbleRef}
           role="tooltip"
           data-placement={position.placement}
           data-align={align}
           className={`fixed z-[1000] ${position.placement === 'bottom' ? 'pt-2' : 'pb-2'}`}
-          style={position.style}
         >
-          <div className="mairie-tooltip-bubble whitespace-nowrap bg-[var(--mairie-neutral-action)] font-medium text-[var(--mairie-on-neutral)] shadow-lg" style={{ padding: '6px 10px', borderRadius: 'var(--mairie-radius-s)', fontSize: 13 }}>{text}</div>
+          <div className="mairie-tooltip-bubble whitespace-nowrap bg-[var(--mairie-neutral-action)] font-medium text-[var(--mairie-on-neutral)] shadow-lg p-[6px_10px] rounded-[var(--mairie-radius-s)] text-[length:13px]">{text}</div>
         </div>,
         document.body,
       )}

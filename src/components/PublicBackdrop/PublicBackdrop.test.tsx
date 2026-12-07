@@ -40,11 +40,11 @@ describe('PublicBackdrop (MAIR-1103)', () => {
     const { container } = render(<PublicBackdrop />);
     const paths = [...container.querySelectorAll('path')];
     expect(paths).toHaveLength(4);
-    expect(paths.map((path) => [path.style.fill, Number(path.style.fillOpacity)])).toEqual([
-      ['var(--mairie-action-background)', 0.17],
-      ['var(--mairie-secondary)', 0.07],
-      ['var(--mairie-action-background)', 0.24],
-      ['var(--mairie-accent)', 0.17],
+    expect(paths.map((path) => [path.getAttribute('class'), Number(path.getAttribute('fill-opacity'))])).toEqual([
+      ['fill-[var(--mairie-action-background)]', 0.17],
+      ['fill-[var(--mairie-secondary)]', 0.07],
+      ['fill-[var(--mairie-action-background)]', 0.24],
+      ['fill-[var(--mairie-accent)]', 0.17],
     ]);
     expect(container.querySelector('linearGradient, radialGradient')).toBeNull();
   });
