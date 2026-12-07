@@ -2,7 +2,7 @@
 import Ajv from 'ajv';
 import { NextRequest, NextResponse } from 'next/server';
 import contract from './fixtures/user-session-openapi.json';
-import { accessCookieMaxAge, clearSessionCookies, readSessionCookies, setSessionCookies } from '../server/session';
+import { accessCookieMaxAge, clearSessionCookies, readSessionCookies, requestSessionTokens, sessionCookieNames, setSessionCookies } from '../server/session';
 import { createSessionRefreshHandler, forgetUserSession, renewUserSession, type SessionServerConfig } from '../server/refresh';
 import { proxyPublishedBffRequest, type SessionProxyConfig } from '../server/proxy';
 import { createSessionLogoutHandler, sessionLogoutUrl } from '../server/logout';
@@ -22,7 +22,7 @@ const jwt = (seconds = 600) => 'header.' + Buffer.from(JSON.stringify({ exp: Mat
 const refresh = () => 'disposable-refresh-' + ++sequence;
 const origin = 'https://login.dev.test';
 const frontOrigins = ['login', 'projects', 'calendar', 'messages', 'elearning', 'administrator', 'dashboard', 'settings'].map(name => `https://${name}.dev.test`);
-const config = (): SessionServerConfig => ({ userBffUrl: () => 'http://user.test', cookieOptions: () => ({ secure: true, domain: '.dev.test' }), allowedOrigins: () => frontOrigins });
+const config = (): SessionServerConfig => ({ userBffUrl: () => 'http://user.test', cookieOptions: () => ({ secure: false, domain: '.dev.test' }), allowedOrigins: () => frontOrigins });
 function request(token = refresh(), path = '/api/auth/refresh', extra: Record<string, string> = {}) {
   return new NextRequest(origin + path, { method: 'POST', headers: { Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', Cookie: `refreshToken=${token}`, ...extra }, body: '{}' });
 }
@@ -35,21 +35,41 @@ function cookieReply(access = jwt(), rotated = refresh()) {
 afterEach(() => jest.restoreAllMocks());
 
 describe('published session cookie protocol', () => {
-  it('rewrites only the valid pair into secure shared frontend scopes without exposing tokens', async () => {
+  it('MAIR-1287 rewrites only the valid pair into secure host-only frontend scopes without exposing tokens', async () => {
     const access = jwt(), rotated = refresh(), upstream = cookieReply(access, rotated);
     upstream.headers.append('Set-Cookie', 'unrelated=ignored; Path=/');
     const session = readSessionCookies(upstream)!;
     const response = NextResponse.json({ message: 'Renewed' });
     setSessionCookies(response, session, { secure: true, domain: '.dev.test' });
-    expect(response.cookies.get('accessToken')).toMatchObject({ value: access, httpOnly: true, secure: true, sameSite: 'strict', path: '/', domain: '.dev.test' });
-    expect(response.cookies.get('refreshToken')).toMatchObject({ value: rotated, httpOnly: true, secure: true, sameSite: 'strict', path: '/api', domain: '.dev.test' });
+    expect(response.cookies.get('__Host-accessToken')).toMatchObject({ value: access, httpOnly: true, secure: true, sameSite: 'strict', path: '/' });
+    expect(response.cookies.get('__Secure-refreshToken')).toMatchObject({ value: rotated, httpOnly: true, secure: true, sameSite: 'strict', path: '/api' });
+    expect(response.cookies.get('__Host-accessToken')?.domain).toBeUndefined();
+    expect(response.cookies.get('__Secure-refreshToken')?.domain).toBeUndefined();
+    // The shared pair the former fronts set on the parent domain is expired, never rewritten.
+    expect(response.cookies.get('accessToken')).toMatchObject({ value: '', maxAge: 0, domain: '.dev.test', path: '/' });
+    expect(response.cookies.get('refreshToken')).toMatchObject({ value: '', maxAge: 0, domain: '.dev.test', path: '/api' });
     // MAIR-523: the refresh cookie lives as long as the 30-day session.
-    expect(response.cookies.get('refreshToken')?.maxAge).toBe(30 * 24 * 60 * 60);
+    expect(response.cookies.get('__Secure-refreshToken')?.maxAge).toBe(30 * 24 * 60 * 60);
     expect(response.cookies.get('unrelated')).toBeUndefined();
     expect(JSON.stringify(await response.json())).not.toContain(access);
     clearSessionCookies(response, { secure: true, domain: '.dev.test' });
-    expect(response.cookies.get('accessToken')?.maxAge).toBe(0);
-    expect(response.cookies.get('refreshToken')?.maxAge).toBe(0);
+    expect(response.cookies.get('__Host-accessToken')?.maxAge).toBe(0);
+    expect(response.cookies.get('__Secure-refreshToken')?.maxAge).toBe(0);
+  });
+  it('MAIR-1287 keeps the plain names over plain HTTP, where the prefixes cannot be used, and never a domain', () => {
+    const response = NextResponse.json({});
+    setSessionCookies(response, { accessToken: jwt(), refreshToken: refresh(), maxAge: 600 }, { secure: false, domain: '.dev.test' });
+    expect(response.headers.getSetCookie().map(cookie => cookie.split('=')[0])).toEqual(['accessToken', 'refreshToken']);
+    expect(response.headers.getSetCookie().join('\n')).not.toMatch(/Domain=/i);
+    expect(sessionCookieNames(true)).toEqual({ access: '__Host-accessToken', refresh: '__Secure-refreshToken' });
+  });
+  it('MAIR-1287 ignores the plain-named cookies in a secure deployment: a neighbouring sub-domain can plant them', async () => {
+    const mocked = jest.spyOn(global, 'fetch');
+    const secure = { ...config(), cookieOptions: () => ({ secure: true, domain: '.dev.test' }) };
+    const planted = await createSessionRefreshHandler(secure)(request(refresh()));
+    expect(planted.status).toBe(401); expect(mocked).not.toHaveBeenCalled();
+    expect(requestSessionTokens(request(refresh(), '/api/auth/refresh', { Cookie: 'accessToken=a; refreshToken=b' }), { secure: true })).toEqual({ access: undefined, refresh: undefined });
+    expect(requestSessionTokens(request(refresh(), '/api/auth/refresh', { Cookie: '__Host-accessToken=a; __Secure-refreshToken=b' }), { secure: true })).toEqual({ access: 'a', refresh: 'b' });
   });
   it.each([
     ['missing refresh', 'accessToken=opaque; Path=/'],
@@ -141,10 +161,8 @@ describe('Login owns refresh for every frontend', () => {
   });
   it('rejects misconfiguration, a missing token, malformed success, a reused refresh token and network failure without partial cookies', async () => {
     const noBase = { ...config(), userBffUrl: () => 'http://user:password@user.test' };
-    const noDomain = { ...config(), cookieOptions: () => ({ secure: true }) };
     const mocked = jest.spyOn(global, 'fetch');
     expect((await createSessionRefreshHandler(noBase)(request())).status).toBe(503);
-    expect((await createSessionRefreshHandler(noDomain)(request())).status).toBe(503);
     expect((await createSessionRefreshHandler(config())(request('', '/api/auth/refresh', { Cookie: '' }))).status).toBe(401);
     expect(mocked).not.toHaveBeenCalled();
     const reused = refresh();
@@ -312,7 +330,7 @@ describe('explicit session logout', () => {
     });
     const handler = createSessionLogoutProxy({ frontUrl: () => front, loginUrl: () => origin + '/login' });
     const result = await handler(new NextRequest(front + '/api/auth/logout', { method: 'POST', headers: { Origin: front, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', Cookie: `accessToken=${access}; refreshToken=${token}; unrelated=private`, Authorization: 'Bearer browser-storage' }, body: '{}' }));
-    expect(result.status).toBe(200); expect(result.headers.getSetCookie()).toHaveLength(2); expect(result.headers.get('cache-control')).toBe('no-store'); expect(mocked).toHaveBeenCalledTimes(1);
+    expect(result.status).toBe(200); expect(result.headers.getSetCookie()).toHaveLength(4); expect(result.headers.get('cache-control')).toBe('no-store'); expect(mocked).toHaveBeenCalledTimes(1);
   });
   it('does not delegate foreign logout or missing configuration, and reports network failure', async () => {
     const mocked = jest.spyOn(global, 'fetch').mockRejectedValue(new TypeError('network'));

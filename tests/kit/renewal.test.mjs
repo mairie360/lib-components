@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server.js';
 import { createSessionRefreshHandler, createSessionRefreshProxy, createSessionResumeHandler, createSessionLogoutHandler, forgetUserSession, proxyPublishedBffRequest } from '../../dist/next.js';
 import { createSessionFetch } from '../../dist/browser.js';
 const token='e30.'+Buffer.from(JSON.stringify({exp:Date.now()/1000+3600})).toString('base64url')+'.signature';
-const config={userBffUrl:()=> 'https://user.example.test',cookieOptions:()=>({secure:true,domain:'.example.test'}),allowedOrigins:()=> ['https://login.example.test','https://projects.example.test']};
+const config={userBffUrl:()=> 'https://user.example.test',cookieOptions:()=>({secure:false,domain:'.example.test'}),allowedOrigins:()=> ['https://login.example.test','https://projects.example.test']};
 const peer={frontUrl:()=> 'https://projects.example.test',loginUrl:()=> 'https://login.example.test'};
 test('a root API without the /api-scoped refresh cookie renews through its own API route',async()=>{
   const saved=globalThis.fetch;let access='expired',refreshes=0,businessCalls=0;

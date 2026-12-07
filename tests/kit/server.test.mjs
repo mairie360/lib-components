@@ -4,9 +4,10 @@ import { NextRequest, NextResponse } from 'next/server.js';
 import { setSessionCookies, createSessionResumeHandler, proxyPublishedBffRequest } from '../../dist/next.js';
 const token='e30.'+Buffer.from(JSON.stringify({exp:Date.now()/1000+3600})).toString('base64url')+'.signature';
 const config={frontUrl:()=> 'https://projects.example.test', loginUrl:()=> 'https://login.example.test'};
-test('refresh cookie persists 30 days and stays restricted to /api and HttpOnly',()=>{
+test('MAIR-1287 refresh cookie persists 30 days, host-only, restricted to /api and HttpOnly',()=>{
   const response=new NextResponse(); setSessionCookies(response,{accessToken:token,refreshToken:'refresh',maxAge:3600},{secure:true,domain:'.example.test'});
-  const cookie=response.cookies.get('refreshToken'); assert.equal(cookie.maxAge,30*86400); assert.equal(cookie.path,'/api');assert.equal(cookie.httpOnly,true);assert.equal(cookie.sameSite,'strict');
+  const cookie=response.cookies.get('__Secure-refreshToken'); assert.equal(cookie.maxAge,30*86400); assert.equal(cookie.path,'/api');assert.equal(cookie.httpOnly,true);assert.equal(cookie.sameSite,'strict');assert.equal(cookie.domain,undefined);
+  assert.equal(response.cookies.get('__Host-accessToken').domain,undefined);
 });
 test('resume rejects external destinations before calling the owner',async()=>{
   const response=await createSessionResumeHandler(config)(new NextRequest('https://projects.example.test/api/auth/resume?next=https://evil.test/'));

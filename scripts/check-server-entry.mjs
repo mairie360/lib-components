@@ -20,7 +20,7 @@ for (const entry of entries) {
   entry.clearSessionCookies(response, { secure: true, domain: '.dev.test' });
   assert.equal(response.cookies.get('accessToken').maxAge, 0);
 }
-for (const entry of entries) for (const name of ['createSessionRefreshProxy', 'createSessionResumeHandler']) assert.equal(typeof entry[name], 'function');
+for (const entry of entries) for (const name of ['createSessionRefreshProxy', 'createSessionResumeHandler', 'createSessionHandoffHandler', 'requestSessionHandoff', 'sessionHandoffUrl']) assert.equal(typeof entry[name], 'function');
 
 // MAIR-126: the shared front kit is published as separate entries, each loading only its own dependencies.
 const kitEntries = {
