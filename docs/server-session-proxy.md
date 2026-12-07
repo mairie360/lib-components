@@ -29,3 +29,25 @@ The Login process shares a bounded, token-hashed flight table across route bundl
 Tests execute real Next request/response classes, validate fixtures with the selected published schema and exercise eight frontend contexts, concurrency, rotation, cookie attributes, expiry, refusals, one replay, logout and malformed receipts. These are local protocol tests, separate from authenticated Dev acceptance.
 
 The current Dev chart defines one steady Login replica and permits frontend HTTPS egress. A rolling update can temporarily run two Login processes; process memory does not provide distributed coordination during that overlap or horizontal scaling. Those states require separate validation or durable coordination before claiming a cross-process guarantee. Do not change API/BFF sources, their configuration, network protections or RGAA checks to obtain it. Deployed account, persistence, session revocation and Keycloak closure remain separate evidence.
+
+## Host-only session cookies and the session handoff
+
+The session cookies are **host-only**: in a secure deployment (`cookieOptions().secure`) they are named
+`__Host-accessToken` (`Path=/`) and `__Secure-refreshToken` (`Path=/api`), `Secure`, `HttpOnly`, `SameSite=Strict`,
+and never carry a `Domain`, so no other sub-domain of the instance receives them or can plant them. Over plain HTTP
+(local development) the prefixes cannot be used and the plain names `accessToken` / `refreshToken` stay. The handlers,
+the proxy of a front that owns its session and the guard (`secureCookies`, production by default) read only the names
+of their mode (`sessionCookieNames`, `requestSessionTokens`); a plain-named cookie is ignored in a secure deployment.
+`cookieOptions().domain` no longer scopes the cookies: it validates the end-session URL and, in a secure deployment,
+expires the pair the former fronts shared on that parent domain each time cookies are set or cleared.
+
+Login and the business front are two hosts, so the session crosses over with a one-time code. Login trades its refresh
+token for a code (`requestSessionHandoff`: `POST /api/v1/auth/session/handoff` of the authentication API, `201 { code }`;
+the refresh token is rotated, Login then drops its own cookies) and sends the browser to
+`sessionHandoffUrl(frontUrl, code, next)`, the business front's `GET /api/auth/handoff?code=…&next=…`. That route
+(`createSessionHandoffHandler`) accepts only a navigation from a sibling front (`Sec-Fetch-Site: same-site`), a local
+document path as `next` (`localDestination`, as `/api/auth/resume`) and a well-formed code; it exchanges the code once
+(`POST /auth/exchange` of its BFF, or `/api/v1/auth/session/exchange` of the authentication API) with the browser's
+`User-Agent` and the trusted forwarding headers, sets its own host-only cookies and redirects (`303`, `Referrer-Policy:
+no-referrer`) to `next`. A spent or expired code (`401`) goes back to Login with `redirect=<next>`; a limit (`429` with
+`Retry-After`) or an outage answers JSON without cookies. Tests: `src/__tests__/ServerSessionHandoff.test.ts`.

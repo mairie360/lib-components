@@ -1,7 +1,29 @@
 import { NextResponse } from 'next/server.js';
+import { sessionCookieNames } from '../kit/session-cookies';
 
+export { sessionCookieNames };
 export type SessionCookies = { accessToken: string; refreshToken: string; maxAge: number };
+/**
+ * `secure`: HTTPS cookies, named with the `__Host-` / `__Secure-` prefixes and never given a `Domain`.
+ * `domain`: the instance's parent domain. It no longer scopes the session cookies: it only lets the published end-session
+ * URL be checked and, in a secure deployment, expires the shared cookies the former fronts set on that domain.
+ */
 export type SessionCookieOptions = { secure: boolean; domain?: string };
+
+/** The session cookies a request carries, under the names `options` give; nothing else is read. */
+export function requestSessionTokens(request: { cookies: { get(name: string): { value: string } | undefined } }, options: SessionCookieOptions): { access?: string; refresh?: string } {
+  const names = sessionCookieNames(options.secure);
+  return { access: request.cookies.get(names.access)?.value, refresh: request.cookies.get(names.refresh)?.value };
+}
+
+/** Expires the cookies the former fronts shared on the parent domain; with plain names they would clash with ours. */
+function expireSharedCookies(response: NextResponse, options: SessionCookieOptions): void {
+  const domain = options.domain?.trim();
+  if (!options.secure || !domain) return;
+  const common = { httpOnly: true, secure: true, sameSite: 'strict' as const, expires: new Date(0), maxAge: 0, domain };
+  response.cookies.set({ name: 'accessToken', value: '', ...common, path: '/' });
+  response.cookies.set({ name: 'refreshToken', value: '', ...common, path: '/api' });
+}
 const cookieValue = (value: unknown): value is string => typeof value === 'string' && /^[\x21\x23-\x2b\x2d-\x3a\x3c-\x5b\x5d-\x7e]+$/.test(value);
 
 /** Read the published User Set-Cookie protocol, without adopting upstream cookie scopes. */
@@ -42,15 +64,17 @@ export function setSessionCookies(response: NextResponse, session: SessionCookie
   if (!cookieValue(session.accessToken) || !cookieValue(session.refreshToken) || !Number.isFinite(session.maxAge) || session.maxAge <= 0) throw new Error('Invalid session cookie pair');
   const maxAge = Math.min(session.maxAge, accessCookieMaxAge(session.accessToken));
   if (maxAge <= 0) throw new Error('Expired session cookie pair');
-  const common = { httpOnly: true, secure: options.secure, sameSite: 'strict' as const, ...(options.domain ? { domain: options.domain } : {}) };
-  response.cookies.set('accessToken', session.accessToken, { ...common, path: '/', maxAge });
-  response.cookies.set('refreshToken', session.refreshToken, { ...common, path: '/api', maxAge: 30 * 86400 });
+  const names = sessionCookieNames(options.secure), common = { httpOnly: true, secure: options.secure, sameSite: 'strict' as const };
+  expireSharedCookies(response, options);
+  response.cookies.set(names.access, session.accessToken, { ...common, path: '/', maxAge });
+  response.cookies.set(names.refresh, session.refreshToken, { ...common, path: '/api', maxAge: 30 * 86400 });
 }
 
 export function clearSessionCookies(response: NextResponse, options: SessionCookieOptions): void {
-  const common = { httpOnly: true, secure: options.secure, sameSite: 'strict' as const, expires: new Date(0), maxAge: 0, ...(options.domain ? { domain: options.domain } : {}) };
-  response.cookies.set('accessToken', '', { ...common, path: '/' });
-  response.cookies.set('refreshToken', '', { ...common, path: '/api' });
+  const names = sessionCookieNames(options.secure), common = { httpOnly: true, secure: options.secure, sameSite: 'strict' as const, expires: new Date(0), maxAge: 0 };
+  expireSharedCookies(response, options);
+  response.cookies.set(names.access, '', { ...common, path: '/' });
+  response.cookies.set(names.refresh, '', { ...common, path: '/api' });
 }
 
 export function validSessionToken(token: string | undefined): token is string {

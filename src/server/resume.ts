@@ -10,10 +10,7 @@ function unavailable(status:number) {
 }
 async function renewAtOwner(request:NextRequest,config:SessionPeerConfig):Promise<NextResponse> {
   if (config.session) {
-    // This front owns the session: the renewal is shared with its `/api/auth/refresh` route and its proxy. Without the
-    // shared cookie domain the rotated pair could not be handed back, so nothing is rotated.
-    const options=config.session.cookieOptions();
-    if (options.secure && !options.domain?.trim()) return unavailable(503);
+    // This front owns the session: the renewal is shared with its `/api/auth/refresh` route and its proxy.
     const renewed=await renewUserSession(request,config.session);
     if (!('session' in renewed)) return unavailable([401,409].includes(renewed.status)?renewed.status:503);
     const cookies=renewedSessionCookies(renewed,config.session);
@@ -47,14 +44,19 @@ export function createSessionRefreshProxy(config:SessionPeerConfig) {
     return rejected ?? renewAtOwner(request,config);
   };
 }
+/** A local document path of `own` (never `/api` nor `/_next`); `null` for anything else. Missing means `/`. */
+export function localDestination(next:string|null,own:string):URL|null {
+  const value=next ?? '/';
+  if (!value.startsWith('/') || value.startsWith('//') || /[\\\x00-\x20\x7f]/.test(value) || /^\/(?:api|_next)(?:\/|\?|$)/.test(value)) return null;
+  const destination=new URL(value,own);
+  return destination.origin!==own || /^\/(?:api|_next)(?:\/|$)/.test(destination.pathname) ? null : destination;
+}
 /** Only local document paths can be resumed; no tokens enter a redirect URL. */
 export function createSessionResumeHandler(config:SessionPeerConfig) {
   return async(request:NextRequest):Promise<NextResponse> => {
-    const next=request.nextUrl.searchParams.get('next') ?? '/';
-    if (!next.startsWith('/') || next.startsWith('//') || /[\\\x00-\x20\x7f]/.test(next) || /^\/(?:api|_next)(?:\/|\?|$)/.test(next)) return unavailable(400);
     const own=publicOrigin(config.frontUrl()); if (!own) return unavailable(503);
-    const destination=new URL(next,own);
-    if(destination.origin!==own || /^\/(?:api|_next)(?:\/|$)/.test(destination.pathname)) return unavailable(400);
+    const destination=localDestination(request.nextUrl.searchParams.get('next'),own);
+    if (!destination) return unavailable(400);
     const renewed=await renewAtOwner(request,config);
     if (renewed.ok) {
       const result=NextResponse.redirect(destination,303);

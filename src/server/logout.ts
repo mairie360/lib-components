@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server.js';
 import { publicOrigin } from './config';
-import { accessCookieMaxAge, clearSessionCookies, validSessionToken, type SessionCookieOptions } from './session';
+import { accessCookieMaxAge, clearSessionCookies, requestSessionTokens, validSessionToken, type SessionCookieOptions } from './session';
 import { forgetUserSession, rejectSessionMutation, renewUserSession, sessionPaths, sessionUpstream, type SessionServerConfig } from './refresh';
 
 /** Only the published Keycloak end-session URL may leave the trusted instance. */
@@ -31,8 +31,8 @@ export function createSessionLogoutHandler(config: SessionServerConfig) {
     const rejected = rejectSessionMutation(request, config.allowedOrigins());
     if (rejected) return rejected;
     const { base, authApi } = sessionUpstream(config), options = config.cookieOptions();
-    if (!base || (options.secure && !options.domain?.trim())) return failedLogout('La déconnexion est temporairement indisponible.', 503, options);
-    let access = request.cookies.get('accessToken')?.value, refresh = request.cookies.get('refreshToken')?.value;
+    if (!base) return failedLogout('La déconnexion est temporairement indisponible.', 503, options);
+    let { access, refresh } = requestSessionTokens(request, options);
     const originalRefresh = refresh;
     // A failed sign-out still ends the session in this browser: on a shared town-hall computer the next agent
     // must never inherit it. The answer says the server revocation was not confirmed.
