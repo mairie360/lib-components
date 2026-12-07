@@ -4,9 +4,10 @@ import { flushSync } from 'react-dom';
 /** Runs `update` synchronously in the next animation frame (a task of its own); returns the cancel function. */
 function onNextFrame(update: () => void): () => void {
   const run = () => flushSync(update);
-  if (typeof window.requestAnimationFrame === 'function') {
-    const frame = window.requestAnimationFrame(run);
-    return () => window.cancelAnimationFrame(frame);
+  // Global lookups: an effect may run without a `window` (a server-side test renderer).
+  if (typeof requestAnimationFrame === 'function') {
+    const frame = requestAnimationFrame(run);
+    return () => cancelAnimationFrame(frame);
   }
   const timer = setTimeout(run, 0);
   return () => clearTimeout(timer);
