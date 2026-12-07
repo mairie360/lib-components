@@ -58,7 +58,7 @@ describe('ToolTip component', () => {
       renderTooltip();
       fireEvent.mouseEnter(screen.getByText('Hover me'));
       const tooltip = screen.getByRole('tooltip');
-      expect(tooltip).toHaveClass('pb-2');
+      expect(tooltip).toHaveClass(tooltip.dataset.placement === 'bottom' ? 'pt-2' : 'pb-2');
       expect(tooltip.className).not.toMatch(/\bm[bt]?-\d/);
       fireEvent.mouseOver(tooltip);
       expect(screen.getByRole('tooltip')).toBeVisible();
@@ -98,22 +98,81 @@ describe('ToolTip component', () => {
     expect(css).toContain('--mairie-tooltip-delay: 0ms;');
   });
 
+  const placeTrigger = (rect: Partial<DOMRect>) => {
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}), ...rect } as DOMRect);
+  };
+  afterEach(() => jest.restoreAllMocks());
+
   it('MAIR-1225 sits above and from the start of the trigger by default', () => {
+    placeTrigger({ top: 200, bottom: 232, left: 40, right: 72 });
     render(<ToolTip text="Info"><button type="button">Trigger</button></ToolTip>);
     fireEvent.mouseEnter(screen.getByRole('button', { name: 'Trigger' }));
     const tooltip = screen.getByRole('tooltip');
-    expect(tooltip).toHaveClass('bottom-full', 'pb-2', 'left-0');
+    expect(tooltip).toHaveClass('pb-2');
     expect(tooltip).toHaveAttribute('data-placement', 'top');
+    expect(tooltip.style.bottom).toBe(`${window.innerHeight - 200}px`);
+    expect(tooltip.style.left).toBe('40px');
   });
 
   it('MAIR-1225 sits under the trigger and lines up with its end when asked, still bridging the gap with padding', () => {
+    placeTrigger({ top: 200, bottom: 232, left: 40, right: 72 });
     render(<ToolTip text="Nouvelle conversation" placement="bottom" align="end"><button type="button">+</button></ToolTip>);
     fireEvent.mouseEnter(screen.getByRole('button', { name: '+' }));
     const tooltip = screen.getByRole('tooltip');
-    expect(tooltip).toHaveClass('top-full', 'pt-2', 'right-0');
-    expect(tooltip).not.toHaveClass('bottom-full');
+    expect(tooltip).toHaveClass('pt-2');
+    expect(tooltip).not.toHaveClass('pb-2');
     expect(tooltip.className).not.toMatch(/\bm[bt]?-\d/);
     expect(tooltip).toHaveAttribute('data-placement', 'bottom');
     expect(tooltip).toHaveAttribute('data-align', 'end');
+    expect(tooltip.style.top).toBe('232px');
+    expect(tooltip.style.right).toBe(`${window.innerWidth - 72}px`);
+  });
+
+  describe('MAIR-1215 RGAA 10.13: a bubble inside a panel that clips its overflow', () => {
+    const renderClipped = () => render(
+      <section style={{ overflow: 'hidden' }} data-testid="panel">
+        <ToolTip text="Appeler"><button type="button">Appel</button></ToolTip>
+      </section>,
+    );
+
+    it('renders the bubble outside the clipping panel, in a fixed layer on the page', () => {
+      placeTrigger({ top: 200, bottom: 232, left: 40, right: 72 });
+      renderClipped();
+      fireEvent.mouseEnter(screen.getByRole('button', { name: 'Appel' }));
+      const tooltip = screen.getByRole('tooltip');
+      expect(screen.getByTestId('panel')).not.toContainElement(tooltip);
+      expect(tooltip.parentElement).toBe(document.body);
+      expect(tooltip).toHaveClass('fixed');
+    });
+
+    it('stays shown when the pointer leaves the trigger for the bubble', () => {
+      placeTrigger({ top: 200, bottom: 232, left: 40, right: 72 });
+      renderClipped();
+      const trigger = screen.getByRole('button', { name: 'Appel' });
+      fireEvent.mouseEnter(trigger);
+      const tooltip = screen.getByRole('tooltip');
+      fireEvent.mouseLeave(trigger, { relatedTarget: tooltip });
+      fireEvent.mouseEnter(tooltip, { relatedTarget: trigger });
+      expect(screen.getByRole('tooltip')).toBeVisible();
+      fireEvent.mouseLeave(tooltip, { relatedTarget: document.body });
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    });
+
+    it('moves under a trigger at the top of the window, where a bubble above would be cut', () => {
+      placeTrigger({ top: 8, bottom: 40, left: 40, right: 72 });
+      renderClipped();
+      fireEvent.mouseEnter(screen.getByRole('button', { name: 'Appel' }));
+      const tooltip = screen.getByRole('tooltip');
+      expect(tooltip).toHaveAttribute('data-placement', 'bottom');
+      expect(tooltip.style.top).toBe('40px');
+    });
+
+    it('keeps the trigger described while the bubble is hidden, and renders no bubble on the server', () => {
+      renderClipped();
+      const trigger = screen.getByRole('button', { name: 'Appel' });
+      const description = document.getElementById(trigger.getAttribute('aria-describedby') ?? '');
+      expect(description).toHaveTextContent('Appeler');
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    });
   });
 });

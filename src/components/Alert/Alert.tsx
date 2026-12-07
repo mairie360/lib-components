@@ -8,6 +8,7 @@ import { Button } from '../Button';
 import { Icon } from '../Icon';
 import { Body, PanelTitle } from '../Text';
 import { componentMarker } from '../component-marker';
+import { useLiveRegionContent } from '../use-mounted-announcement';
 
 export type AlertSize = Extract<Size, 's' | 'm' | 'l'>;
 export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
@@ -45,15 +46,22 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert
   { title, description, tone = 'info', size = 'm', icon, actionLabel, onAction, onDismiss, dismissLabel = 'Fermer le message', className = '', style, ...props }, ref,
 ) {
   const textSize: Size = size === 'l' ? 'm' : 's';
+  const role = props.role ?? (tone === 'danger' ? 'alert' : 'status');
+  // A status banner that appears after an action is inserted empty, then filled (RGAA 7.5).
+  const shown = useLiveRegionContent(role === 'status');
   return (
-    <div {...props} {...componentMarker('Alert', props)} ref={ref} role={props.role ?? (tone === 'danger' ? 'alert' : 'status')} data-tone={tone} data-size={size}
+    <div {...props} {...componentMarker('Alert', props)} ref={ref} role={role} data-tone={tone} data-size={size}
       className={`flex items-start gap-3 border-l-4 ${className}`.trim()}
       style={{ padding: padding[size], borderRadius: 'var(--mairie-radius-m)', ...colours[tone], ...style }}>
       <span className="shrink-0 pt-0.5"><Icon icon={icon ?? icons[tone]} size={size === 'l' ? 'l' : 'm'} /></span>
       <div className="min-w-0 flex-1">
-        <PanelTitle as="p" size={textSize} style={{ color: 'inherit' }}>{title}</PanelTitle>
-        {description && <Body size={textSize} className="mt-0.5" style={{ color: 'inherit' }}>{description}</Body>}
-        {actionLabel && onAction && <div className="mt-2"><Button variant="outline" tone={tone} size="s" label={actionLabel} onClick={onAction} /></div>}
+        {shown && (
+          <>
+            <PanelTitle as="p" size={textSize} style={{ color: 'inherit' }}>{title}</PanelTitle>
+            {description && <Body size={textSize} className="mt-0.5" style={{ color: 'inherit' }}>{description}</Body>}
+            {actionLabel && onAction && <div className="mt-2"><Button variant="outline" tone={tone} size="s" label={actionLabel} onClick={onAction} /></div>}
+          </>
+        )}
       </div>
       {onDismiss && (
         <button type="button" aria-label={dismissLabel} onClick={onDismiss} className="inline-flex shrink-0 items-center justify-center rounded-md p-1 opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]" style={{ color: 'inherit' }}>

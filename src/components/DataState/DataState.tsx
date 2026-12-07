@@ -27,6 +27,11 @@ export interface DataStateProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   createLabel?: string;
   /** Replaces the default button. */
   action?: React.ReactNode;
+  /**
+   * Level of the title of the empty, unavailable and error states: `h3` (default, inside a panel under an `h2`),
+   * `h2` for an area right under the page title, so that no heading level is skipped (RGAA 9.1).
+   */
+  titleAs?: 'h2' | 'h3' | 'h4';
 }
 
 const defaults: Record<DataStateKind, { title: string; description: string }> = {
@@ -43,7 +48,7 @@ const padding: Record<DataStateSize, string> = { s: 'var(--mairie-space-m)', m: 
  * MAIR-1098: loading shows three rising dots; empty at m and l shows the town hall illustration
  * (an icon at s). Animations are cut under prefers-reduced-motion.
  */
-export const DataState = ({ state, title, description, size = 'm', onRetry, onCreate, createLabel, action, className = '', style, ...props }: DataStateProps) => {
+export const DataState = ({ state, title, description, size = 'm', onRetry, onCreate, createLabel, action, titleAs = 'h3', className = '', style, ...props }: DataStateProps) => {
   const titleId = useId();
   const text = defaults[state];
   const heading = title ?? text.title;
@@ -65,7 +70,7 @@ export const DataState = ({ state, title, description, size = 'm', onRetry, onCr
       {state === 'empty' && size !== 's'
         ? <EmptyIllustration size={size} />
         : <span className={tone === 'danger' ? 'text-[var(--mairie-error-text)]' : tone === 'warning' ? 'text-[var(--mairie-warning-text)]' : 'text-[var(--mairie-muted)]'}><Icon icon={glyph} size={iconSize} /></span>}
-      <PanelTitle id={titleId} size={size === 'l' ? 'l' : 'm'}>{heading}</PanelTitle>
+      <PanelTitle as={titleAs} id={titleId} size={size === 'l' ? 'l' : 'm'}>{heading}</PanelTitle>
       {body && <Help className="max-w-prose">{body}</Help>}
       {button && <div className="mt-2 flex flex-wrap justify-center gap-2">{button}</div>}
     </section>

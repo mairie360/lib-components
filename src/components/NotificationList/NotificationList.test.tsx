@@ -6,6 +6,7 @@ import { axe } from 'jest-axe';
 import type { NotificationItem } from '../NotificationCenter';
 import { NotificationList } from './NotificationList';
 import { groupNotifications, notificationGroup } from './notification-groups';
+import { flushAnnouncements } from '../../test-utils/announcements';
 
 const now = new Date('2026-11-19T18:00:00');
 const items: NotificationItem[] = [
@@ -86,6 +87,7 @@ describe('MAIR-1096 NotificationList', () => {
   it('delegates loading, empty, error and unavailable to DataState', async () => {
     const user = userEvent.setup(); const retry = jest.fn();
     const { rerender } = render(<NotificationList items={[]} state="loading" />);
+    await flushAnnouncements();
     expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Chargement des notifications…');
     expect(screen.queryByRole('radiogroup')).toBeNull();
     rerender(<NotificationList items={[]} />);

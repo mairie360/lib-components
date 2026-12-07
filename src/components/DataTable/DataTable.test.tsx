@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { DataTable, sortRows } from './DataTable';
+import { flushAnnouncements } from '../../test-utils/announcements';
 
 type Row = { id: string; name: string; role: string };
 const rows: Row[] = [{ id: '1', name: 'Marie Martin', role: 'Admin' }, { id: '2', name: 'Paul Durand', role: 'Agent' }];
@@ -144,13 +145,14 @@ describe('MAIR-1112 IconButton hovered in a hovered row', () => {
 
 describe('MAIR-1221 loading is announced (RGAA 7.5)', () => {
   const columns = [{ key: 'name', header: 'Nom', cell: (row: { name: string }) => row.name }];
-  it('mounts its status region empty, then announces the table it loads, never the title of its empty state', () => {
+  it('mounts its status region empty, then announces the table it loads, never the title of its empty state', async () => {
     const { renderToStaticMarkup } = jest.requireActual<typeof import('react-dom/server')>('react-dom/server');
     const table = <DataTable label="Projets sans groupe" columns={columns} rows={[]} rowKey={(row) => row.name} state="loading" stateProps={{ title: 'Tous les projets ont un groupe' }} />;
     const markup = renderToStaticMarkup(table);
     expect(markup).toContain('role="status"');
     expect(markup).not.toContain('chargement…');
     const { rerender } = render(table);
+    await flushAnnouncements();
     expect(screen.getByRole('status')).toHaveTextContent('Projets sans groupe : chargement…');
     expect(screen.getByRole('status')).not.toHaveTextContent('Tous les projets ont un groupe');
     rerender(<DataTable label="Projets sans groupe" columns={columns} rows={[{ name: 'Médiathèque' }]} rowKey={(row) => row.name} />);

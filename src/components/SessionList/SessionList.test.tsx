@@ -5,6 +5,7 @@ import '@testing-library/jest-dom';
 
 import { SessionList, nextSessionExpiryDelay, sessionState, type SessionRecord } from './SessionList';
 import { formatSessionDate } from './session-dates';
+import { flushAnnouncements } from '../../test-utils/announcements';
 
 const NOW = Date.parse('2026-10-21T10:00:00Z');
 const sessions: SessionRecord[] = [
@@ -66,6 +67,7 @@ describe('SessionList (MAIR-607)', () => {
     const user = userEvent.setup();
     const onRetry = jest.fn();
     const { rerender } = render(<SessionList sessions={null} loading />);
+    await flushAnnouncements();
     expect(screen.getByText('Chargement des sessions…')).toBeInTheDocument();
     rerender(<SessionList sessions={[]} />);
     expect(screen.getByText('Aucune session à afficher.')).toBeInTheDocument();
