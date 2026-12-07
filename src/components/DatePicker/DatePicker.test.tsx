@@ -15,6 +15,15 @@ const trigger = () => screen.getByRole('button', { name: /^Date de début,/ });
 const dialog = () => screen.getByRole('dialog', { name: 'Date de début : choisir une date' });
 const open = () => fireEvent.click(trigger());
 
+// jsdom applies no container query: hide the short format, as in a field wider than 15rem.
+let wideField: HTMLStyleElement;
+beforeAll(() => {
+  wideField = document.createElement('style');
+  wideField.textContent = '[data-format="short"] { display: none; }';
+  document.head.append(wideField);
+});
+afterAll(() => wideField.remove());
+
 describe('MAIR-1099 datePickerShortcuts', () => {
   it('computes today, tomorrow, next Monday and a week later', () => {
     expect(datePickerShortcuts('2026-12-03').map(({ label, value }) => [label, value])).toEqual([
@@ -30,7 +39,7 @@ describe('MAIR-1099 DatePicker', () => {
   it('writes the chosen date in full and in short, labelled through Field', async () => {
     const { container } = render(<DatePicker label="Date de début" hint="Premier jour du chantier" defaultValue="2026-12-08" />);
     expect(trigger()).toHaveAccessibleName('Date de début, mardi 8 décembre 2026');
-    expect(screen.getByLabelText('Date de début, mardi 8 décembre 2026')).toBe(trigger());
+    expect(screen.getByRole('button', { name: 'Date de début, mardi 8 décembre 2026' })).toBe(trigger());
     expect(container.querySelector('[data-format="long"]')).toHaveTextContent('mardi 8 décembre 2026');
     expect(container.querySelector('[data-format="short"]')).toHaveTextContent('8 déc. 2026');
     expect(trigger()).toHaveAccessibleDescription('Premier jour du chantier');
@@ -42,7 +51,7 @@ describe('MAIR-1099 DatePicker', () => {
 
   it('shows the placeholder without a value and can force one format', () => {
     const { container, rerender } = render(<DatePicker label="Date de début" />);
-    expect(trigger()).toHaveAccessibleName('Date de début, aucune date choisie');
+    expect(trigger()).toHaveAccessibleName('Date de début, Choisir une date');
     expect(trigger()).toHaveTextContent('Choisir une date');
     expect(screen.queryByRole('button', { name: /Effacer/ })).toBeNull();
     rerender(<DatePicker label="Date de début" value="2026-12-08" display="short" />);
@@ -138,7 +147,7 @@ describe('MAIR-1099 DatePicker', () => {
     expect(onChange).toHaveBeenCalledWith(null);
     expect(document.activeElement).toBe(trigger());
     expect(container.querySelector('input[type="hidden"]')).toHaveValue('');
-    expect(trigger()).toHaveAccessibleName('Date de début, aucune date choisie');
+    expect(trigger()).toHaveAccessibleName('Date de début, Choisir une date');
   });
 
   it('stays controlled', () => {
@@ -159,7 +168,7 @@ describe('MAIR-1099 DatePicker', () => {
 
   it('shows the error, the required marker and stays shut when disabled', () => {
     const { rerender } = render(<DatePicker label="Date de début" error="Choisissez une date." required />);
-    const required = screen.getByRole('button', { name: 'Date de début (obligatoire), aucune date choisie' });
+    const required = screen.getByRole('button', { name: 'Date de début (obligatoire), Choisir une date' });
     expect(required).toHaveAttribute('data-invalid', 'true');
     expect(required).toHaveAttribute('data-required', 'true');
     expect(required).toHaveAccessibleDescription('Choisissez une date.');
@@ -171,7 +180,7 @@ describe('MAIR-1099 DatePicker', () => {
 
   it('ignores a value that is not an ISO day', () => {
     render(<DatePicker label="Date de début" value="08/12/2026" />);
-    expect(trigger()).toHaveAccessibleName('Date de début, aucune date choisie');
+    expect(trigger()).toHaveAccessibleName('Date de début, Choisir une date');
   });
 });
 

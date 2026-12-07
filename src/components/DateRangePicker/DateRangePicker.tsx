@@ -120,7 +120,7 @@ export function DateRangePicker({
           id={fieldId}
           triggerRef={popover.trigger}
           icon={CalendarRange}
-          name={`${label}${required ? ' (obligatoire)' : ''}, ${chosen ? `${text}, ${days}` : 'aucune période choisie'}`}
+          label={`${label}${required ? ' (obligatoire)' : ''}`}
           longText={chosen ? `${text} · ${days}` : ''}
           shortText={text}
           placeholder={placeholder}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
@@ -50,3 +50,32 @@ describe('MAIR-1130 KanbanColumn', () => {
     expect(container.firstElementChild).toHaveClass('border-dashed');
   });
 });
+
+describe('MAIR-1215 an open column does not cut its cards (RGAA 10.4 / 10.12)', () => {
+  const content = () => document.querySelector('[data-kanban-content] > div') as HTMLElement;
+
+  it('lets an open column show text enlarged to 200 % or spaced out, and clips it only while folded', () => {
+    jest.useFakeTimers();
+    try {
+      render(<KanbanColumn title="À faire" collapsible><article>Rénovation de la salle des fêtes</article></KanbanColumn>);
+      expect(content()).not.toHaveClass('overflow-hidden');
+      fireEvent.click(screen.getByRole('button', { name: 'Replier la colonne À faire' }));
+      expect(content()).toHaveClass('overflow-hidden');
+      fireEvent.click(screen.getByRole('button', { name: 'Déplier la colonne À faire' }));
+      // Still clipped while the rows grow back, so the cards do not spill out of the animation.
+      expect(content()).toHaveClass('overflow-hidden');
+      act(() => { jest.advanceTimersByTime(280); });
+      expect(content()).not.toHaveClass('overflow-hidden');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('clips a column that starts folded or is folded by its owner', () => {
+    const { rerender } = render(<KanbanColumn title="Terminé" collapsible collapsed><article>Archive</article></KanbanColumn>);
+    expect(content()).toHaveClass('overflow-hidden');
+    rerender(<KanbanColumn title="Terminé" collapsible collapsed={false}><article>Archive</article></KanbanColumn>);
+    expect(content()).toHaveAttribute('data-clipped');
+  });
+});
+

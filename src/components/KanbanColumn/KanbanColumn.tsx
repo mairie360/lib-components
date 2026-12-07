@@ -32,6 +32,9 @@ export interface KanbanColumnProps extends Omit<React.HTMLAttributes<HTMLElement
   footer?: React.ReactNode;
 }
 
+/** Duration of the fold animation. */
+const UNFOLD_MS = 280;
+
 /**
  * A column of a kanban board (MAIR-1130, Figma `Base/KanbanColumn`): StatusPill title, count, « + », fold
  * button and the cards. Folding keeps the header and the width; the content folds up (rows 1fr → 0fr and
@@ -46,6 +49,17 @@ export function KanbanColumn({
   const folded = collapsible && (collapsed ?? ownCollapsed);
   const toggle = () => { const next = !folded; if (collapsed === undefined) setOwnCollapsed(next); onCollapsedChange?.(next); };
   const empty = React.Children.toArray(children).length === 0;
+  // The content only clips its overflow while folded or unfolding: open, a card text enlarged to 200 % or
+  // spaced out stays readable instead of being cut by the column (RGAA 10.4 / 10.12).
+  const [wasFolded, setWasFolded] = React.useState(folded);
+  const [unfolding, setUnfolding] = React.useState(false);
+  if (wasFolded !== folded) { setWasFolded(folded); setUnfolding(!folded); }
+  React.useEffect(() => {
+    if (!unfolding) return undefined;
+    const timer = setTimeout(() => setUnfolding(false), UNFOLD_MS);
+    return () => clearTimeout(timer);
+  }, [unfolding]);
+  const clipped = folded || unfolding;
   return (
     <section
       {...props}
@@ -83,9 +97,9 @@ export function KanbanColumn({
         aria-hidden={folded || undefined}
         inert={folded || undefined}
         className="grid transition-[grid-template-rows,opacity] motion-reduce:transition-none"
-        style={{ gridTemplateRows: folded ? '0fr' : '1fr', opacity: folded ? 0 : 1, transitionDuration: '280ms', transitionTimingFunction: 'var(--mairie-ease-standard)' }}
+        style={{ gridTemplateRows: folded ? '0fr' : '1fr', opacity: folded ? 0 : 1, transitionDuration: `${UNFOLD_MS}ms`, transitionTimingFunction: 'var(--mairie-ease-standard)' }}
       >
-        <div className="flex min-h-0 flex-col overflow-hidden" style={{ gap: 'var(--mairie-space-s)' }}>
+        <div data-clipped={clipped || undefined} className={`flex min-h-0 flex-col ${clipped ? 'overflow-hidden' : ''}`.trim()} style={{ gap: 'var(--mairie-space-s)' }}>
           {empty ? <p className="m-0 py-4 text-center text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-s)' }}>{emptyLabel}</p> : children}
           {footer}
         </div>

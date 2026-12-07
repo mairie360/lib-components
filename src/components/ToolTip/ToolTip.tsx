@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { componentMarker } from '../component-marker';
 
 export interface TooltipProps {
@@ -11,25 +12,50 @@ export interface TooltipProps {
    */
   children: React.ReactNode;
   /**
-   * Side of the trigger the bubble sits on: `top` (default) or `bottom`, for a trigger at the top edge of a
-   * clipped panel or under a top bar, where a bubble above would be cut or hidden.
+   * Side of the trigger the bubble sits on: `top` (default) or `bottom`. A `top` bubble that has no room above
+   * the trigger (top of the window) is shown under it.
    */
   placement?: 'top' | 'bottom';
   /** Edge of the trigger the bubble lines up with: `start` (default) or `end`, for a trigger at the right edge. */
   align?: 'start' | 'end';
 }
 
+/** Room a bubble needs above its trigger before it is moved under it (one line of text plus the gap). */
+const ROOM_ABOVE = 48;
+
+type Position = { placement: 'top' | 'bottom'; style: React.CSSProperties };
+
+const samePosition = (a: Position | null, b: Position) => a !== null && a.placement === b.placement
+  && (['top', 'bottom', 'left', 'right'] as const).every((edge) => a.style[edge] === b.style[edge]);
+
+function positionFor(trigger: DOMRect, placement: 'top' | 'bottom', align: 'start' | 'end'): Position {
+  const side = placement === 'top' && trigger.top < ROOM_ABOVE ? 'bottom' : placement;
+  // The fixed containing block is the viewport without its scrollbars: `clientWidth` / `clientHeight`, not
+  // `innerWidth` / `innerHeight`, which count a classic scrollbar and would shift the bubble by its thickness.
+  const viewport = document.documentElement;
+  const vertical = side === 'top' ? { bottom: viewport.clientHeight - trigger.top } : { top: trigger.bottom };
+  const horizontal = align === 'end' ? { right: viewport.clientWidth - trigger.right } : { left: trigger.left };
+  return { placement: side, style: { ...vertical, ...horizontal } };
+}
+
 /**
  * RGAA 10.13 / 12.11 (MAIR-473): the tooltip shows on hover and on keyboard focus, stays while the
- * pointer moves onto it (it sits inside the hovered wrapper), and Escape hides it wherever the
- * focus is. Hover and focus are tracked apart, so leaving with the pointer keeps it shown while the
- * trigger still has the focus. The trigger is described by it (`aria-describedby`).
+ * pointer moves onto it, and Escape hides it wherever the focus is. Hover and focus are tracked apart,
+ * so leaving with the pointer keeps it shown while the trigger still has the focus. The trigger is
+ * described by the tooltip text (`aria-describedby`), kept in place even while the bubble is hidden.
+ *
+ * The bubble is rendered in a portal on `document.body` with a fixed position computed from the
+ * trigger: inside a panel that clips its overflow (a card list, a conversation header) an absolute
+ * bubble was cut, and the pointer moving onto the visible part left the trigger and hid it (RGAA 10.13).
+ * The portal stays a React child of the wrapper, so moving onto it does not count as leaving.
  */
 export const ToolTip = ({ text, children, placement = 'top', align = 'start', ...props }: TooltipProps) => {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [position, setPosition] = useState<Position | null>(null);
   const visible = hovered || focused;
   const id = useId();
+  const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -42,6 +68,31 @@ export const ToolTip = ({ text, children, placement = 'top', align = 'start', ..
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [visible]);
 
+  const place = useCallback(() => {
+    const wrapper = wrapperRef.current;
+    if (!wrapper) return;
+    const next = positionFor(wrapper.getBoundingClientRect(), placement, align);
+    // Same coordinates: keep the state, so a resize notification never loops on a render.
+    setPosition((current) => (samePosition(current, next) ? current : next));
+  }, [placement, align]);
+
+  // Placed before the browser paints each time it shows, then kept on the trigger while the page or a panel
+  // scrolls, the window is resized or the trigger itself changes size (a longer label moves its edge).
+  useLayoutEffect(() => {
+    if (!visible) return undefined;
+    place();
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    const wrapper = wrapperRef.current;
+    const observer = wrapper && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
+    if (wrapper) observer?.observe(wrapper);
+    return () => {
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+      observer?.disconnect();
+    };
+  }, [visible, place]);
+
   const trigger = React.isValidElement<{ 'aria-describedby'?: string }>(children)
     ? React.cloneElement(children, {
         'aria-describedby': [children.props['aria-describedby'], id].filter(Boolean).join(' '),
@@ -51,6 +102,7 @@ export const ToolTip = ({ text, children, placement = 'top', align = 'start', ..
   return (
     <div
       {...componentMarker('ToolTip', props)}
+      ref={wrapperRef}
       className="relative inline-block"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -58,18 +110,21 @@ export const ToolTip = ({ text, children, placement = 'top', align = 'start', ..
       onBlur={() => setFocused(false)}
     >
       {trigger}
-      {/* The transparent padding on the trigger side replaces a margin: it bridges the gap to the trigger, so
-          the pointer can move onto the bubble without leaving the wrapper (RGAA 10.13). */}
-      <div
-        id={id}
-        role="tooltip"
-        hidden={!visible}
-        data-placement={placement}
-        data-align={align}
-        className={`absolute z-50 ${placement === 'bottom' ? 'top-full pt-2' : 'bottom-full pb-2'} ${align === 'end' ? 'right-0' : 'left-0'}`}
-      >
-        <div className="mairie-tooltip-bubble whitespace-nowrap bg-[var(--mairie-neutral-action)] font-medium text-[var(--mairie-on-neutral)] shadow-lg" style={{ padding: '6px 10px', borderRadius: 'var(--mairie-radius-s)', fontSize: 13 }}>{text}</div>
-      </div>
+      <span id={id} hidden>{text}</span>
+      {visible && position && typeof document !== 'undefined' && createPortal(
+        // The transparent padding on the trigger side replaces a margin: it bridges the gap to the trigger, so
+        // the pointer can move onto the bubble without leaving the tooltip (RGAA 10.13).
+        <div
+          role="tooltip"
+          data-placement={position.placement}
+          data-align={align}
+          className={`fixed z-[1000] ${position.placement === 'bottom' ? 'pt-2' : 'pb-2'}`}
+          style={position.style}
+        >
+          <div className="mairie-tooltip-bubble whitespace-nowrap bg-[var(--mairie-neutral-action)] font-medium text-[var(--mairie-on-neutral)] shadow-lg" style={{ padding: '6px 10px', borderRadius: 'var(--mairie-radius-s)', fontSize: 13 }}>{text}</div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 };
