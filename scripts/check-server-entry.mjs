@@ -26,7 +26,8 @@ for (const entry of entries) for (const name of ['createSessionRefreshProxy', 'c
 
 // MAIR-126: the shared front kit is published as separate entries, each loading only its own dependencies.
 const kitEntries = {
-  guard: { exports: ['createAuthGuard', 'withContentSecurityPolicy', 'isContractDataPath'], allowed: ['next/server.js'] },
+  // The guard verifies the session JWT with jose (EdDSA) before trusting any claim.
+  guard: { exports: ['createAuthGuard', 'withContentSecurityPolicy', 'isContractDataPath', 'verifySessionJwt'], allowed: ['next/server.js', 'jose'] },
   browser: { exports: ['createSessionFetch', 'sessionFetch'], allowed: [] },
   shared: { exports: ['buildContentSecurityPolicy', 'createNonce', 'publicOrigin', 'serviceBase'], allowed: [] },
   theme: { exports: ['parseAppearanceCookie', 'startAppearanceSync', 'APPEARANCE_COOKIE'], allowed: [] },
