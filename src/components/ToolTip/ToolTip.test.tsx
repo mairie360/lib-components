@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { ToolTip } from './ToolTip';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../DropdownMenu';
 
 const renderTooltip = () =>
   render(
@@ -210,6 +211,72 @@ describe('ToolTip component', () => {
       const description = document.getElementById(trigger.getAttribute('aria-describedby') ?? '');
       expect(description).toHaveTextContent('Appeler');
       expect(screen.queryByRole('tooltip')).toBeNull();
+    });
+  });
+
+  describe('MAIR-1215: the bubble never covers what its trigger opens', () => {
+    const renderMenuTrigger = () =>
+      render(
+        <>
+          <ToolTip text="Actions">
+            <button type="button">Ouvrir le menu</button>
+          </ToolTip>
+          <button type="button">Ailleurs</button>
+        </>
+      );
+
+    it('hides the bubble when the trigger is clicked, though the pointer and the focus stay on it', () => {
+      renderMenuTrigger();
+      const trigger = screen.getByRole('button', { name: 'Ouvrir le menu' });
+      fireEvent.mouseEnter(trigger);
+      act(() => trigger.focus());
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Actions');
+      fireEvent.click(trigger);
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    });
+
+    it('shows it again when the pointer comes back or the focus returns from elsewhere', () => {
+      renderMenuTrigger();
+      const trigger = screen.getByRole('button', { name: 'Ouvrir le menu' });
+      fireEvent.mouseEnter(trigger);
+      fireEvent.click(trigger);
+      fireEvent.mouseLeave(trigger);
+      fireEvent.mouseEnter(trigger);
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+      fireEvent.click(trigger);
+      fireEvent.mouseLeave(trigger);
+      act(() => screen.getByRole('button', { name: 'Ailleurs' }).focus());
+      act(() => trigger.focus());
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    });
+
+    it('hides it over the menu of a menu trigger, which stops the propagation of its click', () => {
+      render(
+        <DropdownMenu>
+          <ToolTip text="Actions">
+            <DropdownMenuTrigger asChild>
+              <button type="button">Actions pour Plan de mobilité</button>
+            </DropdownMenuTrigger>
+          </ToolTip>
+          <DropdownMenuContent>
+            <DropdownMenuItem>Modifier</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+      const trigger = screen.getByRole('button', { name: 'Actions pour Plan de mobilité' });
+      fireEvent.mouseEnter(trigger);
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+      fireEvent.click(trigger);
+      expect(screen.getByText('Modifier')).toBeInTheDocument();
+      expect(screen.queryByRole('tooltip')).toBeNull();
+    });
+
+    it('keeps it shown on a click of the bubble itself', () => {
+      renderMenuTrigger();
+      const trigger = screen.getByRole('button', { name: 'Ouvrir le menu' });
+      fireEvent.mouseEnter(trigger);
+      fireEvent.click(screen.getByRole('tooltip'));
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
     });
   });
 });

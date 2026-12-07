@@ -48,12 +48,17 @@ function positionFor(trigger: DOMRect, placement: 'top' | 'bottom', align: 'star
  * trigger: inside a panel that clips its overflow (a card list, a conversation header) an absolute
  * bubble was cut, and the pointer moving onto the visible part left the trigger and hid it (RGAA 10.13).
  * The portal stays a React child of the wrapper, so moving onto it does not count as leaving.
+ *
+ * Activating the trigger (a click, or Enter / Space on a button) dismisses the bubble until the pointer or the
+ * focus comes back: the bubble is above every layer of the page, so it would otherwise cover the menu or the
+ * panel the trigger just opened under it.
  */
 export const ToolTip = ({ text, children, placement = 'top', align = 'start', ...props }: TooltipProps) => {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);
-  const visible = hovered || focused;
+  const visible = (hovered || focused) && !dismissed;
   const id = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -104,10 +109,22 @@ export const ToolTip = ({ text, children, placement = 'top', align = 'start', ..
       {...componentMarker('ToolTip', props)}
       ref={wrapperRef}
       className="relative inline-block"
-      onMouseEnter={() => setHovered(true)}
+      onMouseEnter={() => {
+        setHovered(true);
+        setDismissed(false);
+      }}
       onMouseLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
+      onFocus={(event) => {
+        // Focus coming back from outside shows it again; focus moving inside the trigger keeps it dismissed.
+        if (!wrapperRef.current?.contains(event.relatedTarget as Node | null)) setDismissed(false);
+        setFocused(true);
+      }}
       onBlur={() => setFocused(false)}
+      // Capture phase: a menu trigger stops the propagation of its click, which would never bubble up here.
+      onClickCapture={(event) => {
+        // A click on the bubble reaches the wrapper through the portal: only the trigger dismisses it.
+        if (wrapperRef.current?.contains(event.target as Node)) setDismissed(true);
+      }}
     >
       {trigger}
       <span id={id} hidden>{text}</span>
