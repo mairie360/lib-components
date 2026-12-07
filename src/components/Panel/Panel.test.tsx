@@ -26,7 +26,7 @@ describe('Panel (MAIR-608)', () => {
   describe('MAIR-1114 icon chip, radius 16 and fill', () => {
     it.each(['default', 'loading', 'empty', 'unavailable'] as const)('has the 16 px radius in the %s state', state => {
       render(<Panel title="Sécurité" state={state}><p>x</p></Panel>);
-      expect(screen.getByRole('region', { name: 'Sécurité' }).style.borderRadius).toBe('var(--mairie-radius-xl)');
+      expect(screen.getByRole('region', { name: 'Sécurité' })).toHaveClass('rounded-[var(--mairie-radius-xl)]');
     });
     it('shows a decorative neutral IconChip l left of the title, none without icon', async () => {
       const { container, rerender } = render(<Panel title="Sécurité" description="Mot de passe et double authentification." icon={Settings}><p>x</p></Panel>);

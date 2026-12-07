@@ -7,7 +7,7 @@ describe('Logo (MAIR-608)', () => {
     render(<Logo size={size} />);
     const logo = screen.getByRole('img', { name: 'Mairie 360' });
     expect(logo.getAttribute('src')).toBeTruthy(); // the bundled PNG (a data URL in dist, a stub under Jest)
-    expect(logo.style.height).toBe(`var(--mairie-logo-${size})`);
+    expect(logo).toHaveClass(`h-[var(--mairie-logo-${size})]`);
   });
 
   it('accepts a front-served asset and a decorative repeat', () => {

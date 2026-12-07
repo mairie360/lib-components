@@ -19,12 +19,12 @@ export interface RangeFooterProps {
 /** Summary and actions under the calendar of DateRangePicker (MAIR-1099): announced politely, Effacer / Appliquer. */
 export function RangeFooter({ summary, detail, canApply, canClear, onClear, onApply }: RangeFooterProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between border-t border-[var(--mairie-border)]" style={{ gap: 10, marginTop: 10, paddingTop: 10 }}>
+    <div className="flex flex-wrap items-center justify-between border-t border-[var(--mairie-border)] gap-[10px] mt-[10px] pt-[10px]">
       <Text as="span" size="s" tone="muted" aria-live="polite" data-range-summary="true">
         {summary ? <><Text as="strong" size="s" weight="semibold">{summary}</Text> · </> : null}
         {detail}
       </Text>
-      <span className="flex" style={{ gap: 8 }}>
+      <span className="flex gap-[8px]">
         <Button label="Effacer" variant="ghost" tone="neutral" size="s" disabled={!canClear} onClick={onClear} />
         <Button label="Appliquer" size="s" disabled={!canApply} onClick={onApply} />
       </span>

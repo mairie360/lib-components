@@ -16,7 +16,7 @@ describe('MetricCard (MAIR-608)', () => {
     const { container } = render(<MetricCard layout="inline" label="Autres appareils connectés" value="2" icon={Users} iconTone="module" iconColor="var(--mairie-warning-text)" trend="up" trendLabel="+1" />);
     const card = screen.getByRole('group', { name: 'Autres appareils connectés' });
     expect(card).toHaveAttribute('data-layout', 'inline');
-    expect(card.style.padding).toBe('20px');
+    expect(card).toHaveClass('p-5');
     const chip = card.querySelector('[data-m360-component="IconChip"]') as HTMLElement;
     expect(chip).toHaveAttribute('data-size', 'l');
     expect(chip.style.background).toBe('var(--mairie-warning-text)');

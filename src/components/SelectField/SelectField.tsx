@@ -4,7 +4,7 @@ import React from 'react';
 import { ChevronDown } from 'lucide-react';
 
 import type { Size } from '@mairie360/lib-components/theme';
-import { Field, controlClass, controlStyle, fieldDescriptionIds } from '../Field';
+import { Field, controlClass, controlSizeClass, fieldDescriptionIds } from '../Field';
 import { Icon } from '../Icon';
 import { componentMarker, withoutMarker } from '../component-marker';
 
@@ -35,7 +35,7 @@ function SelectFieldInner<T extends string = string>(
   const selectId = id ?? `select-${generated}`;
   return (
     <Field {...componentMarker('SelectField', props)} htmlFor={selectId} label={label} hint={hint} error={error} required={required} size={size} disabled={disabled} className={className} style={style}>
-      <div className={`relative ${controlClass(Boolean(error))}`} style={controlStyle(size)}>
+      <div className={`relative ${controlClass(Boolean(error))} ${controlSizeClass(size)}`}>
         <select
           {...withoutMarker(props)}
           ref={ref}
@@ -47,8 +47,7 @@ function SelectFieldInner<T extends string = string>(
           aria-invalid={error ? true : undefined}
           aria-describedby={fieldDescriptionIds(selectId, hint, error)}
           onChange={(event) => onChange?.(event.target.value as T)}
-          className="h-full w-full cursor-pointer appearance-none bg-transparent pr-8 outline-none"
-          style={{ fontSize: 'inherit', minHeight: 'inherit' }}
+          className="h-full w-full cursor-pointer appearance-none bg-transparent pr-8 outline-none text-[length:inherit] min-h-[inherit]"
         >
           {placeholder !== null ? <option value="" disabled={required}>{placeholder}</option> : null}
           {options.map((option) => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}

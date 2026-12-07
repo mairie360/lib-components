@@ -21,7 +21,7 @@ describe('Modal (MAIR-608)', () => {
     const { container } = render(<Host size="l" />);
     await user.click(screen.getByRole('button', { name: 'Ouvrir' }));
     const dialog = screen.getByRole('dialog', { name: 'Nouveau projet' });
-    expect(dialog).toHaveAttribute('aria-modal', 'true'); expect(dialog).toHaveAttribute('data-size', 'l'); expect(dialog.style.maxWidth).toBe('800px');
+    expect(dialog).toHaveAttribute('aria-modal', 'true'); expect(dialog).toHaveAttribute('data-size', 'l'); expect(dialog).toHaveClass('max-w-[800px]');
     expect(screen.getByRole('button', { name: 'Fermer la fenêtre' })).toHaveFocus();
     await user.tab(); expect(screen.getByLabelText('Adresse e-mail')).toHaveFocus();
     await user.tab(); expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveFocus();
@@ -86,7 +86,7 @@ describe('Modal (MAIR-608)', () => {
 describe('Modal, full-window veil and centred dialog (MAIR-857)', () => {
   it.each([['xs', 360], ['s', 480], ['m', 640], ['l', 800], ['xl', 1040]] as const)('caps the %s size at %i px like Figma Base/Modal', (size, width) => {
     render(<Modal open title="Fiche" size={size} onClose={() => undefined}><p>Contenu</p></Modal>);
-    expect(screen.getByRole('dialog', { name: 'Fiche' }).style.maxWidth).toBe(`${width}px`);
+    expect(screen.getByRole('dialog', { name: 'Fiche' })).toHaveClass(`max-w-[${width}px]`);
   });
 
   it('covers the whole window with the 35 % overlay token and centres the dialog', () => {

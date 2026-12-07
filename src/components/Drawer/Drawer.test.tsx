@@ -7,7 +7,7 @@ describe('Drawer (MAIR-608)', () => {
     const user = userEvent.setup(); const close = jest.fn();
     const { rerender } = render(<Drawer open title="Fiche du projet" size="l" onClose={close} footer={<button>Fermer</button>}><p>Détails</p></Drawer>);
     const dialog = screen.getByRole('dialog', { name: 'Fiche du projet' });
-    expect(dialog.style.maxWidth).toBe('720px'); expect(within(dialog).getByText('Détails')).toBeInTheDocument();
+    expect(dialog).toHaveClass('max-w-[720px]'); expect(within(dialog).getByText('Détails')).toBeInTheDocument();
     await user.keyboard('{Escape}'); expect(close).toHaveBeenCalledTimes(1);
     rerender(<Drawer open={false} title="Fiche du projet" onClose={close} />); expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -32,9 +32,9 @@ it('closes on the veil but not on the panel (MAIR-857)', () => {
 describe('MAIR-1260 420 px drawer', () => {
   it('keeps 480 px by default and offers 420 px as size="s"', () => {
     const { rerender } = render(<Drawer open title="Membres" onClose={() => undefined}>x</Drawer>);
-    expect(screen.getByRole('dialog')).toHaveStyle({ maxWidth: '480px' });
+    expect(screen.getByRole('dialog')).toHaveClass('max-w-[480px]');
     rerender(<Drawer open size="s" title="Membres" onClose={() => undefined}>x</Drawer>);
-    expect(screen.getByRole('dialog')).toHaveStyle({ maxWidth: '420px' });
+    expect(screen.getByRole('dialog')).toHaveClass('max-w-[420px]');
     expect(screen.getByRole('dialog')).toHaveAttribute('data-size', 's');
   });
 });

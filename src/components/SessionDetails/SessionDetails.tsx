@@ -33,8 +33,8 @@ export function SessionDetails({ session, current = false, timeZone, now, classN
   const device = describeUserAgent(session.device_info);
   const date = (value: string | null | undefined) => formatSessionDate(value, timeZone) ?? unknown;
   return (
-    <div {...props} {...componentMarker('SessionDetails', props)} className={`flex flex-col ${className}`.trim()} style={{ gap: 'var(--mairie-space-m)' }}>
-      <div className="flex flex-wrap items-center" style={{ gap: 'var(--mairie-space-s)' }}>
+    <div {...props} {...componentMarker('SessionDetails', props)} className={`flex flex-col ${className} gap-[var(--mairie-space-m)]`.trim()}>
+      <div className="flex flex-wrap items-center gap-[var(--mairie-space-s)]">
         <StatusBadge status={sessionStateStatuses[state]} label={sessionStateLabels[state]} />
         {current ? <StatusPill tone="primary" label="Cet appareil" /> : null}
       </div>

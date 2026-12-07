@@ -37,8 +37,7 @@ export function Cell({ value, text, label, selected, current, disabled, focused,
       aria-current={current ? 'date' : undefined}
       aria-disabled={disabled || undefined}
       onClick={() => { if (!disabled) onPick(value); }}
-      className={`rounded-[var(--mairie-radius-m)] tabular-nums transition-colors duration-[var(--mairie-motion-fast)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--mairie-accent)] ${look}`}
-      style={{ height: 52, fontSize: 'var(--mairie-text-s)' }}
+      className={`rounded-[var(--mairie-radius-m)] tabular-nums transition-colors duration-[var(--mairie-motion-fast)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--mairie-accent)] ${look} h-[52px] text-[length:var(--mairie-text-s)]`}
     >
       {text}
     </button>

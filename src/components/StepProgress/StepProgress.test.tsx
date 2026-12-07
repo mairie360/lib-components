@@ -46,9 +46,9 @@ describe('MAIR-1097 StepProgress', () => {
   it('fills with the accent or a module colour, at two heights', () => {
     const { container, rerender } = render(<StepProgress steps={2} current={0} />);
     const fill = () => container.querySelector<HTMLElement>('[data-fill]')!;
-    expect(fill().style.background).toBe('var(--mairie-accent)');
+    expect(fill()).toHaveClass('bg-[var(--mairie-accent)]');
     rerender(<StepProgress steps={2} current={0} tone="training" size="s" />);
-    expect(fill().style.background).toBe('var(--mairie-module-training)');
-    expect((fill().parentElement as HTMLElement).style.height).toBe('4px');
+    expect(fill()).toHaveClass('bg-[var(--mairie-module-training)]');
+    expect(fill().parentElement).toHaveClass('h-[4px]');
   });
 });

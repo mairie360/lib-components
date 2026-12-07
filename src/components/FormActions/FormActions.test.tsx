@@ -31,9 +31,7 @@ describe('FormActions (MAIR-608)', () => {
       const { container } = render(<FormActions dirty status="2 champs modifiés." onCancel={jest.fn()} />);
       const bar = container.firstElementChild as HTMLElement;
       expect(bar).toHaveClass('bg-[var(--mairie-accent-surface)]', 'border-[var(--mairie-accent)]');
-      expect(bar.style.borderRadius).toBe('var(--mairie-radius-m)');
-      expect(bar.style.padding).toBe('12px 16px');
-      expect(bar.style.transitionDuration).toBe('var(--mairie-motion-fast)');
+      expect(bar).toHaveClass('rounded-[var(--mairie-radius-m)]', 'px-4', 'py-3', 'duration-[var(--mairie-motion-fast)]');
       expect(screen.getByRole('status')).toHaveTextContent('2 champs modifiés.');
       expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled();
       expect(screen.getByRole('button', { name: 'Annuler' })).toBeEnabled();

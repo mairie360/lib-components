@@ -17,9 +17,8 @@ describe('MAIR-1097 Onboarding', () => {
     const region = screen.getByRole('region', { name: 'Bienvenue dans Mairie360' });
     expect(region).toHaveAttribute('aria-roledescription', 'carrousel');
     expect(screen.getByText('Étape 1 sur 5')).toBeInTheDocument();
-    // Hidden, not removed: the footer keeps its layout.
-    expect(screen.queryByRole('button', { name: 'Précédent' })).toBeNull();
-    expect(screen.getByText('Précédent').closest('button')).toHaveStyle({ visibility: 'hidden' });
+    // Hidden (visibility: hidden, out of the accessibility tree in a browser), not removed: the footer keeps its layout.
+    expect(screen.getByText('Précédent').closest('button')).toHaveClass('invisible');
     expect(container.querySelector('[data-logo-intro="animated"]')).not.toBeNull();
     expect((await axe(container)).violations).toEqual([]);
 
@@ -35,7 +34,7 @@ describe('MAIR-1097 Onboarding', () => {
     screen.getByRole('button', { name: 'Suivant' }).focus();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('heading', { name: 'Formez-vous à votre rythme' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Passer' })).toBeNull();
+    expect(screen.getByText('Passer').closest('button')).toHaveClass('invisible');
     await user.keyboard('{ArrowLeft}{ArrowRight}');
     await user.click(screen.getByRole('button', { name: 'Commencer' }));
     expect(done).toHaveBeenCalledWith('done');

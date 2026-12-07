@@ -9,7 +9,8 @@ describe('DescriptionList (MAIR-930)', () => {
     expect(terms.map(term => term.textContent)).toEqual(['Navigateur', 'Système']);
     expect(screen.getAllByRole('definition')[0]).toHaveTextContent('Firefox 132');
     expect(screen.getAllByRole('definition')[0]).toHaveClass('break-words');
-    expect(terms[0].style.width).toBe('min(100%, 200px)');
+    expect(terms[0]).toHaveClass('w-[min(100%,var(--mairie-description-label-width,160px))]');
+    expect(container.querySelector('dl')!.style.getPropertyValue('--mairie-description-label-width')).toBe('200px');
     expect((await axe(container)).violations).toEqual([]);
   });
 
@@ -18,7 +19,7 @@ describe('DescriptionList (MAIR-930)', () => {
     const row = screen.getByRole('term').parentElement as HTMLElement;
     expect(container.querySelector('dl')).toHaveAttribute('data-layout', 'stacked');
     expect(row.className).not.toContain('sm:flex-row');
-    expect(screen.getByRole('term').style.width).toBe('');
+    expect(screen.getByRole('term').className).not.toContain('w-[');
   });
 
   it('MAIR-1260: the default layout is still inline', () => {

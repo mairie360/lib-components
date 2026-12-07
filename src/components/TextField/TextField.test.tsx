@@ -9,7 +9,7 @@ describe('TextField (MAIR-608)', () => {
     expect(input).toHaveAccessibleDescription('Tel qu’il apparaît sur la carte');
     expect(input).toBeRequired();
     expect(input).not.toHaveAttribute('aria-invalid');
-    expect(input.parentElement!.style.minHeight).toBe('var(--mairie-control-l)');
+    expect(input.parentElement).toHaveClass('min-h-[var(--mairie-control-l)]');
     rerender(<TextField label="Nom" hint="Tel qu’il apparaît sur la carte" error="Le nom est obligatoire." required size="l" />);
     expect(screen.getByRole('alert')).toHaveTextContent('Le nom est obligatoire.');
     expect(screen.getByLabelText(/Nom/)).toHaveAttribute('aria-invalid', 'true');

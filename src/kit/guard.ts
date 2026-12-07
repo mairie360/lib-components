@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server.js';
-import { buildContentSecurityPolicy, createNonce, isExpiredJwt, NONCE_REQUEST_HEADER, publicOrigin, publicFrontHref } from './shared';
+import { buildContentSecurityPolicy, buildReportingEndpoints, createNonce, DEFAULT_CSP_REPORT_PATH, isExpiredJwt, NONCE_REQUEST_HEADER, publicOrigin, publicFrontHref, type ContentSecurityPolicyOptions } from './shared';
 
 export type AuthGuardConfig = {
   paths: Record<string, Record<string, unknown>>;
   frontUrl: () => string;
   loginUrl: () => string;
   profileUrl?: () => string | undefined;
+  /** Same-origin path receiving the CSP violation reports (`/api/csp-report` by default, `false` for none). */
+  cspReportPath?: ContentSecurityPolicyOptions['reportPath'];
 };
 export function isContractDataPath(pathname: string, paths: AuthGuardConfig['paths']): boolean {
   const segments = pathname.split('/').filter(Boolean);
@@ -14,13 +16,15 @@ export function isContractDataPath(pathname: string, paths: AuthGuardConfig['pat
     return parts.length === segments.length && parts.every((part,index) => /^\{[^}]+\}$/.test(part) || part === segments[index]);
   });
 }
-export function withContentSecurityPolicy(request: NextRequest): NextResponse {
+export function withContentSecurityPolicy(request: NextRequest, { reportPath = DEFAULT_CSP_REPORT_PATH }: ContentSecurityPolicyOptions = {}): NextResponse {
   const nonce = createNonce();
-  const policy = buildContentSecurityPolicy(nonce, process.env.NODE_ENV === 'development');
+  const policy = buildContentSecurityPolicy(nonce, process.env.NODE_ENV === 'development', { reportPath });
   const headers = new Headers(request.headers);
   headers.set(NONCE_REQUEST_HEADER, nonce); headers.set('Content-Security-Policy', policy);
   const response = NextResponse.next({request:{headers}});
   response.headers.set('Content-Security-Policy', policy);
+  // The endpoint the policy's report-to names (Reporting API).
+  if (reportPath) response.headers.set('Reporting-Endpoints', buildReportingEndpoints(reportPath));
   return response;
 }
 export function createAuthGuard(config: AuthGuardConfig) {
@@ -45,6 +49,6 @@ export function createAuthGuard(config: AuthGuardConfig) {
       response.headers.set('Cache-Control','no-store');
       return response;
     }
-    return withContentSecurityPolicy(request);
+    return withContentSecurityPolicy(request, { reportPath: config.cspReportPath });
   };
 }

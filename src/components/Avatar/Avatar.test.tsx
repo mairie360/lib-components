@@ -7,7 +7,7 @@ it('shows the photo, falls back to initials on the avatar scale after a failed l
   expect(screen.getByRole('img', { name: 'Marie Martin' })).toHaveAttribute('src', '/marie.png');
   fireEvent.error(screen.getByRole('img'));
   expect(screen.getByRole('img', { name: 'Marie Martin' })).toHaveTextContent('MM');
-  expect((container.firstChild as HTMLElement).style.width).toBe('var(--mairie-avatar-l)');
+  expect(container.firstChild).toHaveClass('size-[var(--mairie-avatar-l)]');
 });
 
 it('gives initials a stable module colour derived from the name', () => {
@@ -18,6 +18,5 @@ it('gives initials a stable module colour derived from the name', () => {
   render(<Avatar alt="Marie Martin" />);
   const fallback = screen.getByRole('img', { name: 'Marie Martin' });
   expect(fallback).toHaveAttribute('data-colour', avatarColourOf('Marie Martin'));
-  expect(fallback.style.backgroundColor).toBe(`var(--mairie-module-${avatarColourOf('Marie Martin')})`);
-  expect(fallback.style.color).toBe(`var(--mairie-on-avatar-${avatarColourOf('Marie Martin')})`);
+  expect(fallback).toHaveClass(`bg-[var(--mairie-module-${avatarColourOf('Marie Martin')})]`, `text-[var(--mairie-on-avatar-${avatarColourOf('Marie Martin')})]`);
 });

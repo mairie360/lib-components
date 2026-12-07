@@ -4,9 +4,10 @@ import React from 'react';
 
 import type { Size } from '@mairie360/lib-components/theme';
 import { componentMarker } from '../component-marker';
+import { textSizeClass } from '../scale-classes';
 
 export type TextWeight = 'regular' | 'medium' | 'semibold' | 'bold';
-export type TextTone = 'default' | 'muted' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'inverse';
+export type TextTone = 'default' | 'muted' | 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'inverse' | 'inherit';
 export type TextElement = 'p' | 'span' | 'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'label' | 'a' | 'dt' | 'dd' | 'time' | 'strong';
 
 export interface TextProps extends Omit<React.HTMLAttributes<HTMLElement>, 'color'> {
@@ -27,15 +28,17 @@ export interface TextProps extends Omit<React.HTMLAttributes<HTMLElement>, 'colo
 }
 
 const weights: Record<TextWeight, string> = { regular: 'font-normal', medium: 'font-medium', semibold: 'font-semibold', bold: 'font-bold' };
-const toneTokens: Record<TextTone, string> = {
-  default: 'var(--mairie-text)',
-  muted: 'var(--mairie-muted)',
-  primary: 'var(--mairie-accent)',
-  secondary: 'var(--mairie-secondary)',
-  success: 'var(--mairie-success-text)',
-  warning: 'var(--mairie-warning-text)',
-  danger: 'var(--mairie-error-text)',
-  inverse: 'var(--mairie-on-secondary)',
+/** Colour per tone; `inherit` keeps the colour of the parent (text inside an alert, a pill…). */
+const toneClasses: Record<TextTone, string> = {
+  default: 'text-[var(--mairie-text)]',
+  muted: 'text-[var(--mairie-muted)]',
+  primary: 'text-[var(--mairie-accent)]',
+  secondary: 'text-[var(--mairie-secondary)]',
+  success: 'text-[var(--mairie-success-text)]',
+  warning: 'text-[var(--mairie-warning-text)]',
+  danger: 'text-[var(--mairie-error-text)]',
+  inverse: 'text-[var(--mairie-on-secondary)]',
+  inherit: 'text-inherit',
 };
 
 /**
@@ -44,7 +47,7 @@ const toneTokens: Record<TextTone, string> = {
  * presets (`PageTitle`, `Body`, `Help`, `ErrorText`…) and keep this base for a new case.
  */
 export const Text = React.forwardRef<HTMLElement, TextProps>(function Text(
-  { as = 'span', size = 'm', weight = 'regular', tone = 'default', uppercase = false, truncate = false, className = '', style, children, ...props },
+  { as = 'span', size = 'm', weight = 'regular', tone = 'default', uppercase = false, truncate = false, className = '', children, ...props },
   ref,
 ) {
   const Element = as as React.ElementType;
@@ -55,8 +58,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(function Text(
       ref={ref}
       data-size={size}
       data-tone={tone}
-      className={`${weights[weight]} ${uppercase ? 'uppercase tracking-wide' : ''} ${truncate ? 'block truncate' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
-      style={{ fontSize: `var(--mairie-text-${size})`, lineHeight: 1.5, color: toneTokens[tone], ...style }}
+      className={`${textSizeClass[size]} leading-[1.5] ${toneClasses[tone]} ${weights[weight]} ${uppercase ? 'uppercase tracking-wide' : ''} ${truncate ? 'block truncate' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
     >
       {children}
     </Element>

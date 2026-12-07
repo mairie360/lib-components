@@ -3,7 +3,7 @@
 import React from 'react';
 
 import { componentMarker } from '../../../component-marker';
-import { formatGanttDate, ganttStates, type GanttDate, type GanttState } from '../../gantt-dates';
+import { formatGanttDate, ganttStateBackgrounds, ganttStates, type GanttDate, type GanttState } from '../../gantt-dates';
 
 export interface GanttBarProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onClick'> {
   state: GanttState;
@@ -26,8 +26,8 @@ export function GanttBar({ state, start, end, label, assigneeInitials, onClick, 
     'aria-label': name,
     title: name,
     'data-state': state,
-    className: `inline-flex h-6 min-w-6 items-center justify-end rounded-[var(--mairie-radius-s)] px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] ${onClick ? 'cursor-pointer' : ''} ${className}`.trim(),
-    style: { background: ganttStates[state].color, ...style },
+    className: `inline-flex h-6 min-w-6 items-center justify-end rounded-[var(--mairie-radius-s)] px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] ${ganttStateBackgrounds[state]} ${onClick ? 'cursor-pointer' : ''} ${className}`.trim(),
+    style,
   };
   const initials = assigneeInitials
     ? <span aria-hidden="true" className="grid size-[18px] place-items-center rounded-full bg-[var(--mairie-surface)] text-[9px] font-semibold text-[var(--mairie-text)]">{assigneeInitials}</span>

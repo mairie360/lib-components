@@ -4,7 +4,7 @@ import React from 'react';
 import { Bell, ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Search, Trash2, X, type LucideIcon } from 'lucide-react';
 
 import type { Size, Tone } from '@mairie360/lib-components/theme';
-import { ButtonSpinner, buttonAppearance, buttonBaseClass, buttonSizing } from '../Button';
+import { ButtonSpinner, buttonAppearance, buttonBaseClass, buttonSizeClass } from '../Button';
 import { Icon } from '../Icon';
 import { componentMarker } from '../component-marker';
 
@@ -38,7 +38,7 @@ export interface IconButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLBut
 
 /** Square, icon-only button (MAIR-608, Figma `Base/IconButton` and `IconButton/*`). */
 export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { preset, icon, label, tone, size = 'm', loading = false, pressed, className = '', style, type = 'button', disabled, ...props },
+  { preset, icon, label, tone, size = 'm', loading = false, pressed, className = '', type = 'button', disabled, ...props },
   ref,
 ) {
   const base = preset ? presets[preset] : undefined;
@@ -61,8 +61,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(f
       data-preset={preset}
       data-tone={resolvedTone}
       data-size={size}
-      className={`${buttonBaseClass} ${appearance.className} ${className}`.replace(/\s+/g, ' ').trim()}
-      style={{ ...buttonSizing(size, true), width: `var(--mairie-control-${size})`, ...appearance.style, ...style }}
+      className={`${buttonBaseClass} ${buttonSizeClass(size, true)} ${appearance.className} ${className}`.replace(/\s+/g, ' ').trim()}
     >
       {loading ? <ButtonSpinner size={size} /> : <Icon icon={glyph} size={size} />}
     </button>

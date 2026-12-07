@@ -4,7 +4,7 @@ import React from 'react';
 import { Calendar, Clock, Eye, EyeOff, Lock, Mail, Phone, Search, X, type LucideIcon } from 'lucide-react';
 
 import type { Size } from '@mairie360/lib-components/theme';
-import { Field, controlClass, controlStyle, fieldDescriptionIds } from '../Field';
+import { Field, controlClass, controlSizeClass, fieldDescriptionIds } from '../Field';
 import { Icon } from '../Icon';
 import { componentMarker, withoutMarker } from '../component-marker';
 
@@ -43,7 +43,7 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(func
   const showClear = type === 'search' && Boolean(onClear) && Boolean(props.value ?? props.defaultValue);
   return (
     <Field {...componentMarker('TextField', props)} htmlFor={inputId} label={label} hint={hint} error={error} required={required} size={size} disabled={disabled} className={className} style={style}>
-      <div className={`flex items-center gap-2 ${controlClass(Boolean(error))}`} style={controlStyle(size)} data-type={type}>
+      <div className={`flex items-center gap-2 ${controlClass(Boolean(error))} ${controlSizeClass(size)}`} data-type={type}>
         {leading ? <Icon icon={leading} size={size === 'xl' ? 'l' : size === 'xs' ? 'xs' : 's'} className="text-[var(--mairie-muted)]" /> : null}
         <input
           {...withoutMarker(props)}
@@ -57,16 +57,15 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(func
           disabled={disabled}
           aria-invalid={error ? true : undefined}
           aria-describedby={fieldDescriptionIds(inputId, hint, error)}
-          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--mairie-muted)] focus-within:shadow-[inset_0_-2px_0_var(--mairie-accent)]"
-          style={{ fontSize: 'inherit', height: '100%' }}
+          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[var(--mairie-muted)] focus-within:shadow-[inset_0_-2px_0_var(--mairie-accent)] text-[length:inherit] h-full"
         />
         {type === 'password' ? (
-          <button type="button" aria-label={revealed ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={revealed} onClick={() => setRevealed((value) => !value)} disabled={disabled} className="inline-flex items-center justify-center rounded-[var(--mairie-radius-s)] text-[var(--mairie-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]" style={{ width: 'var(--mairie-control-xs)', height: 'var(--mairie-control-xs)' }}>
+          <button type="button" aria-label={revealed ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} aria-pressed={revealed} onClick={() => setRevealed((value) => !value)} disabled={disabled} className="inline-flex items-center justify-center rounded-[var(--mairie-radius-s)] text-[var(--mairie-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] w-[var(--mairie-control-xs)] h-[var(--mairie-control-xs)]">
             <Icon icon={revealed ? EyeOff : Eye} size="s" />
           </button>
         ) : null}
         {showClear ? (
-          <button type="button" aria-label="Effacer la recherche" onClick={onClear} disabled={disabled} className="inline-flex items-center justify-center rounded-[var(--mairie-radius-s)] text-[var(--mairie-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]" style={{ width: 'var(--mairie-control-xs)', height: 'var(--mairie-control-xs)' }}>
+          <button type="button" aria-label="Effacer la recherche" onClick={onClear} disabled={disabled} className="inline-flex items-center justify-center rounded-[var(--mairie-radius-s)] text-[var(--mairie-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] w-[var(--mairie-control-xs)] h-[var(--mairie-control-xs)]">
             <Icon icon={X} size="s" />
           </button>
         ) : null}

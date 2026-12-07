@@ -34,9 +34,9 @@ describe('ButtonPresets (MAIR-608)', () => {
     expect(ghost).toHaveAttribute('data-variant', 'ghost');
     expect(ghost).toHaveAttribute('data-tone', 'danger');
     expect(ghost).toHaveAttribute('data-m360-component', 'DeleteGhostButton Button');
-    expect(ghost.style.getPropertyValue('--button-hover-surface')).toBe('var(--mairie-danger-surface)');
+    expect(ghost).toHaveClass('hover:bg-[var(--mairie-danger-surface)]');
     expect(outline).toHaveAttribute('data-variant', 'outline');
-    expect(outline.style.getPropertyValue('--button-hover-surface')).toBe('var(--mairie-danger-surface)');
+    expect(outline).toHaveClass('hover:bg-[var(--mairie-danger-surface)]');
     const solid = screen.getByRole('button', { name: 'Confirmer la suppression' });
     expect(solid).toHaveAttribute('data-variant', 'solid');
     expect(solid).toHaveClass('bg-[var(--mairie-danger)]', 'text-[var(--mairie-on-danger)]');

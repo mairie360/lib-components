@@ -5,6 +5,7 @@ import { Check, Copy, Download } from 'lucide-react';
 
 import { Button } from '../Button';
 import { componentMarker } from '../component-marker';
+import { useCssProperties } from '../use-css-properties';
 import { useCopyFeedback } from '../clipboard';
 
 export interface RecoveryCodesProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -39,17 +40,19 @@ export function RecoveryCodes({ codes, filename = 'codes-de-secours.txt', onCopy
     onDownload?.();
   };
   const half = Math.ceil(codes.length / 2);
+  // Two columns filled top to bottom: the row count follows the number of codes, set through the CSSOM.
+  const rowsRef = useCssProperties<HTMLOListElement>({ gridTemplateRows: `repeat(${half}, auto)` });
   return (
-    <div {...props} {...componentMarker('RecoveryCodes', props)} className={`flex flex-col border border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)] ${className}`.trim()} style={{ gap: 'var(--mairie-space-m)', padding: 'var(--mairie-space-m)', borderRadius: 'var(--mairie-radius-m)', ...style }}>
-      <ol aria-label="Codes de secours" className="m-0 grid list-none grid-flow-col p-0 font-mono text-[var(--mairie-text)]" style={{ gridTemplateRows: `repeat(${half}, auto)`, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 'var(--mairie-space-s) var(--mairie-space-l)', fontSize: 'var(--mairie-text-m)' }}>
+    <div {...props} {...componentMarker('RecoveryCodes', props)} className={`flex flex-col border border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)] ${className} gap-[var(--mairie-space-m)] p-[var(--mairie-space-m)] rounded-[var(--mairie-radius-m)]`.trim()} style={style}>
+      <ol aria-label="Codes de secours" ref={rowsRef} className="m-0 grid list-none grid-flow-col grid-cols-2 gap-x-[var(--mairie-space-l)] gap-y-[var(--mairie-space-s)] p-0 font-mono text-[length:var(--mairie-text-m)] text-[var(--mairie-text)]">
         {codes.map((code, index) => (
-          <li key={`${index}-${code}`} className="flex items-baseline" style={{ gap: 'var(--mairie-space-s)' }}>
-            <span aria-hidden="true" className="text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-s)' }}>{String(index + 1).padStart(2, '0')}</span>
+          <li key={`${index}-${code}`} className="flex items-baseline gap-[var(--mairie-space-s)]">
+            <span aria-hidden="true" className="text-[var(--mairie-muted)] text-[length:var(--mairie-text-s)]">{String(index + 1).padStart(2, '0')}</span>
             <span>{code}</span>
           </li>
         ))}
       </ol>
-      <div className="flex flex-wrap" style={{ gap: 'var(--mairie-space-s)' }}>
+      <div className="flex flex-wrap gap-[var(--mairie-space-s)]">
         <Button variant="outline" tone="neutral" icon={copied ? Check : Copy} label={copied ? 'Codes copiés' : 'Copier les codes'} onClick={() => { void copy(recoveryCodesText(codes)); }} />
         <Button variant="outline" tone="neutral" icon={Download} label="Télécharger (.txt)" onClick={download} />
       </div>
