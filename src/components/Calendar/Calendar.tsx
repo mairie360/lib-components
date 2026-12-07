@@ -222,8 +222,8 @@ export function Calendar({
       aria-label={label}
       data-view={view}
       onKeyDown={handleKeyDown}
-      className={`mairie-calendar inline-flex flex-col text-[var(--mairie-text)] ${className}`.trim()}
-      style={{ width: 280, maxWidth: '100%', ...style }}
+      className={`mairie-calendar inline-flex flex-col text-[var(--mairie-text)] ${className} w-[280px] max-w-full`.trim()}
+      style={style}
     >
       <CalendarHeader {...header} />
       {body}

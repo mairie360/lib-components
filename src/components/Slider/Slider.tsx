@@ -4,6 +4,7 @@ import React from 'react';
 
 import type { Size } from '@mairie360/lib-components/theme';
 import { componentMarker, withoutMarker } from '../component-marker';
+import { textSizeClass } from '../scale-classes';
 
 export interface SliderProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'size' | 'value' | 'defaultValue' | 'onChange'> {
   label: React.ReactNode;
@@ -29,10 +30,10 @@ export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(function S
   const [internal, setInternal] = React.useState(defaultValue ?? min);
   const current = value ?? internal;
   return (
-    <div {...componentMarker('Slider', props)} className={`flex flex-col ${disabled ? 'opacity-60' : ''} ${className}`.trim()} style={{ gap: 'var(--mairie-space-xs)', ...style }} data-size={size}>
-      <div className="flex items-center justify-between" style={{ gap: 'var(--mairie-space-s)' }}>
-        <label htmlFor={inputId} className="font-medium text-[var(--mairie-text)]" style={{ fontSize: `var(--mairie-text-${size})` }}>{label}</label>
-        <output htmlFor={inputId} className="font-medium text-[var(--mairie-muted)]" style={{ fontSize: `var(--mairie-text-${size === 'xs' ? 'xs' : 's'})` }}>{format(current)}</output>
+    <div {...componentMarker('Slider', props)} className={`flex flex-col ${disabled ? 'opacity-60' : ''} ${className} gap-[var(--mairie-space-xs)]`.trim()} style={style} data-size={size}>
+      <div className="flex items-center justify-between gap-[var(--mairie-space-s)]">
+        <label htmlFor={inputId} className={`font-medium text-[var(--mairie-text)] ${textSizeClass[size]}`}>{label}</label>
+        <output htmlFor={inputId} className={`font-medium text-[var(--mairie-muted)] ${textSizeClass[size === 'xs' ? 'xs' : 's']}`}>{format(current)}</output>
       </div>
       <input
         {...withoutMarker(props)}
@@ -47,10 +48,9 @@ export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(function S
         aria-describedby={hint ? `${inputId}-hint` : undefined}
         aria-valuetext={(() => { const text = format(current); return typeof text === 'string' || typeof text === 'number' ? String(text) : undefined; })()}
         onChange={(event) => { const next = Number(event.target.value); if (value === undefined) setInternal(next); onChange?.(next); }}
-        className="w-full cursor-pointer accent-[var(--mairie-action-background)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed"
-        style={{ height: 'var(--mairie-control-xs)' }}
+        className="w-full cursor-pointer accent-[var(--mairie-action-background)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed h-[var(--mairie-control-xs)]"
       />
-      {hint ? <p id={`${inputId}-hint`} className="text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-s)' }}>{hint}</p> : null}
+      {hint ? <p id={`${inputId}-hint`} className="text-[var(--mairie-muted)] text-[length:var(--mairie-text-s)]">{hint}</p> : null}
     </div>
   );
 });

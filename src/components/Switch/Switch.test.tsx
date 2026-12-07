@@ -17,14 +17,14 @@ describe('Switch (MAIR-608)', () => {
   it('MAIR-1260: size m is a 44×26 accent track with a 20 px knob inset by 3 px', () => {
     render(<Switch label="Alertes de connexion" checked />);
     const toggle = screen.getByRole('switch', { name: 'Alertes de connexion' });
-    expect(toggle).toHaveStyle({ width: '44px', height: '26px', padding: '3px' });
+    expect(toggle).toHaveClass('w-[44px]', 'h-[26px]', 'p-[3px]');
     expect(toggle.className).toContain('bg-[var(--mairie-accent)]');
     const knob = toggle.querySelector('span') as HTMLElement;
-    expect(knob).toHaveStyle({ width: '20px', height: '20px', transform: 'translateX(18px)' });
+    expect(knob).toHaveClass('size-[20px]', 'translate-x-[18px]');
   });
 
   it('MAIR-1260: other sizes keep their 2 px inset', () => {
     render(<Switch label="Petit" size="s" />);
-    expect(screen.getByRole('switch', { name: 'Petit' })).toHaveStyle({ width: '36px', height: '20px', padding: '2px' });
+    expect(screen.getByRole('switch', { name: 'Petit' })).toHaveClass('w-[36px]', 'h-[20px]', 'p-[2px]');
   });
 });

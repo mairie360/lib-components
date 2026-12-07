@@ -10,6 +10,7 @@ import { IconChip, type IconChipColor, type IconChipTone } from '../IconChip';
 import { Metric, Overline, Caption, BodySmall } from '../Text';
 import { Skeleton } from '../Skeleton';
 import { componentMarker } from '../component-marker';
+import { percentWidthClass } from '../scale-classes';
 
 export type MetricSize = Extract<Size, 's' | 'm' | 'l'>;
 export type MetricLayout = 'stacked' | 'inline';
@@ -48,24 +49,24 @@ export interface MetricCardProps extends Omit<React.HTMLAttributes<HTMLElement>,
 }
 export type MetricProgressTone = 'primary' | 'success' | 'warning' | 'danger';
 const progressFills: Record<MetricProgressTone, string> = {
-  primary: 'var(--mairie-action-background)', success: 'var(--mairie-success-action-background)', warning: 'var(--mairie-warning-text)', danger: 'var(--mairie-error-action-background)',
+  primary: 'bg-[var(--mairie-action-background)]', success: 'bg-[var(--mairie-success-action-background)]', warning: 'bg-[var(--mairie-warning-text)]', danger: 'bg-[var(--mairie-error-action-background)]',
 };
 const valueSize: Record<MetricSize, Size> = { s: 'l', m: 'xl', l: 'xl' };
-const padding: Record<MetricSize, string> = { s: 'var(--mairie-space-s)', m: 'var(--mairie-space-m)', l: 'var(--mairie-space-l)' };
+const padding: Record<MetricSize, string> = { s: 'p-[var(--mairie-space-s)]', m: 'p-[var(--mairie-space-m)]', l: 'p-[var(--mairie-space-l)]' };
 
 /**
  * Numeric indicator card: label, icon, value, trend or freshness (MAIR-608, Figma `Base/MetricCard`).
  * MAIR-1117 inline layout; MAIR-1140 clickable card (`href` = link, `onClick` = button, `active`).
  */
-export const MetricCard = ({ label, value, icon, size = 'm', trend = 'none', trendLabel, loading = false, layout = 'stacked', iconTone = 'neutral', iconColor, href, onClick, active, labelCase = 'upper', progress, progressTone = 'primary', className = '', style, ...props }: MetricCardProps) => {
+export const MetricCard = ({ label, value, icon, size = 'm', trend = 'none', trendLabel, loading = false, layout = 'stacked', iconTone = 'neutral', iconColor, href, onClick, active, labelCase = 'upper', progress, progressTone = 'primary', className = '', ...props }: MetricCardProps) => {
   const trendTone = trend === 'up' ? 'success' : trend === 'down' ? 'danger' : 'muted';
   const interactive = Boolean(href || onClick);
   const valueNode = loading ? <Skeleton shape="line" size="l" label="Chargement de l’indicateur" className="w-24" /> : null;
   const content = layout === 'inline' ? (
-    <span className="flex min-w-0 items-center" style={{ gap: 14 }}>
+    <span className="flex min-w-0 items-center gap-[14px]">
       {icon && <IconChip icon={icon} size="l" tone={iconTone} color={iconColor} />}
       <span className="flex min-w-0 flex-col">
-        {valueNode ?? <Metric size="xl" className="leading-tight">{value}</Metric>}
+        {valueNode ?? <Metric size="xl">{value}</Metric>}
         <BodySmall as="span" tone="muted">{label}</BodySmall>
       </span>
     </span>
@@ -78,12 +79,12 @@ export const MetricCard = ({ label, value, icon, size = 'm', trend = 'none', tre
           ? <IconChip icon={icon} size="m" tone="module" color={iconColor} />
           : <span className="text-[var(--mairie-accent)]"><Icon icon={icon} size={size} /></span>)}
       </span>
-      {valueNode ?? <Metric size={valueSize[size]} style={{ fontSize: size === 'l' ? '28px' : undefined }}>{value}</Metric>}
+      {valueNode ?? <Metric className={size === 'l' ? '!text-[length:28px]' : undefined} size={valueSize[size]}>{value}</Metric>}
       {typeof progress === 'number' && !loading && (
         // A bare bar: the card already shows the label and the value (« Avancement », « 67 % »).
         <span role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.max(0, Math.min(100, progress)))} data-tone={progressTone}
-          className="block w-full overflow-hidden rounded-full bg-[var(--mairie-surface-raised)]" style={{ height: 6 }}>
-          <span className="block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, progress))}%`, background: progressFills[progressTone] }} />
+          className="block w-full overflow-hidden rounded-full bg-[var(--mairie-surface-raised)] h-[6px]">
+          <span className={`block h-full rounded-full ${percentWidthClass(progress)} ${progressFills[progressTone]}`} />
         </span>
       )}
       {trendLabel && (
@@ -101,8 +102,7 @@ export const MetricCard = ({ label, value, icon, size = 'm', trend = 'none', tre
     'data-trend': trend,
     'data-layout': layout,
     'data-active': (interactive && active) || undefined,
-    className: `relative flex border text-left ${layout === 'inline' ? 'flex-row items-center' : 'flex-col gap-2'} ${active ? 'border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)]' : 'border-[var(--mairie-border)] bg-[var(--mairie-surface)]'} ${interactive ? `min-h-11 w-full cursor-pointer no-underline text-[var(--mairie-text)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] ${active ? '' : 'hover:border-[var(--mairie-control-border)]'} hover:shadow-md` : ''} ${className}`.replace(/\s+/g, ' ').trim(),
-    style: { padding: layout === 'inline' ? 20 : padding[size], ...(interactive ? { paddingRight: 36 } : {}), borderRadius: 'var(--mairie-radius-l)', ...(interactive ? { transitionDuration: 'var(--mairie-motion-fast)' } : {}), ...style } as React.CSSProperties,
+    className: `relative flex border text-left ${layout === 'inline' ? 'flex-row items-center' : 'flex-col gap-2'} ${active ? 'border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)]' : 'border-[var(--mairie-border)] bg-[var(--mairie-surface)]'} ${interactive ? `min-h-11 w-full cursor-pointer no-underline text-[var(--mairie-text)] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] ${active ? '' : 'hover:border-[var(--mairie-control-border)]'} hover:shadow-md duration-[var(--mairie-motion-fast)] pr-9` : ''} ${layout === 'inline' ? 'p-5' : padding[size]} rounded-[var(--mairie-radius-l)] ${className}`.replace(/\s+/g, ' ').trim(),
   };
   if (!interactive) {
     // A named group, not a region landmark: a page of counters would otherwise hold several landmarks of the same name (RGAA 9.2).
@@ -110,7 +110,7 @@ export const MetricCard = ({ label, value, icon, size = 'm', trend = 'none', tre
   }
   // Without an explicit `aria-label`, the visible text names the card, so the name contains the visible label (RGAA 11.9).
   const name = props['aria-label'];
-  const chevron = <span aria-hidden="true" className="absolute text-[var(--mairie-muted)]" style={{ right: 12, bottom: 12 }}><Icon icon={ArrowRight} size="s" /></span>;
+  const chevron = <span aria-hidden="true" className="absolute text-[var(--mairie-muted)] right-[12px] bottom-[12px]"><Icon icon={ArrowRight} size="s" /></span>;
   if (href) {
     return <a {...props} {...componentMarker('MetricCard', props)} {...shared} aria-label={name} aria-current={active ? 'true' : undefined} href={href} onClick={onClick}>{content}{chevron}</a>;
   }

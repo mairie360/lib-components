@@ -4,6 +4,7 @@ import React from 'react';
 
 import type { Size } from '@mairie360/lib-components/theme';
 import { componentMarker, withoutMarker } from '../component-marker';
+import { textSizeClass } from '../scale-classes';
 
 export interface SwitchProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'type'> {
   label: React.ReactNode;
@@ -22,15 +23,16 @@ export interface SwitchProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonE
 }
 
 /**
- * Track per size: height, width and the knob inset. MAIR-1260 (29/11 Figma pass): size m is 44×26 with a
- * 20 px knob inset by 3 px, like the artifacts; the other sizes keep their 2 px inset and 1.8 ratio.
+ * Track, knob and knob travel per size (knob = height − 2 × inset, travel = width − height). MAIR-1260
+ * (29/11 Figma pass): size m is 44×26 with a 20 px knob inset by 3 px, like the artifacts; the other
+ * sizes keep their 2 px inset and 1.8 ratio.
  */
-const tracks: Record<Size, { height: number; width: number; inset: number }> = {
-  xs: { height: 16, width: 28.8, inset: 2 },
-  s: { height: 20, width: 36, inset: 2 },
-  m: { height: 26, width: 44, inset: 3 },
-  l: { height: 28, width: 50.4, inset: 2 },
-  xl: { height: 32, width: 57.6, inset: 2 },
+const trackClasses: Record<Size, { track: string; knob: string; travel: string }> = {
+  xs: { track: 'w-[28.8px] h-[16px] p-[2px]', knob: 'size-[12px]', travel: 'translate-x-[12.8px]' },
+  s: { track: 'w-[36px] h-[20px] p-[2px]', knob: 'size-[16px]', travel: 'translate-x-[16px]' },
+  m: { track: 'w-[44px] h-[26px] p-[3px]', knob: 'size-[20px]', travel: 'translate-x-[18px]' },
+  l: { track: 'w-[50.4px] h-[28px] p-[2px]', knob: 'size-[24px]', travel: 'translate-x-[22.4px]' },
+  xl: { track: 'w-[57.6px] h-[32px] p-[2px]', knob: 'size-[28px]', travel: 'translate-x-[25.6px]' },
 };
 
 /** Toggle applied immediately (MAIR-608, Figma `Base/Switch`): a `role=switch` button, keyboard and form friendly. */
@@ -42,8 +44,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(function 
   const switchId = id ?? `switch-${generated}`;
   const [internal, setInternal] = React.useState(defaultChecked);
   const on = checked ?? internal;
-  const { height, width, inset } = tracks[size];
-  const knob = height - inset * 2;
+  const track = trackClasses[size];
   const toggle = (event: React.MouseEvent<HTMLButtonElement>) => {
     onClick?.(event);
     if (event.defaultPrevented || disabled) return;
@@ -61,19 +62,18 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(function 
       aria-describedby={hint ? `${switchId}-hint` : undefined}
       disabled={disabled}
       onClick={toggle}
-      className={`relative inline-flex shrink-0 items-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed ${on ? 'bg-[var(--mairie-accent)]' : 'bg-[var(--mairie-control-border)]'}`}
-      style={{ width, height, padding: inset }}
+      className={`relative inline-flex shrink-0 items-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed ${on ? 'bg-[var(--mairie-accent)]' : 'bg-[var(--mairie-control-border)]'} ${track.track}`}
     >
-      <span aria-hidden="true" className="block rounded-full bg-[var(--mairie-surface)] shadow transition-transform" style={{ width: knob, height: knob, transform: on ? `translateX(${width - height}px)` : 'translateX(0)' }} />
+      <span aria-hidden="true" className={`block rounded-full bg-[var(--mairie-surface)] shadow transition-transform ${track.knob} ${on ? track.travel : 'translate-x-0'}`} />
     </button>
   );
   const hidden = name ? <input type="hidden" name={name} value={on ? 'true' : 'false'} /> : null;
-  const hintText = hint ? <p id={`${switchId}-hint`} className="text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-s)' }}>{hint}</p> : null;
+  const hintText = hint ? <p id={`${switchId}-hint`} className="text-[var(--mairie-muted)] text-[length:var(--mairie-text-s)]">{hint}</p> : null;
   if (layout === 'row') {
     return (
-      <div {...componentMarker('Switch', props)} className={`flex items-center justify-between ${disabled ? 'opacity-60' : ''} ${className}`.trim()} style={{ gap: 'var(--mairie-space-m)', ...style }} data-size={size} data-layout="row">
-        <div className="flex min-w-0 flex-col" style={{ gap: 2 }}>
-          <label htmlFor={switchId} className="cursor-pointer font-medium text-[var(--mairie-text)]" style={{ fontSize: 'var(--mairie-text-s)' }}>{label}</label>
+      <div {...componentMarker('Switch', props)} className={`flex items-center justify-between ${disabled ? 'opacity-60' : ''} ${className} gap-[var(--mairie-space-m)]`.trim()} style={style} data-size={size} data-layout="row">
+        <div className="flex min-w-0 flex-col gap-[2px]">
+          <label htmlFor={switchId} className="cursor-pointer font-medium text-[var(--mairie-text)] text-[length:var(--mairie-text-s)]">{label}</label>
           {hintText}
         </div>
         {control}{hidden}
@@ -81,10 +81,10 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(function 
     );
   }
   return (
-    <div {...componentMarker('Switch', props)} className={`flex flex-col ${disabled ? 'opacity-60' : ''} ${className}`.trim()} style={{ gap: 'var(--mairie-space-xs)', ...style }} data-size={size}>
-      <div className="inline-flex items-center" style={{ gap: 'var(--mairie-space-s)' }}>
+    <div {...componentMarker('Switch', props)} className={`flex flex-col ${disabled ? 'opacity-60' : ''} ${className} gap-[var(--mairie-space-xs)]`.trim()} style={style} data-size={size}>
+      <div className="inline-flex items-center gap-[var(--mairie-space-s)]">
         {control}{hidden}
-        <label htmlFor={switchId} className="cursor-pointer text-[var(--mairie-text)]" style={{ fontSize: `var(--mairie-text-${size})` }}>{label}</label>
+        <label htmlFor={switchId} className={`cursor-pointer text-[var(--mairie-text)] ${textSizeClass[size]}`}>{label}</label>
       </div>
       {hintText}
     </div>

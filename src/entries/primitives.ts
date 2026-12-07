@@ -148,7 +148,7 @@ export { DropdownMenuPortal, DropdownMenuTrigger, DropdownMenuContent, DropdownM
 export { useToast } from '../components/ToastProvider';
 export { nextSessionExpiryDelay, parseSessionTimestamp, sessionState } from '../components/SessionList';
 export { BackButton, CancelButton, CloseButton, ConfirmDeleteButton, CreateButton, DeleteButton, DeleteGhostButton, DownloadButton, EditButton, LogoutButton, RefreshButton, RetryButton, SaveButton, SendButton, PasskeyButton, CreatePasskeyButton } from '../components/ButtonPresets';
-export { buttonAppearance, buttonSizing } from '../components/Button';
+export { buttonAppearance, buttonSizeClass, buttonSizing } from '../components/Button';
 export { icons, passkeyIcon } from '../components/Icon';
 export { counterText } from '../components/Counter';
 export { addDays, addMonths, clampIso, endOfMonth, formatDateRange, formatDayCount, formatFullDate, formatMonthYear, formatShortDate, frenchMonths, frenchWeekdayInitials, frenchWeekdays, isDateDisabled, maxIso, minIso, monthWeeks, parseIsoDate, rangeDayCount, startOfMonth, startOfWeek, toIsoDate, todayIso, weekdayIndex } from '../components/Calendar';
@@ -159,7 +159,7 @@ export { dateRangePresets } from '../components/DateRangePicker';
 export type { DateRangePreset } from '../components/DateRangePicker';
 export { CloseIconButton, DeleteIconButton, EditIconButton, MoreIconButton, NextIconButton, NotificationsIconButton, PreviousIconButton, SearchIconButton } from '../components/IconButton';
 export { DateField, EmailField, NameField, NewPasswordField, NumberField, PasswordField, PhoneField, SearchField, TimeField } from '../components/FieldPresets';
-export { controlClass, controlStyle, fieldDescriptionIds } from '../components/Field';
+export { controlClass, controlSizeClass, controlStyle, fieldDescriptionIds } from '../components/Field';
 export { Body, BodySmall, Caption, ErrorText, Help, Label, Link, Metric, ModalTitle, Overline, PageTitle, PanelTitle, SectionTitle, TextPresets } from '../components/Text';
 export { AlertPresets, ErrorAlert, InfoAlert, SuccessAlert, UnavailableAlert, WarningAlert } from '../components/Alert';
 export { PriorityPill, StatusBadge, priorities, statuses } from '../components/StatusPill';

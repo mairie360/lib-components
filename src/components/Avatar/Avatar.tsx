@@ -4,6 +4,7 @@ import React from 'react';
 
 import type { Size } from '@mairie360/lib-components/theme';
 import { componentMarker } from '../component-marker';
+import { avatarBoxClass } from '../scale-classes';
 
 export interface AvatarProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
   src?: string;
@@ -28,19 +29,27 @@ export function avatarColourOf(name: string | undefined): (typeof avatarColours)
   for (const char of key) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
   return avatarColours[hash % avatarColours.length]!;
 }
-const fontSizes: Record<Size, string> = { xs: '9px', s: '10px', m: 'var(--mairie-text-xs)', l: 'var(--mairie-text-s)', xl: 'var(--mairie-text-l)' };
+const fontSizes: Record<Size, string> = { xs: 'text-[length:9px]', s: 'text-[length:10px]', m: 'text-[length:var(--mairie-text-xs)]', l: 'text-[length:var(--mairie-text-s)]', xl: 'text-[length:var(--mairie-text-l)]' };
+/** Background and initials colour per module colour. */
+const colourClasses: Record<(typeof avatarColours)[number], string> = {
+  dashboard: 'bg-[var(--mairie-module-dashboard)] text-[var(--mairie-on-avatar-dashboard)]',
+  projects: 'bg-[var(--mairie-module-projects)] text-[var(--mairie-on-avatar-projects)]',
+  calendar: 'bg-[var(--mairie-module-calendar)] text-[var(--mairie-on-avatar-calendar)]',
+  messaging: 'bg-[var(--mairie-module-messaging)] text-[var(--mairie-on-avatar-messaging)]',
+  training: 'bg-[var(--mairie-module-training)] text-[var(--mairie-on-avatar-training)]',
+};
 
 /** A person's avatar: photo or initials on a colour derived from the name, on the shared scale (MAIR-608, Figma `Base/Avatar`). Brick of UserIdentity and AvatarStack. */
-export function Avatar({ className = '', src, alt = '', fallback, size = 'm', style, ...props }: AvatarProps) {
+export function Avatar({ className = '', src, alt = '', fallback, size = 'm', ...props }: AvatarProps) {
   const [imageError, setImageError] = React.useState(false);
   const showImage = Boolean(src) && !imageError;
   const colour = avatarColourOf(alt);
   return (
-    <div data-slot="avatar" data-size={size} {...props} {...componentMarker('Avatar', props)} className={`relative flex shrink-0 overflow-hidden rounded-full ${className}`.trim()} style={{ width: `var(--mairie-avatar-${size})`, height: `var(--mairie-avatar-${size})`, ...style }}>
+    <div data-slot="avatar" data-size={size} {...props} {...componentMarker('Avatar', props)} className={`relative flex shrink-0 overflow-hidden rounded-full ${avatarBoxClass[size]} ${className}`.trim()}>
       {showImage ? (
         <img data-slot="avatar-image" src={src} alt={alt} className="aspect-square size-full object-cover" onError={() => setImageError(true)} />
       ) : (
-        <div data-slot="avatar-fallback" role={alt ? 'img' : undefined} aria-label={alt || undefined} data-colour={colour} className="flex size-full items-center justify-center rounded-full font-semibold leading-none " style={{ fontSize: fontSizes[size], backgroundColor: `var(--mairie-module-${colour})`, color: `var(--mairie-on-avatar-${colour})` }}>
+        <div data-slot="avatar-fallback" role={alt ? 'img' : undefined} aria-label={alt || undefined} data-colour={colour} className={`flex size-full items-center justify-center rounded-full font-semibold leading-none ${fontSizes[size]} ${colourClasses[colour]}`}>
           {fallback ?? initialsOf(alt)}
         </div>
       )}

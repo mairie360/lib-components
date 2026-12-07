@@ -3,6 +3,7 @@
 import React from 'react';
 
 import { componentMarker } from '../component-marker';
+import { useCssProperties } from '../use-css-properties';
 
 export interface DescriptionItem {
   label: React.ReactNode;
@@ -27,11 +28,13 @@ export interface DescriptionListProps extends React.HTMLAttributes<HTMLDListElem
  */
 export function DescriptionList({ items, labelWidth = 160, layout = 'inline', className = '', style, ...props }: DescriptionListProps) {
   const stacked = layout === 'stacked';
+  // The label width is a free number: handed to the labels as a custom property set through the CSSOM.
+  const labelWidthRef = useCssProperties<HTMLDListElement>({ '--mairie-description-label-width': `${labelWidth}px` });
   return (
-    <dl {...props} {...componentMarker('DescriptionList', props)} data-layout={layout} className={`flex flex-col ${className}`.trim()} style={{ fontSize: 'var(--mairie-text-s)', ...style }}>
+    <dl {...props} {...componentMarker('DescriptionList', props)} ref={labelWidthRef} data-layout={layout} className={`flex flex-col ${className} text-[length:var(--mairie-text-s)]`.trim()} style={style}>
       {items.map((item, index) => (
         <div key={item.id ?? (typeof item.label === 'string' ? item.label : index)} className={`flex flex-col gap-0.5 border-b border-[var(--mairie-border)] py-2.5 ${stacked ? '' : 'sm:flex-row sm:gap-4'}`.trim()}>
-          <dt className="shrink-0 text-[var(--mairie-muted)]" style={stacked ? undefined : { width: `min(100%, ${labelWidth}px)` }}>{item.label}</dt>
+          <dt className={`shrink-0 text-[var(--mairie-muted)] ${stacked ? '' : 'w-[min(100%,var(--mairie-description-label-width,160px))]'}`.trim()}>{item.label}</dt>
           <dd className="m-0 min-w-0 flex-1 break-words text-[var(--mairie-text)]">{item.value}</dd>
         </div>
       ))}

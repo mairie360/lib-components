@@ -79,8 +79,8 @@ export function Onboarding({ onDone, slides = onboardingSlides, initialSlide = 0
       aria-roledescription={modal ? undefined : 'carrousel'}
       aria-labelledby={titleId}
       tabIndex={-1}
-      className={`relative flex w-full flex-col overflow-hidden border border-[var(--mairie-border)] bg-[var(--mairie-surface)] text-[var(--mairie-text)] outline-none ${className}`.trim()}
-      style={{ maxWidth: 560, borderRadius: 'var(--mairie-radius-xl)', boxShadow: 'var(--mairie-shadow-pop)', ...style }}
+      className={`relative flex w-full flex-col overflow-hidden border border-[var(--mairie-border)] bg-[var(--mairie-surface)] text-[var(--mairie-text)] outline-none ${className} max-w-[560px] rounded-[var(--mairie-radius-xl)] shadow-[var(--mairie-shadow-pop)]`.trim()}
+      style={style}
       onKeyDown={event => {
         onKeyDown?.(event);
         if (event.defaultPrevented || (event.target as Element).closest?.('input, textarea, select')) return;
@@ -91,23 +91,23 @@ export function Onboarding({ onDone, slides = onboardingSlides, initialSlide = 0
       }}
     >
       <div className="flex items-center justify-between gap-3 px-4 pt-3.5">
-        <span aria-live="polite" className="text-[var(--mairie-muted)] tabular-nums" style={{ fontSize: 'var(--mairie-text-s)' }}>Étape {current + 1} sur {slides.length}</span>
-        <Button variant="ghost" tone="neutral" size="s" label="Passer" onClick={() => onDone('skip')} style={{ visibility: isLast ? 'hidden' : undefined }} />
+        <span aria-live="polite" className="text-[var(--mairie-muted)] tabular-nums text-[length:var(--mairie-text-s)]">Étape {current + 1} sur {slides.length}</span>
+        <Button className={`${isLast ? 'invisible' : ''}`} variant="ghost" tone="neutral" size="s" label="Passer" onClick={() => onDone('skip')} />
       </div>
-      <div data-onboarding-stage className="relative mx-4 mt-3 overflow-hidden border border-[var(--mairie-border)] bg-[var(--mairie-illustration-background)]" style={{ height: 'clamp(170px, 32vw, 210px)', borderRadius: 'var(--mairie-radius-l)' }}>
+      <div data-onboarding-stage className="relative mx-4 mt-3 overflow-hidden border border-[var(--mairie-border)] bg-[var(--mairie-illustration-background)] h-[clamp(170px,32vw,210px)] rounded-[var(--mairie-radius-l)]">
         <div key={current} aria-hidden="true" className={`absolute inset-0 grid place-items-center ${motionClass}`.trim()}>
           {typeof art === 'string' && artNames.includes(art) ? <OnboardingArt name={art as OnboardingArtName} intro={current === 0 && !introPlayed} /> : art}
         </div>
       </div>
-      <div key={`text-${current}`} className={`px-[22px] pb-1.5 pt-[18px] ${motionClass}`.trim()} style={{ minHeight: 124, animationDelay: direction ? '60ms' : undefined }}>
-        <h2 id={titleId} className="m-0 font-semibold tracking-[-0.015em]" style={{ fontSize: 'var(--mairie-text-xl)' }}>{slide?.title}</h2>
-        <p className="mb-0 mt-1.5 max-w-[52ch] text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-m)' }}>{slide?.text}</p>
+      <div key={`text-${current}`} className={`px-[22px] pb-1.5 pt-[18px] ${motionClass} min-h-[124px] ${direction ? '[animation-delay:60ms]' : ''}`.trim()}>
+        <h2 id={titleId} className="m-0 font-semibold tracking-[-0.015em] text-[length:var(--mairie-text-xl)]">{slide?.title}</h2>
+        <p className="mb-0 mt-1.5 max-w-[52ch] text-[var(--mairie-muted)] text-[length:var(--mairie-text-m)]">{slide?.text}</p>
       </div>
       <div className="px-[22px] pb-1 pt-4">
         <StepProgress steps={slides.map(item => item.title)} current={current} onStepChange={go} tone={tone} label="Étapes de la présentation" />
       </div>
       <div className="flex items-center gap-2 px-4 pb-4 pt-3">
-        <Button variant="outline" tone="neutral" icon={ChevronLeft} label="Précédent" onClick={() => go(current - 1)} style={{ visibility: current === 0 ? 'hidden' : undefined }} />
+        <Button className={`${current === 0 ? 'invisible' : ''}`} variant="outline" tone="neutral" icon={ChevronLeft} label="Précédent" onClick={() => go(current - 1)} />
         <span className="flex-1" />
         {isLast
           ? <Button label="Commencer" onClick={() => onDone('done')} />

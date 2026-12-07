@@ -9,10 +9,10 @@ import { Icon } from '../../../Icon';
 import { notificationHref, type NotificationItem } from '../../../NotificationCenter';
 
 const categories: Record<NotificationItem['category'], { icon: LucideIcon; colour: string; label: string }> = {
-  messages: { icon: MessageSquare, colour: 'var(--mairie-module-messaging)', label: 'Messagerie' },
-  projects: { icon: FolderKanban, colour: 'var(--mairie-module-projects)', label: 'Projets' },
-  calendar: { icon: CalendarDays, colour: 'var(--mairie-module-calendar)', label: 'Calendrier' },
-  other: { icon: Info, colour: 'var(--mairie-muted)', label: 'Mairie360' },
+  messages: { icon: MessageSquare, colour: 'text-[var(--mairie-module-messaging)]', label: 'Messagerie' },
+  projects: { icon: FolderKanban, colour: 'text-[var(--mairie-module-projects)]', label: 'Projets' },
+  calendar: { icon: CalendarDays, colour: 'text-[var(--mairie-module-calendar)]', label: 'Calendrier' },
+  other: { icon: Info, colour: 'text-[var(--mairie-muted)]', label: 'Mairie360' },
 };
 
 export interface NotificationListItemProps {
@@ -38,17 +38,17 @@ export function NotificationListItem({ item, now, onNavigate, onMarkRead }: Noti
   const category = categories[item.category] ?? categories.other;
   const content = (
     <>
-      <span aria-hidden="true" className="mt-2.5 size-2 shrink-0 rounded-full bg-[var(--mairie-accent)]" style={{ visibility: item.read ? 'hidden' : 'visible' }} />
-      <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center bg-[var(--mairie-surface-raised)]" style={{ color: category.colour, borderRadius: 'var(--mairie-radius-m)' }}>
+      <span aria-hidden="true" className={`mt-2.5 size-2 shrink-0 rounded-full bg-[var(--mairie-accent)] ${item.read ? 'invisible' : 'visible'}`} />
+      <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-[var(--mairie-radius-m)] bg-[var(--mairie-surface-raised)] ${category.colour}`}>
         <Icon icon={category.icon} size="s" />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere]" style={{ gap: 2 }}>
+      <span className="flex min-w-0 flex-1 flex-col [overflow-wrap:anywhere] gap-[2px]">
         <span className={item.read ? 'font-medium' : 'font-semibold'}>
           {item.read ? null : <span className="sr-only">Non lue : </span>}
           {item.title}
         </span>
         {item.message ? <span className="line-clamp-2 text-[var(--mairie-muted)]">{item.message}</span> : null}
-        <span className="flex flex-wrap items-center gap-1 text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-xs)' }}>
+        <span className="flex flex-wrap items-center gap-1 text-[var(--mairie-muted)] text-[length:var(--mairie-text-xs)]">
           {item.date ? <><DateTime value={item.date} format="relative" now={now} size="xs" tone="muted" /><span aria-hidden="true">·</span></> : null}
           <span>{category.label}</span>
         </span>
@@ -57,12 +57,11 @@ export function NotificationListItem({ item, now, onNavigate, onMarkRead }: Noti
   );
   const row = 'flex w-full items-start gap-2.5 px-4 py-2.5 text-[var(--mairie-text)]';
   return (
-    <li data-read={item.read} data-clickable={href ? 'true' : undefined} className="border-b border-[var(--mairie-border)] last:border-b-0" style={{ fontSize: 'var(--mairie-text-s)' }}>
+    <li data-read={item.read} data-clickable={href ? 'true' : undefined} className="border-b border-[var(--mairie-border)] last:border-b-0 text-[length:var(--mairie-text-s)]">
       {href ? (
         <a
           href={href}
-          className={`${row} no-underline transition-colors hover:bg-[var(--mairie-surface-raised)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--mairie-accent)]`}
-          style={{ transitionDuration: 'var(--mairie-motion-fast)', transitionTimingFunction: 'var(--mairie-ease-standard)' }}
+          className={`${row} no-underline transition-colors hover:bg-[var(--mairie-surface-raised)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--mairie-accent)] duration-[var(--mairie-motion-fast)] ease-[var(--mairie-ease-standard)]`}
           onClick={event => {
             if (!item.read) onMarkRead?.([item.id]);
             // A router (Next.js) navigates itself: the plain link stays the fallback without JavaScript.

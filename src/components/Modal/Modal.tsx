@@ -8,6 +8,7 @@ import { Icon } from '../Icon';
 import { StepProgress, type StepProgressStep } from '../StepProgress';
 import { Help, ModalTitle } from '../Text';
 import { componentMarker, withoutMarker } from '../component-marker';
+import { useCssProperties } from '../use-css-properties';
 
 export interface ModalProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
   open: boolean;
@@ -42,6 +43,8 @@ export interface ModalProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
 }
 /** MAIR-857: max widths of the Figma `Base/Modal` sizes (the user sheet uses l, 800 px). */
 export const modalWidths: Record<Size, number> = { xs: 360, s: 480, m: 640, l: 800, xl: 1040 };
+/** `modalWidths` as classes. */
+const modalWidthClasses: Record<Size, string> = { xs: 'max-w-[360px]', s: 'max-w-[480px]', m: 'max-w-[640px]', l: 'max-w-[800px]', xl: 'max-w-[1040px]' };
 /** MAIR-857: the veil of Modal, ConfirmModal and Drawer (Figma `Overlay`, --mairie-overlay-background at 35 %). */
 export const dialogBackdropClass = 'fixed inset-0 z-50 bg-[var(--mairie-overlay-background)]/35';
 const DIALOG = ':is([role="dialog"], [role="alertdialog"])[aria-modal="true"]';
@@ -92,7 +95,7 @@ export function useDialogFocus(open: boolean, panel: React.RefObject<HTMLElement
 }
 
 /** Centred window over a veil: header (title, close), free content, actions footer (MAIR-608, Figma `Base/Modal`). */
-export const Modal = ({ open, title, description, onClose, size = 'm', footer, footerStart, footerEnd, steps, currentStep = 0, onStepChange, initialFocusRef, closeLabel = 'Fermer la fenêtre', children, closeOnBackdrop = true, role = 'dialog', className = '', style, ...props }: ModalProps) => {
+export const Modal = ({ open, title, description, onClose, size = 'm', footer, footerStart, footerEnd, steps, currentStep = 0, onStepChange, initialFocusRef, closeLabel = 'Fermer la fenêtre', children, closeOnBackdrop = true, role = 'dialog', className = '', ...props }: ModalProps) => {
   const titleId = useId(); const descriptionId = useId(); const stepId = useId(); const panel = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLElement>(null); const body = useRef<HTMLDivElement>(null);
   useDialogFocus(open, panel, onClose, initialFocusRef);
@@ -100,6 +103,8 @@ export const Modal = ({ open, title, description, onClose, size = 'm', footer, f
   const step = stepped ? Math.min(Math.max(0, currentStep), steps!.length - 1) : 0;
   // MAIR-1131: the body keeps the height of its tallest step so far, so the dialog does not jump between steps.
   const [bodyHeight, setBodyHeight] = useState(0);
+  // A measured height: set through the CSSOM.
+  const bodyRef = useCssProperties<HTMLDivElement>({ minHeight: stepped && bodyHeight ? bodyHeight : undefined }, body);
   useLayoutEffect(() => {
     if (!open || !stepped || !body.current) return;
     const height = body.current.offsetHeight;
@@ -119,15 +124,14 @@ export const Modal = ({ open, title, description, onClose, size = 'm', footer, f
     // keeps a 16 px margin and its body scrolls (max-h-full).
     <div {...componentMarker('Modal', props)} className={`${dialogBackdropClass} flex items-center justify-center p-4`} onMouseDown={event => { if (closeOnBackdrop && event.target === event.currentTarget) onClose(); }}>
       <div {...withoutMarker(props)} ref={panel} role={role} aria-modal="true" aria-labelledby={titleId} aria-describedby={[description ? descriptionId : '', stepped ? stepId : ''].filter(Boolean).join(' ') || undefined} tabIndex={-1} data-size={size}
-        className={`flex max-h-full w-full flex-col overflow-hidden border border-[var(--mairie-border)] bg-[var(--mairie-surface)] text-[var(--mairie-text)] shadow-xl outline-none ${className}`.trim()}
-        style={{ maxWidth: modalWidths[size], borderRadius: 'var(--mairie-radius-xl)', ...style }}>
-        <div data-dialog-header="" className="flex items-start justify-between gap-4 border-b border-[var(--mairie-border)]" style={{ padding: 'var(--mairie-space-m) var(--mairie-space-l)' }}>
+        className={`flex max-h-full w-full flex-col overflow-hidden border border-[var(--mairie-border)] bg-[var(--mairie-surface)] text-[var(--mairie-text)] shadow-xl outline-none rounded-[var(--mairie-radius-xl)] ${modalWidthClasses[size]} ${className}`.trim()}>
+        <div data-dialog-header="" className="flex items-start justify-between gap-4 border-b border-[var(--mairie-border)] p-[var(--mairie-space-m)_var(--mairie-space-l)]">
           <div className="min-w-0 flex-1">
             <ModalTitle id={titleId} ref={heading} tabIndex={stepped ? -1 : undefined} className={stepped ? 'outline-none' : undefined}>{title}</ModalTitle>
             {description ? <Help id={descriptionId} as="div" className="mt-1">{description}</Help> : null}
             {stepped ? (
               <div data-modal-steps className="mt-3 flex flex-col gap-1.5">
-                <div id={stepId} className="flex items-baseline justify-between gap-3 text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-s)' }}>
+                <div id={stepId} className="flex items-baseline justify-between gap-3 text-[var(--mairie-muted)] text-[length:var(--mairie-text-s)]">
                   <span className="font-medium text-[var(--mairie-text)]">{steps![step].label}{steps![step].optional ? ' (facultative)' : ''}</span>
                   <span className="shrink-0 tabular-nums">Étape {step + 1} sur {steps!.length}</span>
                 </div>
@@ -137,9 +141,9 @@ export const Modal = ({ open, title, description, onClose, size = 'm', footer, f
           </div>
           <button type="button" aria-label={closeLabel} onClick={onClose} className="-mr-2 inline-flex size-9 shrink-0 items-center justify-center rounded-md text-[var(--mairie-muted)] hover:bg-[var(--mairie-surface-raised)] hover:text-[var(--mairie-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]"><Icon icon={X} size="m" /></button>
         </div>
-        <div ref={body} className={`min-h-0 flex-1 overflow-y-auto ${stepped ? 'mairie-scroll-hidden' : ''}`.trim()} style={{ padding: 'var(--mairie-space-l)', minHeight: stepped && bodyHeight ? bodyHeight : undefined }}>{children}</div>
+        <div ref={bodyRef} className={`min-h-0 flex-1 overflow-y-auto p-[var(--mairie-space-l)] ${stepped ? 'mairie-scroll-hidden' : ''}`.trim()}>{children}</div>
         {hasFooter && (
-          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--mairie-border)]" style={{ padding: 'var(--mairie-space-m) var(--mairie-space-l)' }}>
+          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--mairie-border)] p-[var(--mairie-space-m)_var(--mairie-space-l)]">
             {footerStart ? <div data-footer-start className="mr-auto flex flex-wrap items-center gap-2">{footerStart}</div> : null}
             {footer}
             {footerEnd}

@@ -22,7 +22,7 @@ it('shimmers only for users allowing motion and offers the Figma shapes and pres
   const { container, rerender } = render(<Skeleton shape="circle" size="l" />);
   const bone = container.querySelector('[aria-hidden]') as HTMLElement;
   expect(bone).toHaveClass('mairie-skeleton-animated'); expect(bone).toHaveAttribute('data-shape', 'circle');
-  expect(bone.style.width).toBe('var(--mairie-avatar-l)');
+  expect(bone).toHaveClass('size-[var(--mairie-avatar-l)]');
   rerender(<Skeleton animated={false} />);
   expect(container.querySelector('[aria-hidden]')).not.toHaveClass('mairie-skeleton-animated');
   rerender(<Skeleton.UserIdentity label="Chargement de l’agent" />);
@@ -34,7 +34,7 @@ it('shimmers only for users allowing motion and offers the Figma shapes and pres
 
 it('lays the table-row skeleton in columns (CodeRabbit on #467)', () => {
   const { container } = render(<Skeleton.TableRow columns={3} />);
-  expect((container.firstChild as HTMLElement).style.gridTemplateColumns).toBe('repeat(3, minmax(0, 1fr))');
+  expect(container.firstChild).toHaveClass('grid-cols-3');
 });
 
 describe('MAIR-1221 the loading label is announced (RGAA 7.5)', () => {

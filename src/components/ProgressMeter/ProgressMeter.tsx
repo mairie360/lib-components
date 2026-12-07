@@ -5,6 +5,7 @@ import React, { useId } from 'react';
 import type { Size, Tone } from '@mairie360/lib-components/theme';
 import { BodySmall, Caption } from '../Text';
 import { componentMarker } from '../component-marker';
+import { percentWidthClass } from '../scale-classes';
 
 export type ProgressSize = Extract<Size, 's' | 'm' | 'l'>;
 /** MAIR-1115: the module identity colours a meter can take (`--mairie-module-*`). */
@@ -19,11 +20,11 @@ export interface ProgressMeterProps extends Omit<React.HTMLAttributes<HTMLDivEle
   /** Hide the « 64 % » text (the meter still exposes it). */
   showValue?: boolean;
 }
-const heights: Record<ProgressSize, number> = { s: 4, m: 8, l: 12 };
+const heights: Record<ProgressSize, string> = { s: 'h-[4px]', m: 'h-[8px]', l: 'h-[12px]' };
 const fills: Record<ProgressTone, string> = {
-  primary: 'var(--mairie-action-background)', success: 'var(--mairie-success-action-background)', warning: 'var(--mairie-warning-text)', danger: 'var(--mairie-error-action-background)',
-  'module-dashboard': 'var(--mairie-module-dashboard)', 'module-projects': 'var(--mairie-module-projects)', 'module-calendar': 'var(--mairie-module-calendar)',
-  'module-messaging': 'var(--mairie-module-messaging)', 'module-training': 'var(--mairie-module-training)',
+  primary: 'bg-[var(--mairie-action-background)]', success: 'bg-[var(--mairie-success-action-background)]', warning: 'bg-[var(--mairie-warning-text)]', danger: 'bg-[var(--mairie-error-action-background)]',
+  'module-dashboard': 'bg-[var(--mairie-module-dashboard)]', 'module-projects': 'bg-[var(--mairie-module-projects)]', 'module-calendar': 'bg-[var(--mairie-module-calendar)]',
+  'module-messaging': 'bg-[var(--mairie-module-messaging)]', 'module-training': 'bg-[var(--mairie-module-training)]',
 };
 
 /** Progress bar with label and percentage (MAIR-608, Figma `Base/ProgressMeter`). */
@@ -37,8 +38,8 @@ export const ProgressMeter = ({ label, value, size = 'm', tone = 'primary', show
         {showValue && <Caption tone="default">{percent} %</Caption>}
       </div>
       <div role="progressbar" aria-labelledby={id} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${percent} %`}
-        className="w-full overflow-hidden rounded-full bg-[var(--mairie-surface-raised)]" style={{ height: heights[size] }}>
-        <div className="h-full rounded-full transition-[width]" style={{ width: `${percent}%`, background: fills[tone] }} />
+        className={`w-full overflow-hidden rounded-full bg-[var(--mairie-surface-raised)] ${heights[size]}`}>
+        <div className={`h-full rounded-full transition-[width] ${percentWidthClass(percent)} ${fills[tone]}`} />
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ describe('ProgressMeter (MAIR-608)', () => {
   it.each(['module-dashboard', 'module-projects', 'module-calendar', 'module-messaging', 'module-training'] as const)('MAIR-1115 fills the track with the %s colour', tone => {
     render(<ProgressMeter label="Mes formations" value={40} tone={tone} />);
     const fill = screen.getByRole('progressbar', { name: 'Mes formations' }).firstElementChild as HTMLElement;
-    expect(fill.style.background).toBe(`var(--mairie-${tone})`);
+    expect(fill).toHaveClass(`bg-[var(--mairie-${tone})]`);
     expect(screen.getByRole('progressbar').parentElement).toHaveAttribute('data-tone', tone);
   });
 });

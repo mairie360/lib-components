@@ -24,7 +24,7 @@ export interface RangePresetsProps {
 /** Ready-made periods beside the calendar of DateRangePicker (MAIR-1099): 7 derniers jours, Ce mois-ci… */
 export function RangePresets({ presets, start, end, isDisabled, onPick }: RangePresetsProps) {
   return (
-    <div role="group" aria-label="Périodes prédéfinies" className="flex flex-row flex-wrap border-b border-[var(--mairie-border)] pb-2.5 sm:min-w-[156px] sm:flex-col sm:flex-nowrap sm:border-r sm:border-b-0 sm:pr-3 sm:pb-0" style={{ gap: 2 }}>
+    <div role="group" aria-label="Périodes prédéfinies" className="flex flex-row flex-wrap border-b border-[var(--mairie-border)] pb-2.5 sm:min-w-[156px] sm:flex-col sm:flex-nowrap sm:border-r sm:border-b-0 sm:pr-3 sm:pb-0 gap-[2px]">
       {presets.map(preset => {
         const pressed = preset.start === start && preset.end === end;
         return (
@@ -34,8 +34,7 @@ export function RangePresets({ presets, start, end, isDisabled, onPick }: RangeP
             aria-pressed={pressed}
             disabled={isDisabled(preset)}
             onClick={() => onPick(preset)}
-            className={`whitespace-nowrap rounded-[var(--mairie-radius-s)] text-left transition-colors duration-[var(--mairie-motion-fast)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed disabled:opacity-45 ${pressed ? 'bg-[var(--mairie-accent-surface)] font-semibold text-[var(--mairie-accent)]' : 'text-[var(--mairie-text)] enabled:hover:bg-[var(--mairie-surface-raised)]'}`}
-            style={{ height: 34, paddingInline: 10, fontSize: 'var(--mairie-text-s)' }}
+            className={`whitespace-nowrap rounded-[var(--mairie-radius-s)] text-left transition-colors duration-[var(--mairie-motion-fast)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed disabled:opacity-45 ${pressed ? 'bg-[var(--mairie-accent-surface)] font-semibold text-[var(--mairie-accent)]' : 'text-[var(--mairie-text)] enabled:hover:bg-[var(--mairie-surface-raised)]'} h-[34px] px-[10px] text-[length:var(--mairie-text-s)]`}
           >
             {preset.label}
           </button>

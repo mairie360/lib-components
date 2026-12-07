@@ -39,6 +39,13 @@ export function ganttMonths(from: GanttDate, to: GanttDate): Array<{ start: numb
 
 export type GanttState = 'todo' | 'doing' | 'done' | 'late';
 /** Colour and label of each state (Figma `Gantt/Bar`). */
+/** Background class of each state (the `color` of `ganttStates`, as a class). */
+export const ganttStateBackgrounds: Record<GanttState, string> = {
+  todo: 'bg-[var(--mairie-border)]',
+  doing: 'bg-[var(--mairie-accent)]',
+  done: 'bg-[var(--mairie-action-background)]',
+  late: 'bg-[var(--mairie-error-text)]',
+};
 export const ganttStates: Record<GanttState, { label: string; color: string }> = {
   todo: { label: 'À faire', color: 'var(--mairie-border)' },
   doing: { label: 'En cours', color: 'var(--mairie-accent)' },

@@ -42,27 +42,26 @@ export const FileField = React.forwardRef<HTMLInputElement, FileFieldProps>(func
         onDragOver={(event) => { event.preventDefault(); if (!disabled) setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={(event) => { event.preventDefault(); setDragging(false); emit(event.dataTransfer.files); }}
-        className={`flex flex-col items-center justify-center rounded-[var(--mairie-radius-m)] border border-dashed bg-[var(--mairie-surface-raised)] text-center ${error ? 'border-[var(--mairie-error-text)]' : dragging ? 'border-[var(--mairie-accent)]' : 'border-[var(--mairie-control-border)]'}`}
-        style={{ gap: 'var(--mairie-space-s)', padding: 'var(--mairie-space-l) var(--mairie-space-m)' }}
+        className={`flex flex-col items-center justify-center rounded-[var(--mairie-radius-m)] border border-dashed bg-[var(--mairie-surface-raised)] text-center ${error ? 'border-[var(--mairie-error-text)]' : dragging ? 'border-[var(--mairie-accent)]' : 'border-[var(--mairie-control-border)]'} gap-[var(--mairie-space-s)] p-[var(--mairie-space-l)_var(--mairie-space-m)]`}
       >
         <input {...withoutMarker(props)} ref={ref} id={inputId} type="file" multiple={multiple} required={required} disabled={disabled} aria-invalid={error ? true : undefined} aria-describedby={fieldDescriptionIds(inputId, hint, error)} onChange={(event) => { emit(event.target.files); /* the same file can be picked again after « Retirer » */ event.target.value = ''; }} className="sr-only" />
         {files.length > 0 ? (
           <>
             {previewSrc ? (
               // eslint-disable-next-line @next/next/no-img-element -- object URL preview provided by the consumer
-              <img src={previewSrc} alt="" className="rounded-full object-cover" style={{ width: 'var(--mairie-avatar-xl)', height: 'var(--mairie-avatar-xl)' }} />
+              <img src={previewSrc} alt="" className="rounded-full object-cover w-[var(--mairie-avatar-xl)] h-[var(--mairie-avatar-xl)]" />
             ) : null}
-            <p className="font-medium text-[var(--mairie-text)]" style={{ fontSize: 'var(--mairie-text-s)' }}>{files.map((file) => `${file.name} · ${formatSize(file.size)}`).join(', ')}</p>
-            <div className="flex items-center" style={{ gap: 'var(--mairie-space-s)' }}>
-              <label htmlFor={inputId} className="cursor-pointer font-semibold text-[var(--mairie-accent)] underline underline-offset-4" style={{ fontSize: 'var(--mairie-text-s)' }}>Remplacer</label>
+            <p className="font-medium text-[var(--mairie-text)] text-[length:var(--mairie-text-s)]">{files.map((file) => `${file.name} · ${formatSize(file.size)}`).join(', ')}</p>
+            <div className="flex items-center gap-[var(--mairie-space-s)]">
+              <label htmlFor={inputId} className="cursor-pointer font-semibold text-[var(--mairie-accent)] underline underline-offset-4 text-[length:var(--mairie-text-s)]">Remplacer</label>
               <CancelButton label="Retirer" size="xs" variant="ghost" onClick={() => onChange?.([])} disabled={disabled} />
             </div>
           </>
         ) : (
           <>
             <Icon icon={Upload} size="l" className="text-[var(--mairie-muted)]" />
-            <label htmlFor={inputId} className="cursor-pointer font-medium text-[var(--mairie-text)]" style={{ fontSize: 'var(--mairie-text-s)' }}>{prompt}</label>
-            {constraint ? <p className="text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-xs)' }}>{constraint}</p> : null}
+            <label htmlFor={inputId} className="cursor-pointer font-medium text-[var(--mairie-text)] text-[length:var(--mairie-text-s)]">{prompt}</label>
+            {constraint ? <p className="text-[var(--mairie-muted)] text-[length:var(--mairie-text-xs)]">{constraint}</p> : null}
           </>
         )}
       </div>
