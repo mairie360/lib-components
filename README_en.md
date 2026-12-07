@@ -95,6 +95,10 @@ when a horizontal footer is intentional. The standalone `Footer` component
 keeps its horizontal default; `variant="sidebar"` selects its compact dark
 presentation. `Sidebar` also accepts a `footer` React node outside its scrollable
 navigation. Login authentication screens do not use `AppShell`.
+`Footer`'s `accessibility` prop (`{ status: 'full' | 'partial' | 'none', statement }`)
+adds the mandatory « Accessibilité : totalement / partiellement / non conforme »
+mention, linking to the instance's accessibility statement, right after the
+legal notice.
 
 ## Foundations — MAIR-608
 
