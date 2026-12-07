@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server.js';
-import { buildContentSecurityPolicy, createNonce, defaultSecureCookies, isExpiredJwt, NONCE_REQUEST_HEADER, publicOrigin, publicFrontHref, sessionCookieNames } from './shared';
+import { hasSessionPublicKey, verifySessionJwt } from './session-jwt';
+import { buildContentSecurityPolicy, createNonce, defaultSecureCookies, NONCE_REQUEST_HEADER, publicOrigin, publicFrontHref, sessionCookieNames } from './shared';
 
 export type AuthGuardConfig = {
   paths: Record<string, Record<string, unknown>>;
   frontUrl: () => string;
   loginUrl: () => string;
   profileUrl?: () => string | undefined;
+  /**
+   * `JWT_PUBLIC_KEY` of the authentication service (Ed25519 PEM, several blocks during a rotation). The access cookie
+   * counts as a session only once its signature, issuer, audience and expiry check out against it; without a usable key
+   * every page answers 503 rather than trusting unverified claims.
+   */
+  publicKey: () => string | undefined;
   /** HTTPS session cookies (`__Host-accessToken`); production by default, like the session handlers. */
   secureCookies?: () => boolean;
 };
@@ -26,11 +33,14 @@ export function withContentSecurityPolicy(request: NextRequest): NextResponse {
   return response;
 }
 export function createAuthGuard(config: AuthGuardConfig) {
-  return (request: NextRequest): NextResponse => {
+  return async (request: NextRequest): Promise<NextResponse> => {
     const pathname = request.nextUrl.pathname;
     if (['/openapi.json','/swagger.json'].includes(pathname)) return NextResponse.json({error:{message:'Route inconnue.'}},{status:404,headers:{'Cache-Control':'no-store'}});
     const accessCookie = sessionCookieNames((config.secureCookies ?? defaultSecureCookies)()).access;
-    if (isExpiredJwt(request.cookies.get(accessCookie)?.value)) {
+    const publicKey = config.publicKey();
+    if (!(await hasSessionPublicKey(publicKey))) return new NextResponse('Connexion temporairement indisponible.',{status:503,headers:{'Cache-Control':'no-store'}});
+    // A forged cookie with a future `exp` is no session: it is treated like an expired one.
+    if (!(await verifySessionJwt(request.cookies.get(accessCookie)?.value, publicKey))) {
       if (isContractDataPath(pathname, config.paths) || !['GET','HEAD'].includes(request.method)) {
         return NextResponse.json({error:{message:'Votre session a expiré. Veuillez vous reconnecter.'}},{status:401,headers:{'Cache-Control':'no-store','X-Mairie360-Login-Required':'true'}});
       }
@@ -51,3 +61,4 @@ export function createAuthGuard(config: AuthGuardConfig) {
     return withContentSecurityPolicy(request);
   };
 }
+export { hasSessionPublicKey, SESSION_JWT_AUDIENCE, SESSION_JWT_ISSUER, verifySessionJwt } from './session-jwt';
