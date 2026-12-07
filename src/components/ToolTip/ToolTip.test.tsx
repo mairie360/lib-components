@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { ToolTip } from './ToolTip';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../DropdownMenu';
 
 const renderTooltip = () =>
   render(
@@ -247,6 +248,27 @@ describe('ToolTip component', () => {
       act(() => screen.getByRole('button', { name: 'Ailleurs' }).focus());
       act(() => trigger.focus());
       expect(screen.getByRole('tooltip')).toBeInTheDocument();
+    });
+
+    it('hides it over the menu of a menu trigger, which stops the propagation of its click', () => {
+      render(
+        <DropdownMenu>
+          <ToolTip text="Actions">
+            <DropdownMenuTrigger asChild>
+              <button type="button">Actions pour Plan de mobilité</button>
+            </DropdownMenuTrigger>
+          </ToolTip>
+          <DropdownMenuContent>
+            <DropdownMenuItem>Modifier</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+      const trigger = screen.getByRole('button', { name: 'Actions pour Plan de mobilité' });
+      fireEvent.mouseEnter(trigger);
+      expect(screen.getByRole('tooltip')).toBeInTheDocument();
+      fireEvent.click(trigger);
+      expect(screen.getByText('Modifier')).toBeInTheDocument();
+      expect(screen.queryByRole('tooltip')).toBeNull();
     });
 
     it('keeps it shown on a click of the bubble itself', () => {

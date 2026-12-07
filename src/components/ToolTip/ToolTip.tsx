@@ -120,7 +120,8 @@ export const ToolTip = ({ text, children, placement = 'top', align = 'start', ..
         setFocused(true);
       }}
       onBlur={() => setFocused(false)}
-      onClick={(event) => {
+      // Capture phase: a menu trigger stops the propagation of its click, which would never bubble up here.
+      onClickCapture={(event) => {
         // A click on the bubble reaches the wrapper through the portal: only the trigger dismisses it.
         if (wrapperRef.current?.contains(event.target as Node)) setDismissed(true);
       }}
