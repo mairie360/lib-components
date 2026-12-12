@@ -84,7 +84,7 @@ test('legacy and malformed logout receipts never claim server revocation',async(
   const req=()=>request(undefined,{cookie:`accessToken=${token()}; refreshToken=logout-fixture`});
   for(const body of [null,{}, {message:'Revoked',session_revoked:'true'}, {message:'Revoked',session_revoked:true,logout_url:'https://evil.test/'}]){
     globalThis.fetch=async()=>Response.json(body);
-    const result=await handle(req());assert.equal(result.status,502);assert.equal(result.headers.get('set-cookie'),null);
+    const result=await handle(req());assert.equal(result.status,502);assert.equal((await result.json()).session_revoked,false);assert.equal(result.cookies.get('accessToken').maxAge,0);assert.equal(result.cookies.get('refreshToken').maxAge,0);
   }
   globalThis.fetch=async()=>Response.json({message:'Legacy expiry'});
   const result=await handle(req());assert.equal(result.status,200);assert.equal((await result.json()).session_revoked,false);assert.equal(result.cookies.get('refreshToken').maxAge,0);
