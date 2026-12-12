@@ -29,3 +29,14 @@ test('legacy profile redirects preserve the configured Settings path and query',
   const result=profile(new NextRequest('https://projects.example.test/profile',{headers:{cookie:'accessToken='+token}}));
   assert.equal(result.status,307);assert.equal(result.headers.get('location'),'https://settings.example.test/account/?tab=profile');
 });
+test('MAIR-1322 the guard adds the configured connect sources to the page CSP and ignores a broken configuration',()=>{
+  const token='e30.'+Buffer.from(JSON.stringify({exp:Date.now()/1000+60})).toString('base64url')+'.signature';
+  const request=()=>new NextRequest('https://projects.example.test/',{headers:{cookie:'accessToken='+token}});
+  const storage=createAuthGuard({frontUrl:()=> 'https://projects.example.test',loginUrl:()=> 'https://login.example.test',paths:{},
+    contentSecurityPolicy:()=>({connectSources:['https://bucket.s3.fr-par.scw.cloud/',undefined]})});
+  assert.match(storage(request()).headers.get('content-security-policy'),/connect-src 'self' https:\/\/bucket\.s3\.fr-par\.scw\.cloud(;|$)/);
+  const broken=createAuthGuard({frontUrl:()=> 'https://projects.example.test',loginUrl:()=> 'https://login.example.test',paths:{},
+    contentSecurityPolicy:()=>{throw new Error('bad configuration');}});
+  assert.match(broken(request()).headers.get('content-security-policy'),/connect-src 'self';/);
+  assert.match(guard(request()).headers.get('content-security-policy'),/connect-src 'self';/);
+});
