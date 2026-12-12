@@ -39,3 +39,15 @@ export const WithLegalLinks: StoryObj<FooterProps> = {
     },
   },
 };
+
+export const WithAccessibilityMention: StoryObj<FooterProps> = {
+  args: {
+    year: 2026,
+    version: '0.10.2',
+    legalLinks: {
+      legalNotice: '/mentions-legales',
+      privacyPolicy: '/confidentialite',
+    },
+    accessibility: { status: 'partial', statement: '/accessibilite' },
+  },
+};

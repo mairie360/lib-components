@@ -13,6 +13,22 @@ export type FooterLegalLinks = {
   privacyPolicy: string;
 };
 
+/** Compliance status of the instance with the RGAA (art. 47 of law 2005-102). */
+export type AccessibilityStatus = 'full' | 'partial' | 'none';
+
+/** Wording of each status, as the statement and the footer mention must show it. */
+export const ACCESSIBILITY_STATUS_LABELS: Record<AccessibilityStatus, string> = {
+  full: 'totalement conforme',
+  partial: 'partiellement conforme',
+  none: 'non conforme',
+};
+
+/** Accessibility mention of the instance: its status and the address of its accessibility statement. */
+export type FooterAccessibility = {
+  status: AccessibilityStatus;
+  statement: string;
+};
+
 export interface FooterProps {
   /** Product or application name */
   productName?: string;
@@ -28,6 +44,11 @@ export interface FooterProps {
    * and `/confidentialite`).
    */
   legalLinks?: FooterLegalLinks;
+  /**
+   * Accessibility mention « Accessibilité : <status> », linking to the accessibility statement. Shown
+   * right after the legal notice (or after `links` without `legalLinks`), on every page of the front.
+   */
+  accessibility?: FooterAccessibility;
   /** Compact application information on the dark sidebar, or the standalone horizontal footer. */
   variant?: 'horizontal' | 'sidebar';
   /** Additional CSS classes for the footer container */
@@ -40,17 +61,22 @@ export const Footer = ({
   version,
   links = [],
   legalLinks,
+  accessibility,
   variant = 'horizontal',
   className = '',
 }: FooterProps) => {
+  const accessibilityLink: FooterLink[] = accessibility
+    ? [{ label: `Accessibilité : ${ACCESSIBILITY_STATUS_LABELS[accessibility.status]}`, href: accessibility.statement }]
+    : [];
   const actionableLinks = [
     ...links,
     ...(legalLinks
       ? [
           { label: 'Mentions légales', href: legalLinks.legalNotice },
+          ...accessibilityLink,
           { label: 'Politique de confidentialité', href: legalLinks.privacyPolicy },
         ]
-      : []),
+      : accessibilityLink),
   ].filter((link) => Boolean(link.href || link.onClick));
   const isSidebar = variant === 'sidebar';
   const FooterContainer = isSidebar ? 'div' : 'footer';

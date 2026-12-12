@@ -65,4 +65,49 @@ describe('Footer component', () => {
     expect(screen.getByText('© 2027 Ville Connectée')).toBeInTheDocument();
     expect(screen.getByRole('link', {name: 'Documentation'})).toHaveClass('text-[var(--mairie-navigation-text)]');
   });
+
+  describe('accessibility mention (MAIR-1318)', () => {
+    it.each([
+      ['full', 'Accessibilité : totalement conforme'],
+      ['partial', 'Accessibilité : partiellement conforme'],
+      ['none', 'Accessibilité : non conforme'],
+    ] as const)('shows the %s status and links to the statement', (status, label) => {
+      render(<Footer accessibility={{ status, statement: '/accessibilite' }} />);
+
+      expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', '/accessibilite');
+    });
+
+    it('sits right after the legal notice, before the privacy policy', () => {
+      render(
+        <Footer
+          links={[{ label: 'Documentation', href: '/docs' }]}
+          legalLinks={{ legalNotice: '/mentions-legales', privacyPolicy: '/confidentialite' }}
+          accessibility={{ status: 'partial', statement: '/accessibilite' }}
+        />,
+      );
+
+      expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+        'Documentation',
+        'Mentions légales',
+        'Accessibilité : partiellement conforme',
+        'Politique de confidentialité',
+      ]);
+    });
+
+    it('is shown without legal links, in the sidebar variant too', () => {
+      render(<Footer variant="sidebar" accessibility={{ status: 'none', statement: 'https://login.example.fr/accessibilite' }} />);
+
+      expect(screen.getByRole('navigation', { name: 'Liens du pied de page' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Accessibilité : non conforme' })).toHaveAttribute(
+        'href',
+        'https://login.example.fr/accessibilite',
+      );
+    });
+
+    it('adds no mention when the instance gives no statement', () => {
+      render(<Footer legalLinks={{ legalNotice: '/mentions-legales', privacyPolicy: '/confidentialite' }} />);
+
+      expect(screen.queryByText(/Accessibilité/)).not.toBeInTheDocument();
+    });
+  });
 });
