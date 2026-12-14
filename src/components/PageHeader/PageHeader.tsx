@@ -18,7 +18,7 @@ export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLElement>,
    * spacing, 14 px muted subtitle 2 px below; the charte's one exception to the 20 px limit). Still the page's single h1.
    */
   variant?: 'default' | 'welcome';
-  /** MAIR-1260, `default` variant: `m` (PageTitle 20 px) or `l` (the artifacts' page title: 26 px, weight 650, -1.5 % letter spacing). */
+  /** MAIR-1260, `default` variant: `m` (PageTitle) or `l`. MAIR-1377: both are the artifact's page title, 28 px at weight 650. */
   size?: 'm' | 'l';
 }
 
@@ -33,9 +33,10 @@ export const PageHeader = ({ title, subtitle, showDate = false, actions, variant
     ) : (
       <div className="min-w-0">
         {size === 'l'
-          ? <Text as="h1" data-preset="PageTitle" data-title-size="l" style={{ fontSize: 26, fontWeight: 650, lineHeight: 1.25, letterSpacing: '-0.015em' }}>{title}</Text>
+          ? <Text as="h1" data-preset="PageTitle" data-title-size="l" style={{ fontSize: 28, fontWeight: 650, lineHeight: 1.25, letterSpacing: '-0.015em' }}>{title}</Text>
           : <PageTitle>{title}</PageTitle>}
-        {subtitle && <Help size="m" className="mt-0.5">{subtitle}</Help>}
+        {/* MAIR-1377: 14 px subtitle, as in the artifact. */}
+        {subtitle && <Help size="s" className="mt-0.5">{subtitle}</Help>}
       </div>
     )}
     {(showDate || actions) && (

@@ -36,9 +36,10 @@ export function Counter({ value, max = 9, label, animate = true, className = '',
       aria-label={label}
       aria-hidden={label ? undefined : true}
       data-value={text}
-      className={`mairie-counter inline-grid shrink-0 place-items-center rounded-full font-bold leading-none tabular-nums ${animate ? 'mairie-counter-pop ' : ''}${className}`.trim()}
+      className={`mairie-counter inline-grid shrink-0 place-items-center font-bold leading-none tabular-nums ${animate ? 'mairie-counter-pop ' : ''}${className}`.trim()}
       style={{
-        minWidth: 18, height: 18, paddingInline: text.length > 1 ? 4 : 0, fontSize: 11,
+        // MAIR-1377: 12 px; a multi-digit counter is a rounded rectangle (radius 6), like the artifact's `.counter.wide`.
+        minWidth: 18, height: 18, paddingInline: text.length > 1 ? 5 : 0, fontSize: 12, borderRadius: text.length > 1 ? 6 : 999,
         background: 'var(--mairie-counter-background)', color: 'var(--mairie-on-counter)', boxShadow: '0 0 0 2px var(--mairie-surface)',
         ...style,
       }}

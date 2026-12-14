@@ -32,4 +32,16 @@ describe('StatusPill (MAIR-608)', () => {
     expect(screen.getByText('Réunion').style.color).toBe('var(--mairie-on-secondary)');
     expect((await axe(container)).violations).toEqual([]);
   });
+
+  it('MAIR-1377 matches the artifact pill: 24 px, radius 6, 10 px padding, 12 px at weight 600', () => {
+    render(<><StatusBadge status="inprogress" size="s" /><PriorityPill level="medium" size="s" /></>);
+    for (const pill of [screen.getByText('En cours'), screen.getByText('Moyenne')]) {
+      expect(pill.style.height).toBe('24px');
+      expect(pill.style.paddingInline).toBe('10px');
+      expect(pill.style.fontSize).toBe('var(--mairie-text-xs)');
+      expect(pill.className).toContain('rounded-[var(--mairie-radius-s)]');
+      expect(pill.className).toContain('font-semibold');
+      expect(pill.className).not.toContain('rounded-full');
+    }
+  });
 });

@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Menu,
   Bell,
-  ChevronDown,
   User as UserIcon,
   Settings,
   Shield,
@@ -123,7 +122,8 @@ export interface HeaderProps {
   showProfile?: boolean;
   showSettings?: boolean;
   showAdministration?: boolean;
-  /** MAIR-1109: shows the commune block (« Mairie de » + name) left of the search; true by default. */
+  /** MAIR-1109: shows the commune block (« Mairie de » + name) left of the search. MAIR-1377: false by default, the
+   * artifact shows the commune in the open navigation only. */
   showCommune?: boolean;
   /** Commune name, supplied by the application (tenant or commune configuration). Blank or omitted: no commune block. */
   commune?: string;
@@ -138,6 +138,9 @@ export function notificationsLabel(count?: number): string {
   if (typeof count !== 'number' || !Number.isFinite(count) || count <= 0) return 'Notifications';
   return `Notifications, ${counterText(count) === '9+' ? 'plus de 9' : Math.trunc(count)} non lues`;
 }
+
+/** MAIR-1377: one entry of the account menu (artifact `.menu button`): 36 px, radius 6, 14 px, text colour. */
+const accountItemClass = 'cursor-pointer !h-9 !gap-2.5 !rounded-md !px-2.5 !py-0 text-sm font-normal !text-[var(--mairie-text)] hover:!bg-[var(--mairie-surface-raised)]';
 
 export const Header = ({
   user,
@@ -162,7 +165,7 @@ export const Header = ({
   showProfile,
   showSettings,
   showAdministration,
-  showCommune = true,
+  showCommune = false,
   commune,
   showDate = true,
   date,
@@ -245,7 +248,7 @@ export const Header = ({
       <div className="flex shrink-0 items-center gap-4">
         {showDate && (date?.trim()
           ? <span data-header-date className="hidden whitespace-nowrap text-sm text-[var(--mairie-muted)] md:inline">{date.trim()}</span>
-          : <CurrentDate data-header-date className="hidden whitespace-nowrap text-sm text-[var(--mairie-muted)] md:inline" />)}
+          : <CurrentDate data-header-date format="short" className="hidden whitespace-nowrap text-sm text-[var(--mairie-muted)] md:inline" />)}
         {onNotificationsClick && <button
           type="button"
           aria-label={notificationsLabel(notificationCount)}
@@ -261,114 +264,58 @@ export const Header = ({
             <button
               ref={accountTriggerRef}
               type="button"
-              className="inline-flex h-9 items-center justify-center gap-3 rounded-md border border-transparent px-1 text-sm font-medium text-[var(--mairie-text)] transition-colors hover:border-[var(--mairie-accent)]/30 hover:bg-[var(--mairie-success-action-background)]/10"
+              // MAIR-1377: the artifact's `.pb-user`: a 42 px pill, avatar 32, name 14 px at weight 600, role 12 px, no chevron.
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-transparent py-1 pl-1 pr-2 text-sm text-[var(--mairie-text)] transition-colors hover:bg-[var(--mairie-surface-raised)]"
+              style={{ minHeight: 42 }}
             >
               <Avatar
                 src={avatarSrc}
                 alt={displayName}
                 fallback={getInitials(displayName)}
-                size="s"
-                className="border-2 border-[var(--mairie-accent)]"
+                size="m"
               />
-              <span data-header-identity className="hidden min-w-0 max-w-[12rem] flex-col text-left leading-tight sm:flex">
-                <span className="truncate">{displayName}</span>
-                {roleLabel && <span data-header-role className="truncate text-xs font-normal text-[var(--mairie-muted)]">{roleLabel}</span>}
+              <span data-header-identity className="hidden min-w-0 max-w-[12rem] flex-col text-left sm:flex" style={{ lineHeight: 1.2 }}>
+                <span className="truncate font-semibold" style={{ fontSize: 'var(--mairie-text-s)' }}>{displayName}</span>
+                {roleLabel && <span data-header-role className="truncate font-normal text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-xs)' }}>{roleLabel}</span>}
               </span>
-              <ChevronDown className="hidden h-4 w-4 sm:inline" strokeWidth={1.8} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            sideOffset={7}
-            className="!w-[260px] !min-w-[260px] !rounded-lg !border-[var(--mairie-border)] bg-[var(--mairie-surface)] !p-0 shadow-[var(--mairie-shadow)]"
+            sideOffset={6}
+            // MAIR-1377: the artifact's account menu (`.menu`): 220 px, radius 10, 6 px of padding, the e-mail as label,
+            // « Mon profil », « Paramètres », then « Se déconnecter » after a rule, 36 px entries.
+            className="!w-[260px] !min-w-[220px] !rounded-[10px] !border-[var(--mairie-border)] bg-[var(--mairie-surface)] !p-1.5 shadow-[var(--mairie-shadow-pop)]"
           >
-            <div className="space-y-2.5 px-3.5 py-3 text-sm">
-              <div>
-                <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--mairie-muted)]">
-                  Nom
-                </div>
-                <div className="mt-0.5 break-words font-semibold leading-5 text-[var(--mairie-text)]">
-                  {displayName}
-                </div>
-              </div>
-              {displayEmail && (
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--mairie-muted)]">
-                    Adresse e-mail
-                  </div>
-                  <div className="mt-0.5 break-all text-xs leading-5 text-[var(--mairie-muted)]">
-                    {displayEmail}
-                  </div>
-                </div>
-              )}
-              {roleLabel && (
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--mairie-muted)]">
-                    Rôle
-                  </div>
-                  <div className="mt-0.5 text-xs font-medium leading-5 text-[var(--mairie-teal-text)]">
-                    {roleLabel}
-                  </div>
-                </div>
-              )}
-              {displayService && (
-                <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-wide text-[var(--mairie-muted)]">
-                    Groupe ou service
-                  </div>
-                  <div className="mt-0.5 break-words text-xs leading-5 text-[var(--mairie-muted)]">
-                    {displayService}
-                  </div>
-                </div>
-              )}
+            <div data-header-account className="px-2.5 pb-1 pt-1.5 text-xs font-semibold text-[var(--mairie-muted)]">
+              <span className="block break-all">{displayEmail || displayName}</span>
+              {displayService && <span className="mt-0.5 block break-words font-normal">{displayService}</span>}
             </div>
-            <DropdownMenuSeparator className="mx-0 my-0 bg-[var(--mairie-surface-raised)]" />
             {(showProfile ?? Boolean(profileHref || onPageChange)) && (profileHref ? (
-              <DropdownMenuItem
-                asChild
-                onClick={handleProfileClick}
-                className="cursor-pointer !gap-3 !rounded-none !px-3 !py-2.5 text-sm font-normal !text-[var(--mairie-muted)] hover:!bg-[var(--mairie-surface-raised)]"
-              >
+              <DropdownMenuItem asChild onClick={handleProfileClick} className={accountItemClass}>
                 <a href={profileHref}>
-                  <UserIcon className="h-4 w-4 shrink-0 text-[var(--mairie-muted)]" strokeWidth={1.7} />
-                  Profil
+                  <UserIcon className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+                  Mon profil
                 </a>
               </DropdownMenuItem>
             ) : (
-              <DropdownMenuItem
-                onClick={() => onPageChange?.('profile')}
-                className="cursor-pointer !gap-3 !rounded-none !px-3 !py-2.5 text-sm font-normal !text-[var(--mairie-muted)] hover:!bg-[var(--mairie-surface-raised)]"
-              >
-                <UserIcon className="h-4 w-4 shrink-0 text-[var(--mairie-muted)]" strokeWidth={1.7} />
-                Profil
+              <DropdownMenuItem onClick={() => onPageChange?.('profile')} className={accountItemClass}>
+                <UserIcon className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+                Mon profil
               </DropdownMenuItem>
             ))}
-            {(showSettings ?? Boolean(onPageChange)) && <DropdownMenuItem
-              onClick={() => onPageChange?.('settings')}
-              className="cursor-pointer !gap-3 !rounded-none !px-3 !py-2.5 text-sm font-normal !text-[var(--mairie-muted)] hover:!bg-[var(--mairie-surface-raised)]"
-            >
-              <Settings className="h-4 w-4 shrink-0 text-[var(--mairie-muted)]" strokeWidth={1.7} />
+            {(showSettings ?? Boolean(onPageChange)) && <DropdownMenuItem onClick={() => onPageChange?.('settings')} className={accountItemClass}>
+              <Settings className="h-4 w-4 shrink-0" strokeWidth={1.7} />
               Paramètres
             </DropdownMenuItem>}
-            {canAdministrate && (showAdministration ?? Boolean(onPageChange)) && (
-              <>
-                <DropdownMenuSeparator className="mx-0 my-0 bg-[var(--mairie-surface-raised)]" />
-                <DropdownMenuItem
-                  onClick={() => onPageChange?.('admin')}
-                  className="cursor-pointer !gap-3 !rounded-none !px-3 !py-2.5 text-sm font-normal !text-[var(--mairie-muted)] hover:!bg-[var(--mairie-surface-raised)]"
-                >
-                  <Shield className="h-4 w-4 shrink-0 text-[var(--mairie-muted)]" strokeWidth={1.7} />
-                  Administration
-                </DropdownMenuItem>
-              </>
-            )}
-            {onLogout && <><DropdownMenuSeparator className="mx-0 my-0 bg-[var(--mairie-surface-raised)]" />
-            <DropdownMenuItem
-              onClick={requestLogout}
-              className="cursor-pointer !gap-3 !rounded-none !px-3 !py-2.5 text-sm font-normal !text-[var(--mairie-error-text)] hover:!bg-[var(--mairie-error-surface)]"
-            >
-              <LogOut className="h-4 w-4 shrink-0 text-[var(--mairie-muted)]" strokeWidth={1.7} />
-              Déconnexion
+            {canAdministrate && showAdministration === true && <DropdownMenuItem onClick={() => onPageChange?.('admin')} className={accountItemClass}>
+              <Shield className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+              Administration
+            </DropdownMenuItem>}
+            {onLogout && <><DropdownMenuSeparator className="mx-1 my-1.5 bg-[var(--mairie-border)]" />
+            <DropdownMenuItem onClick={requestLogout} className={accountItemClass}>
+              <LogOut className="h-4 w-4 shrink-0" strokeWidth={1.7} />
+              Se déconnecter
             </DropdownMenuItem></>}
           </DropdownMenuContent>
         </DropdownMenu>}

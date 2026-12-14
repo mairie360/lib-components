@@ -19,7 +19,7 @@ export function initialsOf(name: string | undefined): string {
   const words = (name ?? '').trim().split(/[\s._-]+/).filter(Boolean);
   return words.slice(0, 2).map(word => word[0]!.toUpperCase()).join('') || '?';
 }
-/** Module identity colours an initials avatar can take; the initials use `--mairie-on-avatar-<colour>` (4.5:1 in Light and Dark). */
+/** Module identity colours an initials avatar can take: a tint `--mairie-avatar-<colour>-background` with initials in `--mairie-on-avatar-<colour>` (4.5:1 in Light and Dark). */
 export const avatarColours = ['dashboard', 'projects', 'calendar', 'messaging', 'training'] as const;
 /** Stable colour of a person: the same name always gets the same module colour. */
 export function avatarColourOf(name: string | undefined): (typeof avatarColours)[number] {
@@ -28,7 +28,8 @@ export function avatarColourOf(name: string | undefined): (typeof avatarColours)
   for (const char of key) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
   return avatarColours[hash % avatarColours.length]!;
 }
-const fontSizes: Record<Size, string> = { xs: '9px', s: '10px', m: 'var(--mairie-text-xs)', l: 'var(--mairie-text-s)', xl: 'var(--mairie-text-l)' };
+// MAIR-1377: initials at 12 px up to m, as in the artifact (`.avatar`, `.s-xs`, `.s-s`).
+const fontSizes: Record<Size, string> = { xs: 'var(--mairie-text-xs)', s: 'var(--mairie-text-xs)', m: 'var(--mairie-text-xs)', l: 'var(--mairie-text-s)', xl: 'var(--mairie-text-l)' };
 
 /** A person's avatar: photo or initials on a colour derived from the name, on the shared scale (MAIR-608, Figma `Base/Avatar`). Brick of UserIdentity and AvatarStack. */
 export function Avatar({ className = '', src, alt = '', fallback, size = 'm', style, ...props }: AvatarProps) {
@@ -40,7 +41,7 @@ export function Avatar({ className = '', src, alt = '', fallback, size = 'm', st
       {showImage ? (
         <img data-slot="avatar-image" src={src} alt={alt} className="aspect-square size-full object-cover" onError={() => setImageError(true)} />
       ) : (
-        <div data-slot="avatar-fallback" role={alt ? 'img' : undefined} aria-label={alt || undefined} data-colour={colour} className="flex size-full items-center justify-center rounded-full font-semibold leading-none " style={{ fontSize: fontSizes[size], backgroundColor: `var(--mairie-module-${colour})`, color: `var(--mairie-on-avatar-${colour})` }}>
+        <div data-slot="avatar-fallback" role={alt ? 'img' : undefined} aria-label={alt || undefined} data-colour={colour} className="flex size-full items-center justify-center rounded-full leading-none" style={{ fontSize: fontSizes[size], fontWeight: 650, backgroundColor: `var(--mairie-avatar-${colour}-background)`, color: `var(--mairie-on-avatar-${colour})` }}>
           {fallback ?? initialsOf(alt)}
         </div>
       )}

@@ -20,7 +20,8 @@ import { componentMarker } from '../component-marker';
 
 /** MAIR-1260 (Settings artifact): content width of the Device, IP, Created, Expiration and State columns. */
 export const SESSION_COLUMN_WIDTHS = [342, 149, 186, 201, 134] as const;
-const headCell = 'px-2 py-2.5';
+// MAIR-1377: uppercase headers at weight 600, on the th itself (a th is bold by default, the thead class did not reach it).
+const headCell = 'px-2 py-2.5 font-semibold uppercase tracking-wide';
 const bodyCell = 'px-2 py-[11px]';
 export interface SessionRecord {
   id: string;

@@ -78,24 +78,25 @@ describe('Header component', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Admin Système/ }));
 
-    expect(screen.getAllByText('Admin Système')).toHaveLength(2);
-    expect(screen.getByText('Nom')).toBeInTheDocument();
-    expect(screen.getByText('Adresse e-mail')).toBeInTheDocument();
-    expect(screen.getByText('Rôle')).toBeInTheDocument();
+    // MAIR-1377: the artifact's account menu: the e-mail as label, « Mon profil », « Paramètres », « Se déconnecter ».
+    expect(screen.getAllByText('Admin Système')).toHaveLength(1);
+    expect(screen.queryByText('Nom')).not.toBeInTheDocument();
+    expect(screen.queryByText('Rôle')).not.toBeInTheDocument();
     expect(screen.getByText('admin@mairie360.fr')).toBeInTheDocument();
-    expect(screen.getAllByText('Administrateur')).toHaveLength(2);
-    expect(screen.getByText('Profil')).toBeInTheDocument();
+    expect(screen.getAllByText('Administrateur')).toHaveLength(1);
+    expect(screen.getByText('Mon profil')).toBeInTheDocument();
     expect(screen.getByText('Paramètres')).toBeInTheDocument();
-    expect(screen.getByText('Administration')).toBeInTheDocument();
-    expect(screen.getByText('Déconnexion')).toBeInTheDocument();
+    expect(screen.queryByText('Administration')).not.toBeInTheDocument();
+    expect(screen.getByText('Se déconnecter')).toBeInTheDocument();
+    expect(screen.getByText('Se déconnecter').className).not.toContain('error-text');
   });
 
   it('calls onPageChange from dropdown actions', () => {
     const onPageChange = jest.fn();
-    render(<Header user={adminUser} isAdmin onPageChange={onPageChange} />);
+    render(<Header user={adminUser} isAdmin onPageChange={onPageChange} showAdministration />);
 
     fireEvent.click(screen.getByRole('button', { name: /Admin Système/ }));
-    fireEvent.click(screen.getByText('Profil'));
+    fireEvent.click(screen.getByText('Mon profil'));
     expect(onPageChange).toHaveBeenCalledWith('profile');
 
     fireEvent.click(screen.getByRole('button', { name: /Admin Système/ }));
@@ -112,7 +113,7 @@ describe('Header component', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Admin Système/ }));
 
-    expect(screen.getByRole('link', { name: /Profil/ })).toHaveAttribute('href', '/profil');
+    expect(screen.getByRole('link', { name: /Mon profil/ })).toHaveAttribute('href', '/profil');
   });
 
   it('calls onLogout at once when the confirmation is turned off', () => {
@@ -120,7 +121,7 @@ describe('Header component', () => {
     render(<Header user={adminUser} onLogout={onLogout} confirmLogout={false} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Admin Système/ }));
-    fireEvent.click(screen.getByText('Déconnexion'));
+    fireEvent.click(screen.getByText('Se déconnecter'));
 
     expect(onLogout).toHaveBeenCalled();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
@@ -130,7 +131,7 @@ describe('Header component', () => {
   describe('logout confirmation (MAIR-834)', () => {
     const open = () => {
       fireEvent.click(screen.getByRole('button', { name: /Admin Système/ }));
-      fireEvent.click(screen.getByText('Déconnexion'));
+      fireEvent.click(screen.getByText('Se déconnecter'));
       return screen.getByRole('alertdialog', { name: 'Se déconnecter ?' });
     };
 
@@ -232,7 +233,7 @@ describe('Header component', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Jean User/ }));
 
-    expect(screen.getAllByText('Utilisateur')).toHaveLength(2);
+    expect(screen.getAllByText('Utilisateur')).toHaveLength(1);
     expect(screen.queryByText('Administration')).not.toBeInTheDocument();
   });
 
@@ -251,16 +252,16 @@ describe('Header component', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Admin User/ }));
 
-    expect(screen.getAllByText('Admin User')).toHaveLength(2);
-    expect(screen.getAllByText('Administrateur')).toHaveLength(2);
-    expect(screen.getByText('Groupe ou service')).toBeInTheDocument();
+    expect(screen.getAllByText('Admin User')).toHaveLength(1);
+    expect(screen.getAllByText('Administrateur')).toHaveLength(1);
+    expect(screen.getByText('template.email@gmail.com')).toBeInTheDocument();
     expect(screen.getByText('Direction générale')).toBeInTheDocument();
     expect(screen.queryByText('[object Object]')).not.toBeInTheDocument();
   });
 
   describe('commune and date (MAIR-1109)', () => {
     it('shows « Mairie de Saint-André » left of the search, with a separator', () => {
-      const { container } = render(<Header commune="Saint-André" onSearch={jest.fn()} />);
+      const { container } = render(<Header commune="Saint-André" showCommune onSearch={jest.fn()} />);
       const block = container.querySelector('[data-header-commune]')!;
       expect(block).toHaveTextContent('Mairie de Saint-André');
       expect(screen.getByText('Saint-André').tagName).toBe('STRONG');
@@ -277,7 +278,7 @@ describe('Header component', () => {
     });
 
     it('keeps the caption for assistive technologies on mobile and truncates a long name', () => {
-      render(<Header commune="Saint-Remy-en-Bouzemont-Saint-Genest-et-Isson" />);
+      render(<Header commune="Saint-Remy-en-Bouzemont-Saint-Genest-et-Isson" showCommune />);
       expect(screen.getByText('Mairie de')).toHaveClass('sr-only', 'sm:not-sr-only');
       expect(screen.getByText('Saint-Remy-en-Bouzemont-Saint-Genest-et-Isson')).toHaveClass('truncate');
       expect(screen.getByText('Saint-Remy-en-Bouzemont-Saint-Genest-et-Isson').parentElement).toHaveClass('min-w-0');
@@ -287,7 +288,10 @@ describe('Header component', () => {
       const { container, rerender } = render(<Header commune="Saint-André" showCommune={false} onSearch={jest.fn()} />);
       expect(container.querySelector('[data-header-commune]')).toBeNull();
       expect(container.querySelector('[data-header-separator]')).toBeNull();
+      // MAIR-1377: hidden by default, the artifact shows the commune in the open navigation only.
       rerender(<Header commune="Saint-André" />);
+      expect(container.querySelector('[data-header-commune]')).toBeNull();
+      rerender(<Header commune="Saint-André" showCommune />);
       expect(container.querySelector('[data-header-commune]')).not.toBeNull();
       expect(container.querySelector('[data-header-separator]')).toBeNull();
     });
@@ -317,13 +321,13 @@ describe('Header component', () => {
       expect(container.querySelector('[data-header-role]')).toHaveTextContent('Administrateur');
     });
 
-    it('truncates a long role in the account button and keeps it whole in the menu', () => {
+    it('truncates a long role in the account button (MAIR-1377: the menu shows the e-mail, not the role)', () => {
       const role = 'Responsable de la coordination des services techniques et de l’urbanisme';
       const { container } = render(<Header user={{ first_name: 'Marie', last_name: 'Martin', role }} />);
       expect(container.querySelector('[data-header-identity]')).toHaveClass('max-w-[12rem]', 'min-w-0');
       expect(container.querySelector('[data-header-role]')).toHaveClass('truncate');
       fireEvent.click(screen.getByRole('button', { name: /Marie Martin/ }));
-      expect(screen.getAllByText(role)).toHaveLength(2);
+      expect(screen.getAllByText(role)).toHaveLength(1);
     });
 
     it('omits the role line when the user has no role', () => {

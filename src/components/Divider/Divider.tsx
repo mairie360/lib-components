@@ -24,7 +24,7 @@ export function Divider({ label, orientation = 'horizontal', className = '', sty
     return <div {...props} {...componentMarker('Divider', props)} role="separator" aria-orientation="vertical" aria-label={label} data-orientation="vertical" className={`w-px self-stretch bg-[var(--mairie-border)] ${className}`.trim()} style={style} />;
   }
   return (
-    <div {...props} {...componentMarker('Divider', props)} role="separator" aria-orientation="horizontal" aria-label={label} data-orientation="horizontal" className={`flex w-full items-center text-[var(--mairie-muted)] ${className}`.trim()} style={{ gap: 'var(--mairie-space-m)', fontSize: 'var(--mairie-text-s)', ...style }}>
+    <div {...props} {...componentMarker('Divider', props)} role="separator" aria-orientation="horizontal" aria-label={label} data-orientation="horizontal" className={`flex w-full items-center font-semibold text-[var(--mairie-accent)] ${className}`.trim()} style={{ gap: 'var(--mairie-space-m)', fontSize: 'var(--mairie-text-xs)', ...style }}>
       <span aria-hidden="true" className="h-px flex-1 bg-[var(--mairie-border)]" />
       <span aria-hidden="true">{label}</span>
       <span aria-hidden="true" className="h-px flex-1 bg-[var(--mairie-border)]" />

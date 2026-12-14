@@ -194,11 +194,12 @@ export function HeaderSearch({ label, placeholder, value, onChange, onSearch, sc
     <form
       role="search"
       aria-label={label}
-      className="relative min-w-0"
+      // MAIR-1377: the artifact's search fills the bar up to 420 px.
+      className="relative w-full min-w-0 max-w-[420px] flex-1"
       onSubmit={(event) => { event.preventDefault(); setOpen(false); onSearch?.(query); }}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false); }}
     >
-      <Search aria-hidden="true" className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mairie-muted)]" />
+      <Search aria-hidden="true" className="absolute left-[11px] top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--mairie-muted)]" />
       <input
         ref={inputRef}
         type="search"
@@ -215,7 +216,9 @@ export function HeaderSearch({ label, placeholder, value, onChange, onSearch, sc
         onChange={(event) => { update(event.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className="h-9 w-40 rounded-md border border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)] pl-10 pr-9 text-sm text-[var(--mairie-text)] shadow-none outline-none transition-colors placeholder:text-[var(--mairie-muted)] focus:border-[var(--mairie-accent)] focus:ring-2 focus:ring-[var(--mairie-accent)]/15 sm:w-64 [&::-webkit-search-cancel-button]:hidden"
+        data-header-search=""
+        className="w-full rounded-[var(--mairie-radius-m)] border border-[var(--mairie-border)] bg-[var(--mairie-background)] pl-9 pr-9 text-[var(--mairie-text)] shadow-none outline-none transition-colors placeholder:text-[var(--mairie-muted)] focus:border-[var(--mairie-accent)] focus:ring-[3px] focus:ring-[var(--mairie-accent-surface)] [&::-webkit-search-cancel-button]:hidden"
+        style={{ height: 38, fontSize: 'var(--mairie-text-m)' }}
       />
       {query && <button
         type="button"

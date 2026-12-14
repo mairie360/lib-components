@@ -58,7 +58,9 @@ describe('MAIR-1105 PageHero', () => {
       </>} />,
     );
     for (const tile of container.querySelectorAll('[data-m360-component="PageHeroStat"]')) expect(tile).not.toHaveAttribute('aria-label');
-    expect(screen.getByText('Double authentification')).toHaveStyle({ fontSize: 'var(--mairie-text-s)' });
+    // MAIR-1377: the label is 12 px, the value 18 px (artifact `.hstat`).
+    expect(screen.getByText('Double authentification')).toHaveStyle({ fontSize: 'var(--mairie-text-xs)' });
+    expect(screen.getByText('Activée').parentElement).toHaveStyle({ fontSize: 'var(--mairie-text-l)' });
     expect((await axe(container, { rules: { 'label-content-name-mismatch': { enabled: true } } })).violations).toEqual([]);
   });
 });

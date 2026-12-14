@@ -31,13 +31,15 @@ describe('PageHeader (MAIR-608)', () => {
 });
 
 describe('MAIR-1260 large page title', () => {
-  it('keeps the 20 px PageTitle by default and draws the 26 px artifact title with size="l"', () => {
-    const { rerender } = render(<PageHeader title="Administration" />);
+  it('draws the 28 px artifact title by default and with size="l" (MAIR-1377)', () => {
+    const { rerender } = render(<PageHeader title="Administration" subtitle="Utilisateurs" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Administration' })).not.toHaveAttribute('data-title-size');
+    expect(screen.getByRole('heading', { level: 1, name: 'Administration' })).toHaveStyle({ fontSize: '28px', fontWeight: '650' });
+    expect(screen.getByText('Utilisateurs')).toHaveStyle({ fontSize: 'var(--mairie-text-s)' });
     rerender(<PageHeader title="Administration" size="l" subtitle="Utilisateurs, rôles et groupes" />);
     const title = screen.getByRole('heading', { level: 1, name: 'Administration' });
     expect(title).toHaveAttribute('data-title-size', 'l');
-    expect(title).toHaveStyle({ fontSize: '26px' });
+    expect(title).toHaveStyle({ fontSize: '28px' });
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 });

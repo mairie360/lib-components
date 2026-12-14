@@ -73,7 +73,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(function 
     return (
       <div {...componentMarker('Switch', props)} className={`flex items-center justify-between ${disabled ? 'opacity-60' : ''} ${className}`.trim()} style={{ gap: 'var(--mairie-space-m)', ...style }} data-size={size} data-layout="row">
         <div className="flex min-w-0 flex-col" style={{ gap: 2 }}>
-          <label htmlFor={switchId} className="cursor-pointer font-medium text-[var(--mairie-text)]" style={{ fontSize: 'var(--mairie-text-s)' }}>{label}</label>
+          <label htmlFor={switchId} className="cursor-pointer font-medium text-[var(--mairie-text)]" style={{ fontSize: 'var(--mairie-text-m)' }}>{label}</label>
           {hintText}
         </div>
         {control}{hidden}

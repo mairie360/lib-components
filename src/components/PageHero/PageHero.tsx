@@ -40,7 +40,7 @@ function PageHeroRoot({ overline, title, subtitle, avatar, stats, children, clas
       <div className="flex min-w-0 flex-1 items-center" style={{ gap: 'var(--mairie-space-m)' }}>
         {avatar ? <div className="shrink-0">{avatar}</div> : null}
         <div className="flex min-w-0 flex-col" style={{ gap: 2 }}>
-          {overline ? <p className="m-0 font-semibold uppercase tracking-[0.08em] text-[var(--mairie-hero-overline)]" style={{ fontSize: 'var(--mairie-text-xs)' }}>{overline}</p> : null}
+          {overline ? <p className="m-0 font-semibold uppercase tracking-[0.025em] text-[var(--mairie-hero-overline)]" style={{ fontSize: 'var(--mairie-text-xs)' }}>{overline}</p> : null}
           <h1 id={titleId} className="m-0 font-bold [overflow-wrap:anywhere]" style={{ fontSize: 'var(--mairie-text-xl)', lineHeight: 1.25 }}>{title}</h1>
           {subtitle ? <p className="m-0 text-[var(--mairie-on-hero-muted)] [overflow-wrap:anywhere]" style={{ fontSize: 'var(--mairie-text-s)' }}>{subtitle}</p> : null}
         </div>

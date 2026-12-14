@@ -44,9 +44,9 @@ describe('MAIR-548 shared shell stylesheet', () => {
     expect(desktop).toContain('.app-shell-main { padding: 0; }');
   });
 
-  it('sizes navigation commands as the Figma item: 42 px high, 16 px text', () => {
+  it('sizes navigation commands as the artifact entry: 44 px high, 16 px text (MAIR-1377)', () => {
     // MAIR-1218: a minimum height and rem sizes, so an entry grows with its label (RGAA 10.4 / 10.12).
-    expect(desktop).toMatch(/\.app-desktop-navigation nav button \{[^}]*height: auto; min-height: 2\.625rem;[^}]*font-size: 1rem;[^}]*white-space: normal;/);
+    expect(desktop).toMatch(/\.app-desktop-navigation :is\(nav button, \.app-navigation-toggle\) \{[^}]*height: auto; min-height: 2\.75rem;[^}]*border: 0; border-radius: 8px; font-size: 1rem;[^}]*white-space: normal;/);
   });
 });
 
@@ -173,7 +173,7 @@ describe('MAIR-1218 navigation passes RGAA 10.4 and 10.12', () => {
   });
 
   it('lets an entry grow with its label: no fixed height, no nowrap, wrapping long words', () => {
-    const button = rule('body.mairie-ui .app-desktop-navigation nav button');
+    const button = rule('body.mairie-ui .app-desktop-navigation :is(nav button, .app-navigation-toggle)');
     expect(button).not.toMatch(/[^-]height: \d+px/);
     expect(button).not.toContain('white-space: nowrap');
     expect(rule('.app-navigation-label')).toContain('overflow-wrap: anywhere');
@@ -182,7 +182,7 @@ describe('MAIR-1218 navigation passes RGAA 10.4 and 10.12', () => {
 
   it('sizes the band and its text in rem so they follow enlarged text', () => {
     for (const selector of [
-      'body.mairie-ui .app-desktop-navigation nav button',
+      'body.mairie-ui .app-desktop-navigation :is(nav button, .app-navigation-toggle)',
       '.app-navigation-commune-caption',
       '.app-navigation-commune-name',
     ]) expect(rule(selector)).not.toMatch(/font-size: \d+px/);

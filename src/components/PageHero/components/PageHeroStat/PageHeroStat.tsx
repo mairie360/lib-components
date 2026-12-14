@@ -34,8 +34,9 @@ export function PageHeroStat({ icon, label, value, dot, className = '', ...props
     <>
       {icon ? <span className="grid size-8 shrink-0 place-items-center text-[var(--mairie-hero-overline)]"><Icon icon={icon} size="m" /></span> : null}
       <span className="flex min-w-0 flex-col">
-        <span className="truncate text-[var(--mairie-on-hero-muted)]" style={{ fontSize: 'var(--mairie-text-s)' }}>{label}</span>
-        <span className="flex items-center gap-1.5 font-semibold" style={{ fontSize: 'var(--mairie-text-m)' }}>
+        {/* MAIR-1377: label 12 px muted, value 18 px at weight 700 (artifact `.hstat`). */}
+        <span className="truncate text-[var(--mairie-on-hero-muted)]" style={{ fontSize: 'var(--mairie-text-xs)' }}>{label}</span>
+        <span className="flex items-center gap-1.5 font-bold tabular-nums" style={{ fontSize: 'var(--mairie-text-l)' }}>
           {dot ? <span aria-hidden="true" data-dot={dot} className="size-2 shrink-0 rounded-full" style={{ background: `var(--mairie-hero-dot-${dot})` }} /> : null}
           <span className="truncate">{value}</span>
         </span>
