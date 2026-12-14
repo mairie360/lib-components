@@ -20,7 +20,9 @@ it('MAIR-1227 keeps the muted page subtitle out of the PageHero band (RGAA 3.2)'
     + '<section data-m360-component="PageHero"><div><h1>Camille Martin</h1><p id="hero">camille@mairie.fr</p></div></section>'
     // A caller marker composes the value (« SettingsHero PageHero »): the band still keeps its colour.
     + '<section data-m360-component="SettingsHero PageHero"><div><h1>Anne</h1><p id="marked">anne@mairie.fr</p></div></section></main>';
-  expect(getComputedStyle(document.getElementById('page')!).color).toBe('var(--mairie-muted)');
+  // MAIR-1387: the page subtitle rule is gone with the rest of the tag layer; a page subtitle is muted by its
+  // component (PageHeader's Help), so the sheet colours neither paragraph.
+  expect(getComputedStyle(document.getElementById('page')!).color).not.toBe('var(--mairie-muted)');
   expect(getComputedStyle(document.getElementById('hero')!).color).not.toBe('var(--mairie-muted)');
   expect(getComputedStyle(document.getElementById('marked')!).color).not.toBe('var(--mairie-muted)');
 });

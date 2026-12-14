@@ -52,6 +52,9 @@ Import the compiled stylesheet once from the root of the consuming application:
 import '@mairie360/lib-components/dist/styles.css';
 ```
 
+See `docs/en/published-stylesheet.md` for the rules of the published stylesheet (no tag rule, computed style tests, loading it from an artifact).
+
+
 Components can then be imported from the package root:
 
 ```tsx

@@ -31,7 +31,7 @@
     "lighthouse": "npm run build-storybook && npm run lhci:urls && npm run lhci:run && npm run lhci:check",
     "chromatic": "npx chromatic --project-token=${CHROMATIC_PROJECT_TOKEN}",
     "test": "jest --coverage && npm run test:kit",
-    "postbuild": "node scripts/check-server-entry.mjs",
+    "postbuild": "node scripts/check-server-entry.mjs && node scripts/check-published-stylesheet.cjs",
     "test:kit": "node scripts/test-kit-coverage.mjs"
   },
   "publishConfig": {
