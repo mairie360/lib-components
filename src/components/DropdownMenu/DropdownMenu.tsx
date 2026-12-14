@@ -105,6 +105,13 @@ function DropdownMenuContent({
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // MAIR-1420: handled here, so a Modal around the menu stays open, and the focus goes back to the
+        // trigger when it was in the menu (otherwise it falls to the body, out of the Modal's reach).
+        event.preventDefault();
+        const content = contentRef.current;
+        if (content?.contains(document.activeElement)) {
+          content.closest<HTMLElement>('[data-slot="dropdown-menu"]')?.querySelector<HTMLElement>('[data-slot="dropdown-menu-trigger"]')?.focus();
+        }
         setOpen(false);
       }
     };

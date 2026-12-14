@@ -66,6 +66,8 @@ export const ToolTip = ({ text, children, placement = 'top', align = 'start', ..
     if (!visible) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      // MAIR-1420: from the trigger, Escape only hides the tooltip; a Modal around it stays open.
+      if (wrapperRef.current?.contains(event.target as Node)) event.preventDefault();
       setHovered(false);
       setFocused(false);
     };
