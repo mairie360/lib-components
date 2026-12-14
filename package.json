@@ -148,6 +148,16 @@
         "default": "./dist/next.cjs"
       }
     },
+    "./next-config": {
+      "import": {
+        "types": "./dist/next-config.d.ts",
+        "default": "./dist/next-config.js"
+      },
+      "require": {
+        "types": "./dist/next-config.d.cts",
+        "default": "./dist/next-config.cjs"
+      }
+    },
     "./guard": {
       "import": {
         "types": "./dist/guard.d.ts",

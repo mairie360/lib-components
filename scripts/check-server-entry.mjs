@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const entries = [await import('../dist/next.js'), require('../dist/next.cjs')];
 for (const entry of entries) {
-  for (const name of ['createSessionRefreshHandler', 'createSessionLogoutHandler', 'createSessionLogoutProxy', 'proxyPublishedBffRequest']) assert.equal(typeof entry[name], 'function');
+  for (const name of ['createSessionRefreshHandler', 'createSessionLogoutHandler', 'createSessionLogoutProxy', 'proxyPublishedBffRequest', 'configuredServiceUrl', 'trustedClientIpHeaders']) assert.equal(typeof entry[name], 'function');
   const source = new Response(null, { headers: { 'Set-Cookie': 'accessToken=disposable-access; Path=/; HttpOnly; SameSite=Strict; Max-Age=300' } });
   source.headers.append('Set-Cookie', 'refreshToken=disposable-refresh; Path=/auth; HttpOnly; SameSite=Strict');
   const session = entry.readSessionCookies(source);
@@ -24,7 +24,10 @@ for (const entry of entries) for (const name of ['createSessionRefreshProxy', 'c
 
 // MAIR-126: the shared front kit is published as separate entries, each loading only its own dependencies.
 const kitEntries = {
-  guard: { exports: ['createAuthGuard', 'withContentSecurityPolicy', 'isContractDataPath'], allowed: ['next/server.js'] },
+  guard: { exports: ['createAuthGuard', 'createPublicPageGuard', 'withContentSecurityPolicy', 'isContractDataPath'], allowed: ['next/server.js'] },
+  // MAIR-1246: loaded by the fronts' next.config.ts, so it imports nothing at all.
+  // Its only mention of the package is the name it asks Next to optimize, a string, never an import.
+  'next-config': { exports: ['createFrontNextConfig', 'frontSecurityHeaders'], allowed: [], literals: ['@mairie360/lib-components'] },
   browser: { exports: ['createSessionFetch', 'sessionFetch'], allowed: [] },
   shared: { exports: ['buildContentSecurityPolicy', 'createNonce', 'publicOrigin', 'serviceBase'], allowed: [] },
   theme: { exports: ['parseAppearanceCookie', 'startAppearanceSync', 'APPEARANCE_COOKIE'], allowed: [] },
@@ -37,7 +40,7 @@ for (const [name, expected] of Object.entries(kitEntries)) {
     const source = readFileSync(new URL(`../dist/${file}`, import.meta.url), 'utf8');
     const modules = [...new Set(importedModules(source))];
     assert.deepEqual(modules.filter(module => !expected.allowed.includes(module)), [], `dist/${file} must only import ${expected.allowed.join(', ') || 'nothing'}`);
-    const ownCode = expected.allowed.reduce((text, module) => text.replaceAll(`"${module}"`, '""'), source);
+    const ownCode = [...expected.allowed, ...(expected.literals ?? [])].reduce((text, module) => text.replaceAll(`"${module}"`, '""'), source);
     assert.doesNotMatch(ownCode, /lib-components|from ['"]\.\/(?:index|primitives|shell|chunk-)/, `dist/${file} must not reach the UI entries`);
   }
   const loaded = [await import(`../dist/${name}.js`), require(`../dist/${name}.cjs`)];
