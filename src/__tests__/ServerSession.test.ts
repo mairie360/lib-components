@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import Ajv from 'ajv';
+import addFormats from 'ajv-formats';
 import { NextRequest, NextResponse } from 'next/server';
 import contract from './fixtures/user-session-openapi.json';
 import { accessCookieMaxAge, clearSessionCookies, readSessionCookies, setSessionCookies } from '../server/session';
@@ -10,7 +11,9 @@ import { createSessionLogoutProxy } from '../server/session-peer';
 
 // Primary published User contract a416b4e, independently observed in Dev.
 // These fixtures certify the protocol exercised here, not a real account or deployment.
-const validator = new Ajv({ allErrors: true, strictKeywords: false });
+// The OpenAPI contract carries annotation keywords outside JSON Schema (`example`), hence no strict
+// mode; ajv-formats keeps `format: uri` enforced, which ajv 8 no longer does by itself.
+const validator = addFormats(new Ajv({ allErrors: true, strict: false }));
 validator.addSchema(contract, 'user');
 function protocolBody(name: string, body: unknown) {
   const check = validator.getSchema('user#/components/schemas/' + name)!;
@@ -222,6 +225,10 @@ describe('published paths and one retry', () => {
 });
 
 describe('explicit session logout', () => {
+  it('ajv 8 migration: the contract `format: uri` is still enforced on the fixtures', () => {
+    expect(() => protocolBody('LogoutResponse', { message: 'Signed out', session_revoked: true, logout_url: 'not a url' })).toThrow('Invalid test fixture');
+  });
+
   it('sends the HttpOnly refresh and bearer, clears exact scopes and returns a validated Keycloak URL', async () => {
     const token = refresh(), access = jwt(), url = 'https://auth.dev.test/realms/mairie360/protocol/openid-connect/logout?client_id=mairie360&post_logout_redirect_uri=https%3A%2F%2Flogin.dev.test%2F';
     const mocked = jest.spyOn(global, 'fetch').mockImplementation(async (_input, init) => {
