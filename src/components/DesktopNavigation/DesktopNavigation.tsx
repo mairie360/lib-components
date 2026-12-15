@@ -27,8 +27,9 @@ function safeDestination(value: string | undefined) {
  * Desktop navigation of the shared shell (MAIR-548, Figma `DesktopNavigation`).
  * It rests collapsed at 72 px (logo and module icons) and opens to 248 px in 280 ms, labels
  * fading in with a delay (MAIR-1092), while the pointer is over it or keyboard focus is inside it (a click
- * focuses a command without keeping the band open once the pointer leaves), pushing
- * the module aside rather than covering it. Mobile navigation stays in AppShell.
+ * focuses a command without keeping the band open once the pointer leaves). The open band
+ * overlays the module and keeps its resting footprint, so the module never moves (MAIR-1423).
+ * Mobile navigation stays in AppShell.
  */
 export function DesktopNavigation({ activeItem = 'dashboard', isAdmin = false, hrefs, onNavigate, onPageChange, sidebarProps, onCollapsedChange, inactive = false }: Props) {
   const [hovered, setHovered] = useState(false);
