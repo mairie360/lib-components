@@ -11,8 +11,8 @@ import { FormActions } from '../components/FormActions';
 
 const schema = z.object({
   first_name: z.string().min(1, 'Le prénom est obligatoire.'),
-  email: z.string().email('Adresse e-mail invalide.'),
-  home_page: z.enum(['dashboard', 'projects'], { errorMap: () => ({ message: 'Choisissez une page d’accueil.' }) }),
+  email: z.email('Adresse e-mail invalide.'),
+  home_page: z.enum(['dashboard', 'projects'], { error: 'Choisissez une page d’accueil.' }),
 });
 
 function ProfileForm({ onSubmit }: { onSubmit: (values: z.infer<typeof schema>) => void }) {

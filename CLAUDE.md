@@ -13,7 +13,7 @@ The Figma counterpart of this library is **Mairie360 – lib-components**: https
 ## Commands
 
 ```bash
-npm ci                                   # install from lockfile (Node 20)
+npm ci                                   # install from lockfile (Node 24 like the CI; tsup 9 needs >= 22.18)
 npm run storybook                        # dev environment, http://localhost:6006
 npm test                                 # Jest + coverage (the real unit test runner)
 npx jest src/__tests__/Button.test.tsx   # single test file

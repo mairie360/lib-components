@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { ToolTip } from './ToolTip';
+import { Modal } from '../Modal';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../DropdownMenu';
 
 const renderTooltip = () =>
@@ -278,5 +279,22 @@ describe('ToolTip component', () => {
       fireEvent.click(screen.getByRole('tooltip'));
       expect(screen.getByRole('tooltip')).toBeInTheDocument();
     });
+  });
+});
+
+// MAIR-1420: from a focused trigger inside a Modal, Escape hides the tooltip only; the next Escape closes the window.
+describe('MAIR-1420 Échap sur une infobulle dans une fenêtre', () => {
+  it('hides the tooltip first, then closes the window', () => {
+    const onClose = jest.fn();
+    render(<Modal open title="Fiche" onClose={onClose}><ToolTip text="Aide"><button type="button">Info</button></ToolTip></Modal>);
+    const trigger = screen.getByRole('button', { name: 'Info' });
+    act(() => trigger.focus());
+    fireEvent.focus(trigger);
+    expect(screen.getByRole('tooltip')).toBeVisible();
+    fireEvent.keyDown(trigger, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(trigger, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
