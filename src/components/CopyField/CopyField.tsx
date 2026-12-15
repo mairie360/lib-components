@@ -39,11 +39,11 @@ export function CopyField({ label, value, display, copyLabel = 'Copier', copiedL
     if (!done) selectContent(valueRef.current);
   };
   return (
-    <div {...props} {...componentMarker('CopyField', props)} className={`flex min-w-0 flex-col ${className}`.trim()} style={{ gap: 'var(--mairie-space-xs)', ...style }}>
-      <span id={labelId} className={hideLabel ? 'sr-only' : 'font-medium text-[var(--mairie-text)]'} style={hideLabel ? undefined : { fontSize: 'var(--mairie-text-m)' }}>{label}</span>
-      <div className="flex min-w-0 items-center border border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)]" style={{ gap: 'var(--mairie-space-s)', borderRadius: 'var(--mairie-radius-m)', padding: 'var(--mairie-space-xs) var(--mairie-space-xs) var(--mairie-space-xs) var(--mairie-space-s)' }}>
-        <code ref={valueRef} aria-labelledby={labelId} className="min-w-0 flex-1 select-all break-all font-mono text-[var(--mairie-text)]" style={{ fontSize: 'var(--mairie-text-m)' }}>{display ?? value}</code>
-        {copied ? <span aria-hidden="true" className="shrink-0 font-medium text-[var(--mairie-success-text)]" style={{ fontSize: 'var(--mairie-text-s)' }}>{copiedLabel}</span> : null}
+    <div {...props} {...componentMarker('CopyField', props)} className={`flex min-w-0 flex-col ${className} gap-[var(--mairie-space-xs)]`.trim()} style={style}>
+      <span id={labelId} className={hideLabel ? 'sr-only' : 'font-medium text-[var(--mairie-text)] text-[length:var(--mairie-text-m)]'}>{label}</span>
+      <div className="flex min-w-0 items-center border border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)] gap-[var(--mairie-space-s)] rounded-[var(--mairie-radius-m)] p-[var(--mairie-space-xs)_var(--mairie-space-xs)_var(--mairie-space-xs)_var(--mairie-space-s)]">
+        <code ref={valueRef} aria-labelledby={labelId} className="min-w-0 flex-1 select-all break-all font-mono text-[var(--mairie-text)] text-[length:var(--mairie-text-m)]">{display ?? value}</code>
+        {copied ? <span aria-hidden="true" className="shrink-0 font-medium text-[var(--mairie-success-text)] text-[length:var(--mairie-text-s)]">{copiedLabel}</span> : null}
         <IconButton icon={copied ? Check : Copy} label={copyLabel} size="s" onClick={() => { void handleCopy(); }} />
       </div>
       <span role="status" aria-live="polite" className="sr-only">{copied ? copiedLabel : refused ? 'Copie impossible : le texte est sélectionné, copiez-le avec Ctrl+C.' : ''}</span>

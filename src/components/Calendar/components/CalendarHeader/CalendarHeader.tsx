@@ -26,16 +26,16 @@ const navClass = 'shrink-0 rounded-[var(--mairie-radius-s)] text-[var(--mairie-t
 /** Title and arrows of Calendar (MAIR-1099): the title zooms out (days → months → years → days). */
 export function CalendarHeader({ title, titleLabel, zoomOut, previousLabel, nextLabel, previousDisabled, nextDisabled, onTitle, onPrevious, onNext }: CalendarHeaderProps) {
   return (
-    <div className="flex items-center justify-between" style={{ gap: 4, marginBottom: 4 }}>
-      <button type="button" onClick={onTitle} aria-label={titleLabel} className={`${navClass} inline-flex items-center gap-1 font-semibold tabular-nums`} style={{ height: 32, paddingInline: '10px 8px', fontSize: 'var(--mairie-text-m)' }}>
+    <div className="flex items-center justify-between gap-[4px] mb-[4px]">
+      <button type="button" onClick={onTitle} aria-label={titleLabel} className={`${navClass} inline-flex items-center gap-1 font-semibold tabular-nums h-[32px] px-[10px_8px] text-[length:var(--mairie-text-m)]`}>
         <span className="inline-block first-letter:uppercase">{title}</span>
         <Icon icon={ChevronDown} size="s" className={`text-[var(--mairie-muted)] transition-transform duration-[var(--mairie-motion-fast)] ${zoomOut ? '' : 'rotate-180'}`} />
       </button>
-      <span className="flex" style={{ gap: 2 }}>
-        <button type="button" onClick={onPrevious} disabled={previousDisabled} aria-label={previousLabel} title={previousLabel} className={`${navClass} grid place-items-center`} style={{ width: 32, height: 32 }}>
+      <span className="flex gap-[2px]">
+        <button type="button" onClick={onPrevious} disabled={previousDisabled} aria-label={previousLabel} title={previousLabel} className={`${navClass} grid place-items-center w-[32px] h-[32px]`}>
           <Icon icon={ChevronLeft} size="s" />
         </button>
-        <button type="button" onClick={onNext} disabled={nextDisabled} aria-label={nextLabel} title={nextLabel} className={`${navClass} grid place-items-center`} style={{ width: 32, height: 32 }}>
+        <button type="button" onClick={onNext} disabled={nextDisabled} aria-label={nextLabel} title={nextLabel} className={`${navClass} grid place-items-center w-[32px] h-[32px]`}>
           <Icon icon={ChevronRight} size="s" />
         </button>
       </span>

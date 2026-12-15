@@ -22,9 +22,9 @@ import type { ToastOptions } from '@mairie360/lib-components/primitives';
 | `elearning` | Course catalog and details |
 | `shell` | Page shell and navigation |
 | `next` | Server session operations only: bounded BFF proxy, Login-owned refresh and logout, peer `refresh` / `resume` handlers, cookies |
-| `guard` | Page guard and CSP for `middleware.ts` (data routes answer JSON 401, documents resume locally) |
+| `guard` | Page guard and CSP for `middleware.ts` (data routes answer JSON 401, documents resume locally); sets `Reporting-Endpoints` for the policy's `report-to` (`/api/csp-report` by default, `cspReportPath`) |
 | `browser` | Same-origin `sessionFetch`: one shared refresh and one replay after a 401 |
-| `shared` | Validated front URLs, CSP, display-only JWT role, instance civil dates (no React, no Next) |
+| `shared` | Validated front URLs, CSP (`style-src-attr 'none'`: no inline style attribute; violations reported to `/api/csp-report`, `buildReportingEndpoints`), display-only JWT role, instance civil dates (no React, no Next) |
 | `react` | Client providers: display role, instance time zone, `useModalFocusScope` |
 | `theme` | Appearance preference cookie and sync (no React, no Next) |
 

@@ -32,6 +32,9 @@ export interface KanbanColumnProps extends Omit<React.HTMLAttributes<HTMLElement
   footer?: React.ReactNode;
 }
 
+/** Duration of the fold animation. */
+const UNFOLD_MS = 280;
+
 /**
  * A column of a kanban board (MAIR-1130, Figma `Base/KanbanColumn`): StatusPill title, count, « + », fold
  * button and the cards. Folding keeps the header and the width; the content folds up (rows 1fr → 0fr and
@@ -46,6 +49,17 @@ export function KanbanColumn({
   const folded = collapsible && (collapsed ?? ownCollapsed);
   const toggle = () => { const next = !folded; if (collapsed === undefined) setOwnCollapsed(next); onCollapsedChange?.(next); };
   const empty = React.Children.toArray(children).length === 0;
+  // The content only clips its overflow while folded or unfolding: open, a card text enlarged to 200 % or
+  // spaced out stays readable instead of being cut by the column (RGAA 10.4 / 10.12).
+  const [wasFolded, setWasFolded] = React.useState(folded);
+  const [unfolding, setUnfolding] = React.useState(false);
+  if (wasFolded !== folded) { setWasFolded(folded); setUnfolding(!folded); }
+  React.useEffect(() => {
+    if (!unfolding) return undefined;
+    const timer = setTimeout(() => setUnfolding(false), UNFOLD_MS);
+    return () => clearTimeout(timer);
+  }, [unfolding]);
+  const clipped = folded || unfolding;
   return (
     <section
       {...props}
@@ -53,13 +67,13 @@ export function KanbanColumn({
       aria-labelledby={titleId}
       data-collapsed={folded || undefined}
       data-drop-active={dropActive || undefined}
-      className={`flex min-w-0 flex-col border bg-[var(--mairie-surface-raised)] transition-colors motion-reduce:transition-none ${dropActive ? 'border-dashed border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)]' : 'border-[var(--mairie-border)]'} ${className}`.trim()}
-      style={{ borderRadius: 'var(--mairie-radius-l)', padding: 'var(--mairie-space-s)', gap: folded ? 0 : 'var(--mairie-space-s)', ...style }}
+      className={`flex min-w-0 flex-col border bg-[var(--mairie-surface-raised)] transition-colors motion-reduce:transition-none ${dropActive ? 'border-dashed border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)]' : 'border-[var(--mairie-border)]'} ${className} rounded-[var(--mairie-radius-l)] p-[var(--mairie-space-s)] ${folded ? 'gap-[0px]' : 'gap-[var(--mairie-space-s)]'}`.trim()}
+      style={style}
     >
-      <header className="flex items-center" style={{ gap: 'var(--mairie-space-s)', padding: '2px 4px' }}>
-        <h3 id={titleId} className="m-0 flex min-w-0 items-center" style={{ gap: 'var(--mairie-space-s)' }}>
+      <header className="flex items-center gap-[var(--mairie-space-s)] p-[2px_4px]">
+        <h3 id={titleId} className="m-0 flex min-w-0 items-center gap-[var(--mairie-space-s)]">
           <StatusPill tone={tone} label={title} size="s" />
-          {count !== undefined ? <span className="tabular-nums text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-s)' }}><span className="sr-only">, </span>{count}<span className="sr-only"> {count > 1 ? 'cartes' : 'carte'}</span></span> : null}
+          {count !== undefined ? <span className="tabular-nums text-[var(--mairie-muted)] text-[length:var(--mairie-text-s)]"><span className="sr-only">, </span>{count}<span className="sr-only"> {count > 1 ? 'cartes' : 'carte'}</span></span> : null}
         </h3>
         <span className="flex-1" />
         {onAdd ? <IconButton icon={Plus} label={`Ajouter dans ${title}`} size="s" onClick={onAdd} /> : null}
@@ -72,21 +86,20 @@ export function KanbanColumn({
             onClick={toggle}
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--mairie-muted)] hover:bg-[var(--mairie-surface)] hover:text-[var(--mairie-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]"
           >
-            <Icon icon={ChevronDown} size="s" className="transition-transform motion-reduce:transition-none" style={{ transform: folded ? 'rotate(-90deg)' : 'none', transitionDuration: '280ms', transitionTimingFunction: 'var(--mairie-ease-standard)' }} />
+            <Icon icon={ChevronDown} size="s" className={`transition-transform motion-reduce:transition-none ${folded ? '[transform:rotate(-90deg)]' : '[transform:none]'} duration-[280ms] ease-[var(--mairie-ease-standard)]`} />
           </button>
         ) : null}
       </header>
-      {dropActive ? <p role="status" className="m-0 text-center font-medium text-[var(--mairie-accent)]" style={{ fontSize: 'var(--mairie-text-s)' }}>Déposez ici</p> : null}
+      {dropActive ? <p role="status" className="m-0 text-center font-medium text-[var(--mairie-accent)] text-[length:var(--mairie-text-s)]">Déposez ici</p> : null}
       <div
         id={contentId}
         data-kanban-content
         aria-hidden={folded || undefined}
         inert={folded || undefined}
-        className="grid transition-[grid-template-rows,opacity] motion-reduce:transition-none"
-        style={{ gridTemplateRows: folded ? '0fr' : '1fr', opacity: folded ? 0 : 1, transitionDuration: '280ms', transitionTimingFunction: 'var(--mairie-ease-standard)' }}
+        className={`grid transition-[grid-template-rows,opacity] motion-reduce:transition-none ${folded ? 'grid-rows-[0fr]' : 'grid-rows-[1fr]'} ${folded ? 'opacity-[0]' : 'opacity-[1]'} duration-[280ms] ease-[var(--mairie-ease-standard)]`}
       >
-        <div className="flex min-h-0 flex-col overflow-hidden" style={{ gap: 'var(--mairie-space-s)' }}>
-          {empty ? <p className="m-0 py-4 text-center text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-s)' }}>{emptyLabel}</p> : children}
+        <div data-clipped={clipped || undefined} className={`flex min-h-0 flex-col gap-[var(--mairie-space-s)] ${clipped ? 'overflow-hidden' : ''}`.trim()}>
+          {empty ? <p className="m-0 py-4 text-center text-[var(--mairie-muted)] text-[length:var(--mairie-text-s)]">{emptyLabel}</p> : children}
           {footer}
         </div>
       </div>

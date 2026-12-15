@@ -18,7 +18,7 @@ export interface PendingFeatureNoticeProps extends Omit<React.HTMLAttributes<HTM
 export const PendingFeatureNotice = ({ feature, title, description = 'Cette fonctionnalité sera disponible dans une prochaine version.', className = '', style, ...props }: PendingFeatureNoticeProps) => {
   const titleId = useId();
   return (
-    <section {...props} {...componentMarker('PendingFeatureNotice', props)} aria-labelledby={titleId} data-feature={feature} className={`flex flex-col items-center gap-2 rounded-lg border border-dashed border-[var(--mairie-control-border)] bg-[var(--mairie-surface-raised)] text-center ${className}`.trim()} style={{ padding: 'var(--mairie-space-l)', borderRadius: 'var(--mairie-radius-l)', ...style }}>
+    <section {...props} {...componentMarker('PendingFeatureNotice', props)} aria-labelledby={titleId} data-feature={feature} className={`flex flex-col items-center gap-2 rounded-lg border border-dashed border-[var(--mairie-control-border)] bg-[var(--mairie-surface-raised)] text-center ${className} p-[var(--mairie-space-l)] rounded-[var(--mairie-radius-l)]`.trim()} style={style}>
       <span className="text-[var(--mairie-muted)]"><Icon icon={Construction} size="l" /></span>
       <PanelTitle id={titleId}>{title ?? (feature ? `${feature} : bientôt disponible` : 'Bientôt disponible')}</PanelTitle>
       <Help>{description}</Help>
