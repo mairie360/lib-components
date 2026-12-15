@@ -26,7 +26,7 @@ function safeDestination(value: string | undefined) {
 /**
  * Desktop navigation of the shared shell (MAIR-548, Figma `DesktopNavigation`).
  * It rests collapsed at 72 px (logo and module icons) and opens to 248 px in 280 ms, labels
- * fading in with a delay (MAIR-1092), while the pointer is over it or keyboard focus is inside it (a click
+ * fading in with a delay (MAIR-1092), once the pointer moves over it (MAIR-1423) or while keyboard focus is inside it (a click
  * focuses a command without keeping the band open once the pointer leaves). The open band
  * overlays the module and keeps its resting footprint, so the module never moves (MAIR-1423).
  * Mobile navigation stays in AppShell.
@@ -60,7 +60,11 @@ export function DesktopNavigation({ activeItem = 'dashboard', isAdmin = false, h
   const brandLabel = sidebarProps?.brandLabel?.trim();
 
   return <aside {...componentMarker('DesktopNavigation')} ref={asideRef} className="app-desktop-navigation" aria-label="Navigation principale" data-expanded={expanded} inert={inactive}
-    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+    // MAIR-1423: only a pointer that moves over the band opens it. Chrome also sends `mouseover` /
+    // `mouseenter` (without any move) to a pointer that never moved, parked at 0,0, each time the
+    // layout changes; that opened the band over the module and held it open, covering what a click
+    // was about to reach.
+    onPointerMove={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
     onPointerDownCapture={() => { pointerPressed.current = true; }} onMouseDownCapture={() => { pointerPressed.current = true; }}
     onKeyDownCapture={() => { pointerPressed.current = false; setFocused(true); }}
     onFocus={() => { setFocused(!pointerPressed.current); pointerPressed.current = false; }} onBlur={leaveFocus}>

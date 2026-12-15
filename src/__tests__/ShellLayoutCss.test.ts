@@ -47,6 +47,15 @@ describe('MAIR-548 shared shell stylesheet', () => {
     expect(transition).toEqual(['width 280ms var(--mairie-ease-standard)', 'margin-right 280ms var(--mairie-ease-standard)']);
   });
 
+  it('MAIR-1423 lays the open brand and menu out at the open width at once, so the commands never move while the band animates', () => {
+    const inner = desktop.match(/body\.mairie-ui \.app-desktop-navigation:is\(\[data-expanded="true"\], :has\(:focus-visible\)\) > :is\(\.app-navigation-brand, nav\) \{([^}]*)\}/);
+    expect(inner).not.toBeNull();
+    // The open width minus the band's 1px right border: the content fills the open band exactly.
+    expect(inner![1]).toContain(`min-width: calc(${rem(open(), 'width')}rem - 1px);`);
+    // Not while the band rests: the resting commands keep their own size (no min-width on the resting rule).
+    expect(desktop).not.toMatch(/\.app-desktop-navigation > :is\(\.app-navigation-brand, nav\) \{[^}]*min-width/);
+  });
+
   it('MAIR-1423 overlays the module from the row (above it, still in the flow, no shell padding)', () => {
     expect(resting()).toContain('position: relative');
     expect(resting()).toMatch(/z-index: 25;/);
