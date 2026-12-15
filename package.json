@@ -119,7 +119,7 @@
       "basic-ftp": "6.2.6"
     },
     "postcss": "$postcss",
-    "puppeteer-core": "25.19.0",
+    "puppeteer-core": "26.1.0",
     "qs": "6.17.2",
     "storybook": "$storybook",
     "tmp": "0.2.7",
