@@ -145,10 +145,9 @@ export function DateRangePicker({
             id={popoverId}
             role="dialog"
             aria-label={`${label} : choisir une période`}
-            className="mairie-popover-in absolute left-0 z-[45] rounded-[var(--mairie-radius-l)] border border-[var(--mairie-border)] bg-[var(--mairie-surface)]"
-            style={{ top: 'calc(100% + 6px)', padding: 12, boxShadow: 'var(--mairie-shadow-pop)', maxWidth: 'calc(100vw - 32px)' }}
+            className="mairie-popover-in absolute left-0 z-[45] rounded-[var(--mairie-radius-l)] border border-[var(--mairie-border)] bg-[var(--mairie-surface)] top-[calc(100%_+_6px)] p-[12px] shadow-[var(--mairie-shadow-pop)] max-w-[calc(100vw_-_32px)]"
           >
-            <div className="flex flex-col sm:flex-row" style={{ gap: 12 }}>
+            <div className="flex flex-col sm:flex-row gap-[12px]">
               {list.length ? (
                 <RangePresets
                   presets={list}

@@ -24,12 +24,12 @@ describe('MAIR-1105 PageHero', () => {
       />,
     );
     const band = screen.getByRole('region', { name: 'Camille Martin' });
-    expect(band.style.boxShadow).toBe('var(--mairie-shadow-pop)');
+    expect(band).toHaveClass('shadow-[var(--mairie-shadow-pop)]');
     expect(band.className).toContain('bg-[var(--mairie-hero-background)]');
     expect(screen.getByRole('heading', { level: 1, name: 'Camille Martin' })).toBeInTheDocument();
     expect(screen.getByText('Mon compte')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Double authentification\s*Activée$/ })).toHaveAttribute('href', '/securite');
-    expect(container.querySelector('[data-dot="success"]')).toHaveStyle({ background: 'var(--mairie-hero-dot-success)' });
+    expect(container.querySelector('[data-dot="success"]')).toHaveClass('bg-[var(--mairie-hero-dot-success)]');
     await user.click(screen.getByRole('button', { name: /^Sessions actives\s*3$/ }));
     expect(open).toHaveBeenCalledTimes(1);
     expect((await axe(container)).violations).toEqual([]);
@@ -58,7 +58,7 @@ describe('MAIR-1105 PageHero', () => {
       </>} />,
     );
     for (const tile of container.querySelectorAll('[data-m360-component="PageHeroStat"]')) expect(tile).not.toHaveAttribute('aria-label');
-    expect(screen.getByText('Double authentification')).toHaveStyle({ fontSize: 'var(--mairie-text-s)' });
+    expect(screen.getByText('Double authentification')).toHaveClass('text-[length:var(--mairie-text-s)]');
     expect((await axe(container, { rules: { 'label-content-name-mismatch': { enabled: true } } })).violations).toEqual([]);
   });
 });

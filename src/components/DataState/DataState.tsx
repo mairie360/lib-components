@@ -35,7 +35,7 @@ const defaults: Record<DataStateKind, { title: string; description: string }> = 
   unavailable: { title: 'Service indisponible.', description: 'Les données n’ont pas pu être chargées. Réessayez dans un instant.' },
   error: { title: 'Une erreur est survenue.', description: 'L’action n’a pas pu être effectuée. Réessayez ou contactez le support.' },
 };
-const padding: Record<DataStateSize, string> = { s: 'var(--mairie-space-m)', m: 'var(--mairie-space-l)', l: 'var(--mairie-space-xl)' };
+const padding: Record<DataStateSize, string> = { s: 'p-[var(--mairie-space-m)]', m: 'p-[var(--mairie-space-l)]', l: 'p-[var(--mairie-space-xl)]' };
 
 /**
  * The one block for a data area without content: loading, empty, unavailable, error
@@ -43,7 +43,7 @@ const padding: Record<DataStateSize, string> = { s: 'var(--mairie-space-m)', m: 
  * MAIR-1098: loading shows three rising dots; empty at m and l shows the town hall illustration
  * (an icon at s). Animations are cut under prefers-reduced-motion.
  */
-export const DataState = ({ state, title, description, size = 'm', onRetry, onCreate, createLabel, action, className = '', style, ...props }: DataStateProps) => {
+export const DataState = ({ state, title, description, size = 'm', onRetry, onCreate, createLabel, action, className = '', ...props }: DataStateProps) => {
   const titleId = useId();
   const text = defaults[state];
   const heading = title ?? text.title;
@@ -52,7 +52,7 @@ export const DataState = ({ state, title, description, size = 'm', onRetry, onCr
   const button = action ?? (state === 'empty' && onCreate ? <CreateButton label={createLabel} onClick={onCreate} size={size} /> : (state === 'unavailable' || state === 'error') && onRetry ? <RetryButton onClick={onRetry} size={size} /> : null);
   if (state === 'loading') {
     return (
-      <div {...props} {...componentMarker('DataState', props)} role="status" aria-live="polite" data-state={state} data-size={size} className={`flex flex-col items-center justify-center gap-3 ${className}`.trim()} style={{ padding: padding[size], ...style }}>
+      <div {...props} {...componentMarker('DataState', props)} role="status" aria-live="polite" data-state={state} data-size={size} className={`flex flex-col items-center justify-center gap-3 ${padding[size]} ${className}`.trim()}>
         <LoadingMessage message={heading} />
         <LoadingDots size={size} />
       </div>
@@ -61,7 +61,7 @@ export const DataState = ({ state, title, description, size = 'm', onRetry, onCr
   const tone = state === 'error' ? 'danger' : state === 'unavailable' ? 'warning' : 'muted';
   const glyph = state === 'empty' ? Inbox : state === 'unavailable' ? CloudOff : TriangleAlert;
   return (
-    <section {...props} {...componentMarker('DataState', props)} aria-labelledby={titleId} data-state={state} data-size={size} className={`flex flex-col items-center gap-2 text-center ${className}`.trim()} style={{ padding: padding[size], ...style }}>
+    <section {...props} {...componentMarker('DataState', props)} aria-labelledby={titleId} data-state={state} data-size={size} className={`flex flex-col items-center gap-2 text-center ${padding[size]} ${className}`.trim()}>
       {state === 'empty' && size !== 's'
         ? <EmptyIllustration size={size} />
         : <span className={tone === 'danger' ? 'text-[var(--mairie-error-text)]' : tone === 'warning' ? 'text-[var(--mairie-warning-text)]' : 'text-[var(--mairie-muted)]'}><Icon icon={glyph} size={iconSize} /></span>}

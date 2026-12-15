@@ -93,8 +93,8 @@ export function NotificationList({
   );
 
   const toolbar = (
-    <div className="flex flex-col" style={{ gap: 'var(--mairie-space-s)', padding: variant === 'drawer' ? '0 0 var(--mairie-space-s)' : 'var(--mairie-space-m) var(--mairie-space-m) var(--mairie-space-s)' }}>
-      <div className="flex items-center" style={{ gap: 'var(--mairie-space-s)' }}>
+    <div className={`flex flex-col gap-[var(--mairie-space-s)] ${variant === 'drawer' ? 'p-[0_0_var(--mairie-space-s)]' : 'p-[var(--mairie-space-m)_var(--mairie-space-m)_var(--mairie-space-s)]'}`}>
+      <div className="flex items-center gap-[var(--mairie-space-s)]">
         {variant === 'drawer' ? null : <PanelTitle id={titleId} as="h2" className="m-0">{title}</PanelTitle>}
         <Counter value={unread.length} max={99} label={`${unread.length} notification${unread.length > 1 ? 's' : ''} non lue${unread.length > 1 ? 's' : ''}`} />
         <span className="flex-1" />
@@ -126,10 +126,8 @@ export function NotificationList({
       {...componentMarker('NotificationList', props)}
       aria-labelledby={titleId}
       data-variant={variant}
-      className={`flex min-w-0 flex-col overflow-hidden border border-[var(--mairie-border)] bg-[var(--mairie-surface)] text-[var(--mairie-text)] ${className}`.trim()}
-      style={variant === 'panel'
-        ? { width: 360, maxWidth: 'calc(100vw - 32px)', maxHeight: 520, borderRadius: 'var(--mairie-radius-l)', boxShadow: 'var(--mairie-shadow-pop)', ...style }
-        : { width: '100%', borderRadius: 'var(--mairie-radius-l)', ...style }}
+      className={`flex min-w-0 flex-col overflow-hidden border border-[var(--mairie-border)] bg-[var(--mairie-surface)] text-[var(--mairie-text)] rounded-[var(--mairie-radius-l)] ${variant === 'panel' ? 'w-[360px] max-w-[calc(100vw_-_32px)] max-h-[520px] shadow-[var(--mairie-shadow-pop)]' : 'w-full'} ${className}`.trim()}
+      style={style}
     >
       {toolbar}
       {body}

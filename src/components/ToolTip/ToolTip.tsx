@@ -68,7 +68,7 @@ export const ToolTip = ({ text, children, placement = 'top', align = 'start', ..
         data-align={align}
         className={`absolute z-50 ${placement === 'bottom' ? 'top-full pt-2' : 'bottom-full pb-2'} ${align === 'end' ? 'right-0' : 'left-0'}`}
       >
-        <div className="mairie-tooltip-bubble whitespace-nowrap bg-[var(--mairie-neutral-action)] font-medium text-[var(--mairie-on-neutral)] shadow-lg" style={{ padding: '6px 10px', borderRadius: 'var(--mairie-radius-s)', fontSize: 13 }}>{text}</div>
+        <div className="mairie-tooltip-bubble whitespace-nowrap bg-[var(--mairie-neutral-action)] font-medium text-[var(--mairie-on-neutral)] shadow-lg p-[6px_10px] rounded-[var(--mairie-radius-s)] text-[length:13px]">{text}</div>
       </div>
     </div>
   );

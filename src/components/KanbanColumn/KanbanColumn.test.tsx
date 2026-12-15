@@ -26,7 +26,7 @@ describe('MAIR-1130 KanbanColumn', () => {
     const content = container.querySelector<HTMLElement>('[data-kanban-content]')!;
     expect(content).toHaveAttribute('aria-hidden', 'true');
     expect(content).toHaveAttribute('inert');
-    expect(content.style.gridTemplateRows).toBe('0fr');
+    expect(content).toHaveClass('grid-rows-[0fr]');
     expect(content).toHaveClass('motion-reduce:transition-none');
     expect(screen.getByRole('button', { name: 'Déplier la colonne À faire' })).toHaveAttribute('aria-expanded', 'false');
     expect((await axe(container)).violations).toEqual([]);

@@ -16,7 +16,7 @@ export interface CellGridProps {
 /** The months and years views of Calendar (MAIR-1099): twelve cells, three per row. */
 export function CellGrid({ label, cells, onPick }: CellGridProps) {
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-3" style={{ gap: 6, paddingTop: 6 }}>
+    <div role="group" aria-label={label} className="grid grid-cols-3 gap-[6px] pt-[6px]">
       {cells.map(cell => <Cell key={cell.value} {...cell} onPick={onPick} />)}
     </div>
   );

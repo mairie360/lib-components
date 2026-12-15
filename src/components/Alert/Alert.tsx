@@ -25,16 +25,16 @@ export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
 }
 
 const icons: Record<Tone, LucideIcon> = { primary: Info, secondary: Info, neutral: Info, success: CircleCheck, warning: TriangleAlert, danger: CircleX, info: Info };
-const colours: Record<Tone, { background: string; color: string; borderColor: string }> = {
-  primary: { background: 'var(--mairie-accent-surface)', color: 'var(--mairie-accent)', borderColor: 'var(--mairie-accent)' },
-  secondary: { background: 'var(--mairie-secondary-surface)', color: 'var(--mairie-secondary)', borderColor: 'var(--mairie-secondary)' },
-  neutral: { background: 'var(--mairie-surface-raised)', color: 'var(--mairie-text)', borderColor: 'var(--mairie-control-border)' },
-  success: { background: 'var(--mairie-success-surface)', color: 'var(--mairie-success-text)', borderColor: 'var(--mairie-success-text)' },
-  warning: { background: 'var(--mairie-warning-surface)', color: 'var(--mairie-warning-text)', borderColor: 'var(--mairie-warning-text)' },
-  danger: { background: 'var(--mairie-error-surface)', color: 'var(--mairie-error-text)', borderColor: 'var(--mairie-error-text)' },
-  info: { background: 'var(--mairie-info-surface)', color: 'var(--mairie-info-text)', borderColor: 'var(--mairie-info-text)' },
+const colours: Record<Tone, string> = {
+  primary: 'bg-[var(--mairie-accent-surface)] text-[var(--mairie-accent)] border-[color:var(--mairie-accent)]',
+  secondary: 'bg-[var(--mairie-secondary-surface)] text-[var(--mairie-secondary)] border-[color:var(--mairie-secondary)]',
+  neutral: 'bg-[var(--mairie-surface-raised)] text-[var(--mairie-text)] border-[color:var(--mairie-control-border)]',
+  success: 'bg-[var(--mairie-success-surface)] text-[var(--mairie-success-text)] border-[color:var(--mairie-success-text)]',
+  warning: 'bg-[var(--mairie-warning-surface)] text-[var(--mairie-warning-text)] border-[color:var(--mairie-warning-text)]',
+  danger: 'bg-[var(--mairie-error-surface)] text-[var(--mairie-error-text)] border-[color:var(--mairie-error-text)]',
+  info: 'bg-[var(--mairie-info-surface)] text-[var(--mairie-info-text)] border-[color:var(--mairie-info-text)]',
 };
-const padding: Record<AlertSize, string> = { s: 'var(--mairie-space-s)', m: 'var(--mairie-space-m)', l: 'var(--mairie-space-l)' };
+const padding: Record<AlertSize, string> = { s: 'p-[var(--mairie-space-s)]', m: 'p-[var(--mairie-space-m)]', l: 'p-[var(--mairie-space-l)]' };
 
 /**
  * In-page banner at the place of its subject, kept while the situation lasts
@@ -42,21 +42,20 @@ const padding: Record<AlertSize, string> = { s: 'var(--mairie-space-s)', m: 'var
  * Prefer `ErrorAlert`, `WarningAlert`, `InfoAlert`, `SuccessAlert`, `UnavailableAlert`.
  */
 export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
-  { title, description, tone = 'info', size = 'm', icon, actionLabel, onAction, onDismiss, dismissLabel = 'Fermer le message', className = '', style, ...props }, ref,
+  { title, description, tone = 'info', size = 'm', icon, actionLabel, onAction, onDismiss, dismissLabel = 'Fermer le message', className = '', ...props }, ref,
 ) {
   const textSize: Size = size === 'l' ? 'm' : 's';
   return (
     <div {...props} {...componentMarker('Alert', props)} ref={ref} role={props.role ?? (tone === 'danger' ? 'alert' : 'status')} data-tone={tone} data-size={size}
-      className={`flex items-start gap-3 border-l-4 ${className}`.trim()}
-      style={{ padding: padding[size], borderRadius: 'var(--mairie-radius-m)', ...colours[tone], ...style }}>
+      className={`flex items-start gap-3 border-l-4 rounded-[var(--mairie-radius-m)] ${padding[size]} ${colours[tone]} ${className}`.trim()}>
       <span className="shrink-0 pt-0.5"><Icon icon={icon ?? icons[tone]} size={size === 'l' ? 'l' : 'm'} /></span>
       <div className="min-w-0 flex-1">
-        <PanelTitle as="p" size={textSize} style={{ color: 'inherit' }}>{title}</PanelTitle>
-        {description && <Body size={textSize} className="mt-0.5" style={{ color: 'inherit' }}>{description}</Body>}
+        <PanelTitle tone="inherit" as="p" size={textSize}>{title}</PanelTitle>
+        {description && <Body size={textSize} tone="inherit" className="mt-0.5">{description}</Body>}
         {actionLabel && onAction && <div className="mt-2"><Button variant="outline" tone={tone} size="s" label={actionLabel} onClick={onAction} /></div>}
       </div>
       {onDismiss && (
-        <button type="button" aria-label={dismissLabel} onClick={onDismiss} className="inline-flex shrink-0 items-center justify-center rounded-md p-1 opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]" style={{ color: 'inherit' }}>
+        <button type="button" aria-label={dismissLabel} onClick={onDismiss} className="inline-flex shrink-0 items-center justify-center rounded-md p-1 opacity-80 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] text-inherit">
           <Icon icon={X} size="s" />
         </button>
       )}

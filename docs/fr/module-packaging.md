@@ -22,9 +22,9 @@ import type { ToastOptions } from '@mairie360/lib-components/primitives';
 | `elearning` | Catalogue et détails des formations |
 | `shell` | Structure de page et navigation |
 | `next` | Opérations de session côté serveur uniquement : proxy borné vers le BFF, renouvellement et déconnexion pilotés par Login, handlers `refresh` / `resume` des fronts pairs, cookies |
-| `guard` | Garde des pages et CSP pour `middleware.ts` (les routes de données répondent 401 en JSON, les pages reprennent localement) |
+| `guard` | Garde des pages et CSP pour `middleware.ts` (les routes de données répondent 401 en JSON, les pages reprennent localement) ; pose `Reporting-Endpoints` pour le `report-to` de la politique (`/api/csp-report` par défaut, `cspReportPath`) |
 | `browser` | `sessionFetch` de même origine : un seul renouvellement partagé et une seule nouvelle tentative après un 401 |
-| `shared` | URLs des fronts validées, CSP, rôle d’affichage lu dans le JWT, dates civiles de l’instance (sans React ni Next) |
+| `shared` | URLs des fronts validées, CSP (`style-src-attr 'none'` : aucun attribut style en ligne ; violations remontées à `/api/csp-report`, `buildReportingEndpoints`), rôle d’affichage lu dans le JWT, dates civiles de l’instance (sans React ni Next) |
 | `react` | Fournisseurs client : rôle d’affichage, fuseau de l’instance, `useModalFocusScope` |
 | `theme` | Cookie et synchronisation des préférences d’apparence (sans React ni Next) |
 

@@ -253,9 +253,12 @@ body.mairie-ui [class~="bg-[#F5F3F0]"] { background: var(--mairie-background); c
 body.mairie-ui main :is([class~="bg-white"], [class~="bg-card"]) { background: var(--mairie-surface); }
 body.mairie-ui main :is([class~="text-[#172033]"], [class~="text-[#243041]"], [class~="text-gray-800"]) { color: var(--mairie-text); }
 body.mairie-ui main :is([class~="text-[#687385]"], [class~="text-[#64748b]"], [class~="text-muted-foreground"]) { color: var(--mairie-muted); }
-body.mairie-ui main h1 { font-size: 36px; line-height: 1.2; font-weight: 750; letter-spacing: -0.02em; }
+/* A library Text sets its own size, line height and colour (classes, no inline style since the CSP drops
+   style-src-attr 'unsafe-inline'): the legacy heading and subtitle rules below leave them alone. */
+body.mairie-ui main h1 { font-weight: 750; letter-spacing: -0.02em; }
+body.mairie-ui main h1:not([data-m360-component~="Text"]) { font-size: 36px; line-height: 1.2; }
 /* The page subtitle rule leaves PageHero alone: its subtitle sits on the slate band (on-hero-muted). */
-body.mairie-ui main h1 + p:not([data-m360-component~="PageHero"] p) { font-size: 18px; color: var(--mairie-muted); line-height: 1.5; }
+body.mairie-ui main h1 + p:not([data-m360-component~="PageHero"] p):not([data-m360-component~="Text"]) { font-size: 18px; color: var(--mairie-muted); line-height: 1.5; }
 body.mairie-ui main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
   border-color: var(--mairie-control-border);
   border-radius: 8px;
@@ -283,8 +286,8 @@ body.mairie-ui [aria-label="Navigation mobile"] [aria-label="Navigation principa
 body.mairie-ui main [class~="bg-[#00a844]"] { background: var(--mairie-success-action-background); }
 body.mairie-ui main [class~="text-[#dc2626]"] { color: var(--mairie-error-text); }
 @media (max-width: 767px) {
-  body.mairie-ui main h1 { font-size: 30px; }
-  body.mairie-ui main h1 + p:not([data-m360-component~="PageHero"] p) { font-size: 16px; }
+  body.mairie-ui main h1:not([data-m360-component~="Text"]) { font-size: 30px; }
+  body.mairie-ui main h1 + p:not([data-m360-component~="PageHero"] p):not([data-m360-component~="Text"]) { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   /* MAIR-1091: every motion token collapses, so a component bound to them never animates. */
@@ -305,9 +308,10 @@ body.mairie-ui main [class~="text-[#dc2626]"] { color: var(--mairie-error-text);
 .app-main-content { min-width: 0; }
 
 /* Brand and account rhythm of the approved direction. */
-body.mairie-ui header [data-slot="avatar"] { width: 32px; height: 32px; }
-body.mairie-ui header [data-slot="dropdown-menu"] > button { font-size: 17px; }
-body.mairie-ui header > div > button svg { width: 20px; height: 20px; }
+/* The library Avatar, Button and Icon keep their own size (formerly inline, now classes). */
+body.mairie-ui header [data-slot="avatar"]:not([data-m360-component~="Avatar"]) { width: 32px; height: 32px; }
+body.mairie-ui header [data-slot="dropdown-menu"] > button:not([data-m360-component~="Button"]) { font-size: 17px; }
+body.mairie-ui header > div > button svg:not([data-m360-component~="Icon"]) { width: 20px; height: 20px; }
 
 /* MAIR-548: shared shell (Figma AppShell / DesktopNavigation): the desktop navigation rests
  * collapsed and expands on hover or keyboard focus, pushing the module aside; one full-width
