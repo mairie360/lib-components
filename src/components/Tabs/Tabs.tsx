@@ -6,6 +6,8 @@ import type { LucideIcon } from 'lucide-react';
 import type { Size } from '@mairie360/lib-components/theme';
 import { Icon } from '../Icon';
 import { componentMarker } from '../component-marker';
+import { textSizeClass } from '../scale-classes';
+import { useCssProperties } from '../use-css-properties';
 
 export type TabsSize = Extract<Size, 's' | 'm' | 'l'>;
 export interface TabItem<Key extends string = string> { key: Key; label: string; icon?: LucideIcon; disabled?: boolean; /** Optional counter shown after the label. */ count?: number }
@@ -31,7 +33,7 @@ export interface TabsProps<Key extends string = string> extends Omit<React.HTMLA
   sticky?: boolean;
 }
 export const tabsIds = (id: string, key: string) => ({ tab: `${id}-tab-${key}`, panel: `${id}-panel-${key}` });
-const heights: Record<TabsSize, number> = { s: 36, m: 44, l: 52 };
+const heights: Record<TabsSize, string> = { s: 'h-[36px]', m: 'h-[44px]', l: 'h-[52px]' };
 
 /** Position of the sliding pill, measured on the selected tab. */
 type Indicator = { left: number; width: number };
@@ -48,6 +50,8 @@ export function Tabs<Key extends string = string>({ label, items, value, onChang
   const pill = variant === 'pill';
   const listRef = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState<Indicator | null>(null);
+  // The sliding pill follows the measured tab: set through the CSSOM.
+  const indicatorRef = useCssProperties<HTMLSpanElement>({ left: indicator?.left, width: indicator?.width });
   useIsomorphicLayoutEffect(() => {
     if (!pill) return undefined;
     const measure = () => {
@@ -74,28 +78,26 @@ export function Tabs<Key extends string = string>({ label, items, value, onChang
     <div {...props} {...componentMarker('Tabs', props)} id={idProp ? `${idProp}-tabs` : undefined} data-size={size} data-variant={variant} data-sticky={(pill && sticky) || undefined}
       className={`${pill && sticky ? 'sticky top-0 z-10' : ''} ${className}`.trim() || undefined} style={style}>
       <div ref={listRef} role="tablist" aria-label={label}
-        className={pill ? 'relative flex max-w-full overflow-x-auto border border-[var(--mairie-border)] bg-[var(--mairie-surface)] shadow-md' : 'flex flex-wrap gap-1 border-b border-[var(--mairie-border)]'}
-        style={pill ? { padding: 6, gap: 4, borderRadius: 'var(--mairie-radius-l)' } : undefined}>
+        className={pill ? 'relative flex max-w-full gap-[4px] overflow-x-auto rounded-[var(--mairie-radius-l)] border border-[var(--mairie-border)] bg-[var(--mairie-surface)] p-[6px] shadow-md' : 'flex flex-wrap gap-1 border-b border-[var(--mairie-border)]'}>
         {pill && indicator && (
-          <span aria-hidden="true" data-indicator="" className="pointer-events-none absolute border border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)]"
-            style={{ top: 6, bottom: 6, left: indicator.left, width: indicator.width, borderRadius: 'var(--mairie-radius-m)', transitionProperty: 'left, width', transitionDuration: 'var(--mairie-motion-base)', transitionTimingFunction: 'var(--mairie-ease-standard)' }} />
+          <span ref={indicatorRef} aria-hidden="true" data-indicator="" className="pointer-events-none absolute inset-y-[6px] rounded-[var(--mairie-radius-m)] border border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)] transition-[left,width] duration-[var(--mairie-motion-base)] ease-[var(--mairie-ease-standard)]" />
         )}
         {items.map((item, index) => {
           const selected = item.key === value;
           const look = pill
             ? `relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap border font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${selected ? `text-[var(--mairie-accent)] ${indicator ? 'border-transparent' : 'border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)]'}` : 'border-transparent text-[var(--mairie-muted)] hover:text-[var(--mairie-text)]'}`
             : `-mb-px inline-flex items-center gap-2 border-b-2 px-3 font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-[var(--mairie-accent)] text-[var(--mairie-accent)]' : 'border-transparent text-[var(--mairie-muted)] hover:text-[var(--mairie-text)]'}`;
-          const box: React.CSSProperties = pill
-            ? { height: 38, paddingInline: 14, borderRadius: 'var(--mairie-radius-m)', fontSize: `var(--mairie-text-${size})` }
-            : { height: heights[size], fontSize: `var(--mairie-text-${size})` };
+          const box = pill
+            ? `h-[38px] px-[14px] rounded-[var(--mairie-radius-m)] ${textSizeClass[size]}`
+            : `${heights[size]} ${textSizeClass[size]}`;
           return (
             <button key={item.key} id={tabId(item.key)} role="tab" type="button" aria-selected={selected} aria-controls={panels || (hostPanel && selected) ? panelId(item.key) : undefined} tabIndex={selected ? 0 : -1} disabled={item.disabled}
               onClick={() => onChange(item.key)}
               onKeyDown={event => { if (event.key === 'ArrowRight') { event.preventDefault(); move(index, 1); } if (event.key === 'ArrowLeft') { event.preventDefault(); move(index, -1); } if (event.key === 'Home') { event.preventDefault(); edge(false); } if (event.key === 'End') { event.preventDefault(); edge(true); } }}
-              className={look} style={box}>
+              className={`${look} ${box}`}>
               {item.icon && <Icon icon={item.icon} size={size} />}
               {item.label}
-              {typeof item.count === 'number' && <span data-tab-count="" className="rounded-full border border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)] font-semibold text-[var(--mairie-muted)]" style={{ fontSize: 12, lineHeight: '18px', paddingInline: 7 }}>{item.count}</span>}
+              {typeof item.count === 'number' && <span data-tab-count="" className="rounded-full border border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)] font-semibold text-[var(--mairie-muted)] text-[length:12px] leading-[18px] px-[7px]">{item.count}</span>}
             </button>
           );
         })}

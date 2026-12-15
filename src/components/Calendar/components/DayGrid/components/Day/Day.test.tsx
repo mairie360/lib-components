@@ -26,10 +26,10 @@ describe('MAIR-1099 Day', () => {
 
   it('paints the period band and a dot for events', () => {
     const { rerender } = render(<Day {...props({ rangePosition: 'start', hasEvent: true })} />);
-    expect(screen.getByRole('gridcell').style.background).toContain('linear-gradient');
+    expect(screen.getByRole('gridcell').className).toContain('bg-[linear-gradient(');
     expect(button().querySelector('[data-event-dot]')).toHaveClass('bg-[var(--mairie-on-action)]');
     rerender(<Day {...props({ rangePosition: 'middle', hasEvent: true })} />);
-    expect(screen.getByRole('gridcell').style.background).toBe('var(--mairie-accent-surface)');
+    expect(screen.getByRole('gridcell')).toHaveClass('bg-[var(--mairie-accent-surface)]');
     expect(button().querySelector('[data-event-dot]')).toHaveClass('bg-[var(--mairie-accent)]');
     rerender(<Day {...props({ rangePosition: 'end', preview: true })} />);
     expect(button()).toHaveClass('outline-dashed');

@@ -53,7 +53,7 @@ export async function loadStylesheetFor(root: Element = document.body) {
     if (!applies(rule)) return;
     const layer = layerOf(rule);
     const declarations: CompiledRule['declarations'] = [];
-    rule.each(node => { if (node.type === 'decl') declarations.push({ prop: node.prop, value: node.value, important: node.important }); });
+    rule.each(node => { if (node.type === 'decl') declarations.push({ prop: node.prop, value: node.value, important: node.important === true }); });
     for (const selector of splitList(rule.selector)) {
       if (/::|:(hover|focus|focus-visible|focus-within|active|visited|checked|disabled|invalid|placeholder-shown|target|open)\b/.test(selector)) continue;
       rules.push({ selector, specificity: specificity(selector), layer, order: order++, declarations });

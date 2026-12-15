@@ -71,7 +71,7 @@ test('resume refusal redirects to Login with original document while outages sta
     assert.equal((await createSessionResumeHandler(peer)(new NextRequest('https://projects.example.test/api/auth/resume?next=%2Fx%2F..%2Fapi%2Fauth%2Fresume'))).status,400);
   }finally{globalThis.fetch=saved;}
 });
-test('explicit logout sends server refresh token and clears cookies only on confirmed receipt',async()=>{
+test('MAIR-1285 explicit logout sends server refresh token and clears cookies even on a refused receipt',async()=>{
   const saved=globalThis.fetch, cookie=cookies();let calls=0;
   globalThis.fetch=async(url,init)=>{calls++;assert.equal(String(url),'https://user.example.test/auth/logout');assert.equal(JSON.parse(init.body).refresh_token,cookie.split('=')[1]);return Response.json({message:'Revoked',session_revoked:true});};
   try{
@@ -79,7 +79,7 @@ test('explicit logout sends server refresh token and clears cookies only on conf
     assert.equal(response.status,200);assert.equal((await response.json()).session_revoked,true);assert.equal(response.cookies.get('refreshToken').maxAge,0);assert.equal(calls,1);
     globalThis.fetch=async()=>new Response(null,{status:503});
     const refused=await createSessionLogoutHandler(config)(request(`accessToken=${token}; ${cookie}`,'https://login.example.test/api/auth/logout'));
-    assert.equal(refused.status,503);assert.equal(refused.headers.get('set-cookie'),null);
+    assert.equal(refused.status,503);assert.equal((await refused.json()).session_revoked,false);assert.equal(refused.cookies.get('refreshToken').maxAge,0);
   }finally{globalThis.fetch=saved;}
 });
 test('production peers fail before rotation when the shared cookie domain is missing',async()=>{
@@ -91,7 +91,7 @@ test('production peers fail before rotation when the shared cookie domain is mis
     assert.equal(response.status,503);assert.equal(calls,0);assert.equal(response.headers.get('set-cookie'),null);
   }finally{globalThis.fetch=saved;if(mode===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=mode;if(domain===undefined)delete process.env.COOKIE_DOMAIN;else process.env.COOKIE_DOMAIN=domain;}
 });
-test('a refused logout preserves the 30-day rotated refresh when its short access expires',async()=>{
+test('MAIR-1285 a refused logout clears even the rotated refresh when its short access expires',async()=>{
   const saved=globalThis.fetch, clock=Date.now;let now=clock();const cookie=cookies();
   Date.now=()=>now;
   const short='e30.'+Buffer.from(JSON.stringify({exp:Math.floor(now/1000)+2})).toString('base64url')+'.signature';
@@ -103,7 +103,7 @@ test('a refused logout preserves the 30-day rotated refresh when its short acces
   };
   try{
     const response=await createSessionLogoutHandler(config)(request(cookie,'https://login.example.test/api/auth/logout'));
-    assert.equal(response.status,503);assert.equal(response.cookies.get('refreshToken').value,'rotated-short');assert.equal(response.cookies.get('refreshToken').maxAge,2592000);
+    assert.equal(response.status,503);assert.equal(response.cookies.get('refreshToken').value,'');assert.equal(response.cookies.get('refreshToken').maxAge,0);
   }finally{globalThis.fetch=saved;Date.now=clock;forgetUserSession(config.userBffUrl(),cookie.split('=')[1]);}
 });
 

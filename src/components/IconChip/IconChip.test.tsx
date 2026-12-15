@@ -12,11 +12,7 @@ describe('MAIR-1108 IconChip', () => {
     const chip = container.querySelector('[data-m360-component="IconChip"]') as HTMLElement;
     expect(chip).toHaveAttribute('aria-hidden', 'true');
     expect(chip).toHaveAttribute('data-tone', 'neutral');
-    expect(chip.style.width).toBe('36px');
-    expect(chip.style.borderRadius).toBe('var(--mairie-radius-m)');
-    expect(chip.style.background).toBe('var(--mairie-accent-surface)');
-    expect(chip.style.color).toBe('var(--mairie-accent)');
-    expect(chip.style.borderColor).toBe('var(--mairie-border)');
+    expect(chip).toHaveClass('size-[36px]', 'rounded-[var(--mairie-radius-m)]', 'bg-[var(--mairie-accent-surface)]', 'text-[var(--mairie-accent)]', 'border-[color:var(--mairie-border)]');
     expect(chip.querySelector('svg')).not.toBeNull();
     expect((await axe(container)).violations).toEqual([]);
   });
@@ -24,10 +20,7 @@ describe('MAIR-1108 IconChip', () => {
   it('takes the module colour and the on-module ink, 40 px in size l', () => {
     const { container } = render(<IconChip icon={icons['monitor-smartphone']} tone="module" color="calendar" size="l" />);
     const chip = container.firstElementChild as HTMLElement;
-    expect(chip.style.width).toBe('40px');
-    expect(chip.style.borderRadius).toBe('var(--mairie-radius-l)');
-    expect(chip.style.background).toBe('var(--mairie-module-calendar)');
-    expect(chip.style.color).toBe('var(--mairie-on-module)');
+    expect(chip).toHaveClass('size-[40px]', 'rounded-[var(--mairie-radius-l)]', 'bg-[var(--mairie-module-calendar)]', 'text-[var(--mairie-on-module)]');
   });
 
   it('accepts a theme token as colour and defaults the module to the dashboard', () => {
@@ -39,9 +32,7 @@ describe('MAIR-1108 IconChip', () => {
     const { container } = render(<p>Inscriptions <IconChip icon={icons.camera} size="s" tone="module" color="training" /></p>);
     const chip = container.querySelector('[data-m360-component="IconChip"]') as HTMLElement;
     expect(chip).toHaveAttribute('data-size', 's');
-    expect(chip.style.width).toBe('28px');
-    expect(chip.style.height).toBe('28px');
-    expect(chip.style.borderRadius).toBe('var(--mairie-radius-m)');
+    expect(chip).toHaveClass('size-[28px]', 'rounded-[var(--mairie-radius-m)]');
     expect(chip.querySelector('svg')).toHaveAttribute('data-size', 's');
   });
 });

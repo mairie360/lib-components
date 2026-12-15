@@ -76,11 +76,13 @@ describe('MAIR-1267 session owned through the single BFF', () => {
     expect(mocked).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the cookies when the BFF could not end the session', async () => {
+  it('MAIR-1285 clears the cookies even when the BFF could not end the session', async () => {
     jest.spyOn(global, 'fetch').mockImplementation(async () => Response.json({ error: { message: 'retry' } }, { status: 502 }));
-    const response = await createSessionLogoutHandler(session())(post('/api/auth/logout', `refreshToken=${refresh()}`));
+    const response = await createSessionLogoutHandler(session())(post('/api/auth/logout', `accessToken=${jwt()}; refreshToken=${refresh()}`));
     expect(response.status).toBe(502);
-    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(await response.json()).toEqual({ message: 'La déconnexion n’a pas abouti. Veuillez réessayer.', session_revoked: false });
+    expect(response.cookies.get('accessToken')?.value).toBe('');
+    expect(response.cookies.get('refreshToken')?.value).toBe('');
   });
 
   it('renews a 401 of the proxy in process, never through Login, and replays with the new JWT', async () => {

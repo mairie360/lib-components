@@ -21,7 +21,8 @@ describe('Gantt (MAIR-891)', () => {
     const bar = screen.getByRole('img', { name: 'Développement, en cours, du 15 oct. 2026 au 10 déc. 2026' });
     expect(bar).toHaveAttribute('tabindex', '0');
     expect(bar).toHaveAttribute('data-state', 'doing');
-    expect(bar.style.left).toMatch(/^36\.\d+%$/);
+    expect(bar).toHaveClass('left-[var(--mairie-gantt-bar-left)]');
+    expect((bar.closest('li') as HTMLElement).style.getPropertyValue('--mairie-gantt-bar-left')).toMatch(/^36\.\d+%$/);
     expect(bar).toHaveTextContent('QT');
     expect(screen.getByRole('img', { name: 'Validation des maquettes, 25 sept. 2026, atteint' })).toHaveAttribute('data-reached', 'true');
     expect(screen.getByRole('img', { name: 'Mise en service, 15 déc. 2026, à venir' })).toBeInTheDocument();

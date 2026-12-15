@@ -41,7 +41,7 @@ export function SessionCard({ device, deviceIcon, current, status, statusLabel, 
           {current ? <StatusPill tone="primary" size="s" label="Cet appareil" /> : null}
           <StatusBadge status={status} label={statusLabel} size="s" />
         </div>
-        <p className={`flex flex-wrap gap-x-3 ${muted}`} style={{ fontSize: 'var(--mairie-text-xs)' }}>
+        <p className={`flex flex-wrap gap-x-3 ${muted} text-[length:var(--mairie-text-xs)]`}>
           <span>{ipAddress}</span>
           <span>Créée le <SessionDate value={createdAt} timeZone={timeZone} /></span>
           <span>{endLabel} <SessionDate value={endAt} timeZone={timeZone} /></span>
