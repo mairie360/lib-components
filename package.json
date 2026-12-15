@@ -43,7 +43,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.50.0",
-    "zod": "^3.23.0",
+    "zod": "^3.25.0 || ^4.0.0",
     "@hookform/resolvers": "^3.9.0 || ^7.0.0"
   },
   "dependencies": {
@@ -105,7 +105,7 @@
     "typescript": "^5",
     "vitest": "^5.1.2",
     "wait-on": "^9.0.0",
-    "zod": "^3.25.76"
+    "zod": "^4.0.0"
   },
   "overrides": {
     "braces": "$braces",
