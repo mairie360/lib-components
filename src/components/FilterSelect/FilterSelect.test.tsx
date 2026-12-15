@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import userEvent from '@testing-library/user-event';
 import { FilterSelect } from './FilterSelect';
+import { Modal } from '../Modal';
 
 describe('FilterSelect (MAIR-608)', () => {
   it('shows the active filter value and clears it', async () => {
@@ -90,4 +91,19 @@ describe('MAIR-1260 artifact filter selects', () => {
     expect(container).toHaveTextContent(/^Rôle/);
     expect(container).not.toHaveTextContent('Rôle : ');
   });
+});
+
+// MAIR-1420: Escape in the filter menu opened inside a Modal closes the menu only; the next Escape closes the window.
+it('MAIR-1420 Échap dans le menu de filtre ferme le menu, pas la fenêtre', async () => {
+  const user = userEvent.setup(); const onClose = jest.fn();
+  render(<Modal open title="Filtres" onClose={onClose}><FilterSelect mode="menu" label="Statut" options={[{ value: "active", label: "Actif" }]} value="" onChange={() => undefined} /></Modal>);
+  const button = screen.getByRole('button', { name: 'Statut' });
+  await user.click(button);
+  expect(screen.getByRole('menu')).toBeInTheDocument();
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  expect(onClose).not.toHaveBeenCalled();
+  expect(button).toHaveFocus();
+  await user.keyboard('{Escape}');
+  expect(onClose).toHaveBeenCalledTimes(1);
 });

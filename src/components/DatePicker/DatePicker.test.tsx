@@ -2,6 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
+import { Modal } from '../Modal';
 import { DatePicker, datePickerShortcuts, useDatePopover } from '.';
 
 // MAIR-1099: Figma `DatePicker`. Today is fixed to Thursday 3 December 2026.
@@ -197,5 +198,46 @@ describe('MAIR-1099 useDatePopover', () => {
     expect(screen.getByRole('button')).toHaveTextContent('fermé');
     fireEvent.click(screen.getByRole('button'));
     expect(screen.getByRole('button')).toHaveTextContent('fermé');
+  });
+});
+
+// MAIR-1420 (ATP acceptance on dev): in the « Nouvel événement » form of the Calendar, Échap inside the date
+// picker closed the whole window and the input was lost. The Modal handled Échap on its panel natively, before
+// the React handler of the popover could take it.
+describe('MAIR-1420 Échap dans le DatePicker ferme toute la fenêtre', () => {
+  function EventForm({ onClose }: { onClose: () => void }) {
+    const [open, setOpen] = React.useState(true);
+    return <Modal open={open} title="Nouvel événement" onClose={() => { onClose(); setOpen(false); }}>
+      <input aria-label="Titre" defaultValue="Conseil municipal" />
+      <DatePicker label="Date de début" />
+    </Modal>;
+  }
+
+  it('closes the calendar only, then a second Échap closes the window', () => {
+    const onClose = jest.fn();
+    render(<EventForm onClose={onClose} />);
+    open();
+    expect(dialog()).toBeInTheDocument();
+    act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+    expect(screen.queryByRole('dialog', { name: 'Date de début : choisir une date' })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Nouvel événement' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Titre' })).toHaveValue('Conseil municipal');
+    expect(document.activeElement).toBe(trigger());
+    act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }); });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps the window open when Échap only leaves the months view of the calendar', () => {
+    const onClose = jest.fn();
+    render(<EventForm onClose={onClose} />);
+    open();
+    const title = screen.getByRole('button', { name: 'décembre 2026 : choisir un autre mois' });
+    fireEvent.click(title);
+    act(() => title.focus());
+    act(() => { fireEvent.keyDown(title, { key: 'Escape' }); });
+    expect(dialog()).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
