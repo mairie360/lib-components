@@ -156,6 +156,8 @@ function SelectContent({
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && contentRef.current?.contains(event.target as Node)) {
+        // MAIR-1420: handled here, so a Modal around the list stays open.
+        event.preventDefault();
         setOpen(false);
         triggerRef?.current?.focus();
       }
