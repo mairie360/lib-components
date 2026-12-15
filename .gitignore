@@ -60,3 +60,4 @@ lhci-reports
 /cicd-repo/
 /rgaa-report/
 /.rgaa-ai-cache/
+.standalone-stylesheet/

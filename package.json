@@ -31,7 +31,7 @@
     "lighthouse": "npm run build-storybook && npm run lhci:urls && npm run lhci:run && npm run lhci:check",
     "chromatic": "npx chromatic --project-token=${CHROMATIC_PROJECT_TOKEN}",
     "test": "jest --coverage && npm run test:kit",
-    "postbuild": "node scripts/check-server-entry.mjs",
+    "postbuild": "node scripts/check-server-entry.mjs && node scripts/check-published-stylesheet.cjs",
     "test:kit": "node scripts/test-kit-coverage.mjs"
   },
   "publishConfig": {
@@ -87,6 +87,7 @@
     "jest": "^30.0.4",
     "jest-axe": "11.0.0",
     "jest-environment-jsdom": "^30.0.4",
+    "lightningcss": "1.33.0",
     "next": "16.5.1",
     "playwright": "^1.52.0",
     "postcss": "^8.5.3",
