@@ -61,10 +61,9 @@ export const Pagination = ({ page, pageSize, total, onChange, loading = false, i
         <IconButton preset="previous" size="s" disabled={loading || page <= 1} onClick={() => onChange(page - 1)} />
         {variant === 'numbers'
           ? paginationPages(page, pages).map((n, i) => n === null
-            ? <BodySmall as="span" key={`gap-${i}`} aria-hidden="true" className="px-1 text-[var(--mairie-muted)]">…</BodySmall>
+            ? <BodySmall as="span" key={`gap-${i}`} aria-hidden="true" tone="muted" className="px-1">…</BodySmall>
             // MAIR-1377: 36 px pages; the current one on the accent surface with an accent border (artifact `.pagination`).
-            : <Button key={n} size="s" variant="ghost" aria-current={n === page ? 'page' : undefined} aria-label={`Page ${n}`} disabled={loading} onClick={() => { if (n !== page) onChange(n); }}
-              style={{ minWidth: 36, height: 36, paddingInline: 8, ...(n === page ? { background: 'var(--mairie-accent-surface)', border: '1px solid var(--mairie-accent)', color: 'var(--mairie-accent)', fontWeight: 650 } : {}) }}>{n}</Button>)
+            : <Button className={`min-w-[36px] !h-[36px] !px-[8px] ${n === page ? '!border !border-[var(--mairie-accent)] !bg-[var(--mairie-accent-surface)] !text-[var(--mairie-accent)] !font-[650]' : ''}`.trim()} key={n} size="s" variant="ghost" aria-current={n === page ? 'page' : undefined} aria-label={`Page ${n}`} disabled={loading} onClick={() => { if (n !== page) onChange(n); }}>{n}</Button>)
           : <BodySmall as="span" aria-current="page">Page {page} / {pages}</BodySmall>}
         <IconButton preset="next" size="s" disabled={loading || page >= pages} onClick={() => onChange(page + 1)} />
       </div>

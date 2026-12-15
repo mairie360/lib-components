@@ -44,7 +44,7 @@ it('MAIR-548 expands on pointer hover and collapses when the pointer leaves, wit
   const onCollapsedChange = jest.fn();
   const { container } = render(<DesktopNavigation hrefs={{ settings: '/settings' }} onCollapsedChange={onCollapsedChange} />);
   const aside = container.querySelector('aside.app-desktop-navigation')!;
-  fireEvent.mouseEnter(aside);
+  fireEvent.pointerMove(aside);
   expect(aside).toHaveAttribute('data-expanded', 'true');
   expect(onCollapsedChange).toHaveBeenLastCalledWith(false);
   fireEvent.mouseLeave(aside);
@@ -74,20 +74,43 @@ it('MAIR-1377 keeps the band open with « Déplier » and closes it with « Repl
 
 it('MAIR-1377 colours each module icon with its module colour', () => {
   render(<DesktopNavigation hrefs={{ dashboard: '/', projects: '/p', calendar: '/c', messages: '/m', training: '/e', settings: '/s' }} onCollapsedChange={() => undefined} />);
-  const colour = (name: string) => (screen.getByRole('button', { name }).querySelector('svg') as SVGElement).style.color;
-  expect(colour('Tableau de bord')).toBe('var(--mairie-module-dashboard)');
-  expect(colour('Projets')).toBe('var(--mairie-module-projects)');
-  expect(colour('Calendrier')).toBe('var(--mairie-module-calendar)');
-  expect(colour('Messagerie')).toBe('var(--mairie-module-messaging)');
-  expect(colour('E-learning')).toBe('var(--mairie-module-training)');
-  expect(colour('Paramètres')).toBe('var(--mairie-text)');
+  const icon = (name: string) => screen.getByRole('button', { name }).querySelector('svg') as SVGElement;
+  expect(icon('Tableau de bord')).toHaveClass('text-[var(--mairie-module-dashboard)]');
+  expect(icon('Projets')).toHaveClass('text-[var(--mairie-module-projects)]');
+  expect(icon('Calendrier')).toHaveClass('text-[var(--mairie-module-calendar)]');
+  expect(icon('Messagerie')).toHaveClass('text-[var(--mairie-module-messaging)]');
+  expect(icon('E-learning')).toHaveClass('text-[var(--mairie-module-training)]');
+  expect(icon('Paramètres')).toHaveClass('text-[var(--mairie-text)]');
+  expect(icon('Projets')).not.toHaveAttribute('style');
+});
+
+// MAIR-1423: Chrome sends boundary events (mouseover / mouseenter, no move) to a pointer that never
+// moved, parked at 0,0 over the band, whenever the layout changes. They opened the band over the
+// module and held it open, so the prod RGAA clicks on the module (card menu, user record) never landed.
+it('MAIR-1423 a pointer that never moves over the band does not open it; a pointer move does, leaving closes it', () => {
+  const onCollapsedChange = jest.fn();
+  const { container } = render(<DesktopNavigation hrefs={{ settings: '/settings' }} onCollapsedChange={onCollapsedChange} />);
+  const aside = container.querySelector('aside.app-desktop-navigation')!;
+  const brand = aside.querySelector('.app-navigation-brand')!;
+  fireEvent.mouseOver(brand, { clientX: 0, clientY: 0 });
+  fireEvent.mouseEnter(aside, { clientX: 0, clientY: 0 });
+  fireEvent.pointerOver(brand, { clientX: 0, clientY: 0 });
+  fireEvent.pointerEnter(aside, { clientX: 0, clientY: 0 });
+  expect(aside).toHaveAttribute('data-expanded', 'false');
+  expect(onCollapsedChange).not.toHaveBeenCalledWith(false);
+  fireEvent.pointerMove(brand, { clientX: 20, clientY: 20 });
+  expect(aside).toHaveAttribute('data-expanded', 'true');
+  expect(onCollapsedChange).toHaveBeenLastCalledWith(false);
+  fireEvent.mouseLeave(aside);
+  expect(aside).toHaveAttribute('data-expanded', 'false');
+  expect(onCollapsedChange).toHaveBeenLastCalledWith(true);
 });
 
 it('MAIR-548 stays collapsed while inactive and ignores a saved collapse preference', () => {
   document.cookie = 'mairie360_sidebar=v1:expanded; Path=/';
   const { container, rerender } = render(<DesktopNavigation hrefs={{ settings: '/settings' }} onCollapsedChange={() => undefined} inactive />);
   const aside = container.querySelector('aside.app-desktop-navigation')!;
-  fireEvent.mouseEnter(aside);
+  fireEvent.pointerMove(aside);
   expect(aside).toHaveAttribute('data-expanded', 'false');
   expect(aside).toHaveAttribute('inert');
   rerender(<DesktopNavigation hrefs={{ settings: '/settings' }} onCollapsedChange={() => undefined} />);

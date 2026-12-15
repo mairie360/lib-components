@@ -20,6 +20,8 @@ import { componentMarker } from '../component-marker';
 
 /** MAIR-1260 (Settings artifact): content width of the Device, IP, Created, Expiration and State columns. */
 export const SESSION_COLUMN_WIDTHS = [342, 149, 186, 201, 134] as const;
+/** The `<col>` widths: each content width plus the 16 px between columns. */
+const sessionColumnClasses = ['w-[358px]', 'w-[165px]', 'w-[202px]', 'w-[217px]', 'w-[150px]'];
 // MAIR-1377: uppercase headers at weight 600, on the th itself (a th is bold by default, the thead class did not reach it).
 const headCell = 'px-2 py-2.5 font-semibold uppercase tracking-wide';
 const bodyCell = 'px-2 py-[11px]';
@@ -259,7 +261,7 @@ export const SessionList = ({
         <caption className="sr-only">{caption}</caption>
         {/* MAIR-1260 (Settings artifact): content columns 342 / 149 / 186 / 201 / 134 px, 16 px apart. */}
         <colgroup>
-          {SESSION_COLUMN_WIDTHS.map(width => <col key={width} style={{ width: width + 16 }} />)}
+          {SESSION_COLUMN_WIDTHS.map((width, index) => <col key={width} className={sessionColumnClasses[index]} />)}
           {onRevoke || onSelect ? <col /> : null}
         </colgroup>
         <thead className="bg-[var(--mairie-surface-raised)] text-xs font-semibold text-[var(--mairie-muted)]">

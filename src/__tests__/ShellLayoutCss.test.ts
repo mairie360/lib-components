@@ -15,8 +15,8 @@ describe('MAIR-548 shared shell stylesheet', () => {
   // MAIR-1092: 72 ↔ 248 px in 280 ms, labels fading in with a delay once the band is open.
   // MAIR-1218: expressed in rem (4.5rem / 15.5rem = 72 / 248 px at the default text size) so the band follows enlarged text.
   it('rests the desktop navigation at 72 px and opens it to 248 px in 280 ms on hover and keyboard focus', () => {
-    expect(desktop).toMatch(/\.app-desktop-navigation \{[^}]*width: 4\.5rem;[^}]*transition: width 280ms var\(--mairie-ease-standard\);/);
-    expect(desktop).toMatch(/\.app-desktop-navigation:is\(\[data-expanded="true"\], :has\(:focus-visible\)\) \{ width: 15\.5rem; \}/);
+    expect(desktop).toMatch(/\.app-desktop-navigation \{[^}]*width: 4\.5rem;[^}]*transition: width 280ms var\(--mairie-ease-standard\)/);
+    expect(desktop).toMatch(/\.app-desktop-navigation:is\(\[data-expanded="true"\], :has\(:focus-visible\)\) \{ width: 15\.5rem;/);
     expect(desktop).toMatch(/\.app-desktop-navigation :is\(\.app-navigation-label, \.app-navigation-commune\) \{[^}]*opacity: 0;/);
     expect(desktop).toMatch(/:has\(:focus-visible\)\) :is\(\.app-navigation-label, \.app-navigation-commune\) \{ opacity: 1; transform: none; transition-delay: 90ms; \}/);
   });
@@ -26,10 +26,41 @@ describe('MAIR-548 shared shell stylesheet', () => {
     expect(desktop).toMatch(/:not\(\[data-expanded="true"\]\):not\(:has\(:focus-visible\)\) \.app-navigation-badge \{ position: absolute;/);
   });
 
-  it('pushes the module aside instead of covering it', () => {
-    const rule = desktop.match(/body\.mairie-ui \.app-desktop-navigation \{([^}]*)\}/)![1];
-    expect(rule).toContain('position: relative');
-    expect(rule).not.toMatch(/position: (fixed|absolute)/);
+  // MAIR-1423: the open band used to push the module 11rem aside, and closing it pulled the module
+  // back under the pointer, so a click that started on a card's menu ended on another element (prod
+  // RGAA states card-menu-open / delete-confirmation). The band now overlays the module: its footprint
+  // in the row (width + margin-right) stays at the resting width, open, closed and while animating.
+  const resting = () => desktop.match(/body\.mairie-ui \.app-desktop-navigation \{([^}]*)\}/)![1];
+  const open = () => desktop.match(/body\.mairie-ui \.app-desktop-navigation:is\(\[data-expanded="true"\], :has\(:focus-visible\)\) \{([^}]*)\}/)![1];
+  const rem = (rule: string, property: string) => Number(rule.match(new RegExp(`(?:^|[;\\s])${property}: (-?[\\d.]+)(?:rem)?;`))![1]);
+
+  it('MAIR-1423 keeps the row footprint of the navigation at its resting width once open, so the module never moves', () => {
+    const footprint = (rule: string) => rem(rule, 'width') + rem(rule, 'margin-right');
+    expect(rem(resting(), 'width')).toBe(4.5);
+    expect(rem(open(), 'width')).toBe(15.5);
+    expect(footprint(open())).toBe(footprint(resting()));
+    expect(footprint(resting())).toBe(4.5);
+  });
+
+  it('MAIR-1423 animates the width and the compensating margin together, so the footprint holds during the animation', () => {
+    const transition = resting().match(/transition: ([^;]*);/)![1].split(',').map(part => part.trim());
+    expect(transition).toEqual(['width 280ms var(--mairie-ease-standard)', 'margin-right 280ms var(--mairie-ease-standard)']);
+  });
+
+  it('MAIR-1423 lays the open brand and menu out at the open width at once, so the commands never move while the band animates', () => {
+    const inner = desktop.match(/body\.mairie-ui \.app-desktop-navigation:is\(\[data-expanded="true"\], :has\(:focus-visible\)\) > :is\(\.app-navigation-brand, nav\) \{([^}]*)\}/);
+    expect(inner).not.toBeNull();
+    // The open width minus the band's 1px right border: the content fills the open band exactly.
+    expect(inner![1]).toContain(`min-width: calc(${rem(open(), 'width')}rem - 1px);`);
+    // Not while the band rests: the resting commands keep their own size (no min-width on the resting rule).
+    expect(desktop).not.toMatch(/\.app-desktop-navigation > :is\(\.app-navigation-brand, nav\) \{[^}]*min-width/);
+  });
+
+  it('MAIR-1423 overlays the module from the row (above it, still in the flow, no shell padding)', () => {
+    expect(resting()).toContain('position: relative');
+    expect(resting()).toMatch(/z-index: 25;/);
+    expect(resting()).not.toMatch(/position: (fixed|absolute)/);
+    expect(resting()).toContain('flex-shrink: 0');
     expect(css).not.toMatch(/\.app-shell-frame \{ padding-left/);
   });
 

@@ -17,7 +17,7 @@ test('MAIR-548 AppShell keeps one main, one full-width footer outside the naviga
   const { container } = render(<AppShell collapsibleSidebar showFooter hrefs={{ settings: '/settings' }}><h1>Paramètres</h1></AppShell>);
   const frame = container.querySelector('.app-shell-frame')!;
   expect(frame).toHaveAttribute('data-sidebar-collapsed', 'true');
-  fireEvent.mouseEnter(container.querySelector('aside.app-desktop-navigation')!);
+  fireEvent.pointerMove(container.querySelector('aside.app-desktop-navigation')!);
   expect(frame).toHaveAttribute('data-sidebar-collapsed', 'false');
   expect(screen.getAllByRole('main')).toHaveLength(1);
   expect(screen.getAllByRole('contentinfo')).toHaveLength(1);

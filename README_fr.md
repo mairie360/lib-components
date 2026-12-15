@@ -96,6 +96,10 @@ voulu. Le composant `Footer` seul reste horizontal par défaut ;
 `variant="sidebar"` choisit sa présentation compacte sur fond sombre.
 `Sidebar` accepte aussi un nœud React `footer`, hors de sa navigation défilante.
 Les écrans d’authentification Login n’utilisent pas `AppShell`.
+La prop `accessibility` de `Footer` (`{ status: 'full' | 'partial' | 'none', statement }`)
+ajoute la mention obligatoire « Accessibilité : totalement / partiellement / non
+conforme », qui mène à la déclaration d’accessibilité de l’instance, juste après
+les mentions légales.
 
 ## Fondations — MAIR-608
 

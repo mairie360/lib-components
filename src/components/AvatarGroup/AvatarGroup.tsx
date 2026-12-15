@@ -4,6 +4,7 @@ import React from 'react';
 
 import { AvatarStack, type AvatarStackPerson } from '../AvatarStack';
 import { componentMarker } from '../component-marker';
+import { textSizeClass } from '../scale-classes';
 
 export type AvatarGroupSize = 's' | 'm';
 export interface AvatarGroupProps extends Omit<React.HTMLAttributes<HTMLElement>, 'children' | 'onClick'> {
@@ -37,13 +38,13 @@ export const AvatarGroup = ({ people, max = 3, count, size = 'm', onClick, href,
   // With a total the stack shows only the first avatars; the number replaces its « +n ».
   const stack = <AvatarStack aria-hidden={interactive || undefined} label={name} people={withCount ? people.slice(0, max) : people} max={max} size={size} />;
   const number = withCount ? (
-    <span aria-hidden={interactive || undefined} className="font-semibold text-[var(--mairie-muted)]" style={{ fontSize: `var(--mairie-text-${size === 's' ? 'xs' : 's'})` }}>{total}</span>
+    <span aria-hidden={interactive || undefined} className={`font-semibold text-[var(--mairie-muted)] ${textSizeClass[size === 's' ? 'xs' : 's']}`}>{total}</span>
   ) : null;
   const shared = {
     'data-size': size,
     'data-count': withCount || undefined,
-    className: `inline-flex items-center ${interactive ? 'cursor-pointer rounded-full p-1 transition-colors hover:bg-[var(--mairie-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]' : ''} ${className}`.replace(/\s+/g, ' ').trim(),
-    style: { gap: 'var(--mairie-space-s)', ...(interactive ? { transitionDuration: 'var(--mairie-motion-fast)' } : {}), ...style },
+    className: `inline-flex items-center ${interactive ? 'cursor-pointer rounded-full p-1 transition-colors hover:bg-[var(--mairie-surface-raised)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] duration-[var(--mairie-motion-fast)]' : ''} gap-[var(--mairie-space-s)] ${className}`.replace(/\s+/g, ' ').trim(),
+    style,
   };
   if (href) return <a {...props} {...componentMarker('AvatarGroup', props)} {...shared} href={href} aria-label={name} onClick={onClick}>{stack}{number}</a>;
   if (onClick) return <button {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)} {...componentMarker('AvatarGroup', props)} {...shared} type="button" aria-label={name} onClick={onClick}>{stack}{number}</button>;

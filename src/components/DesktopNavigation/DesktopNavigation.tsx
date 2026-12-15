@@ -17,8 +17,8 @@ type Props = Pick<AppShellProps, 'activeItem' | 'isAdmin' | 'onNavigate' | 'onPa
 
 /** MAIR-1377: the module colour of each destination's icon (3:1 on the band, RGAA 3.3); the others keep the text colour. */
 const moduleColours: Record<string, string> = {
-  dashboard: 'var(--mairie-module-dashboard)', projects: 'var(--mairie-module-projects)', calendar: 'var(--mairie-module-calendar)',
-  messages: 'var(--mairie-module-messaging)', training: 'var(--mairie-module-training)',
+  dashboard: 'text-[var(--mairie-module-dashboard)]', projects: 'text-[var(--mairie-module-projects)]', calendar: 'text-[var(--mairie-module-calendar)]',
+  messages: 'text-[var(--mairie-module-messaging)]', training: 'text-[var(--mairie-module-training)]',
 };
 
 function safeDestination(value: string | undefined) {
@@ -33,9 +33,10 @@ function safeDestination(value: string | undefined) {
 /**
  * Desktop navigation of the shared shell (MAIR-548, Figma `DesktopNavigation`).
  * It rests collapsed at 72 px (logo and module icons) and opens to 248 px in 280 ms, labels
- * fading in with a delay (MAIR-1092), while the pointer is over it or keyboard focus is inside it (a click
- * focuses a command without keeping the band open once the pointer leaves), pushing
- * the module aside rather than covering it. Mobile navigation stays in AppShell.
+ * fading in with a delay (MAIR-1092), once the pointer moves over it (MAIR-1423) or while keyboard focus is inside it (a click
+ * focuses a command without keeping the band open once the pointer leaves). The open band
+ * overlays the module and keeps its resting footprint, so the module never moves (MAIR-1423).
+ * Mobile navigation stays in AppShell.
  * MAIR-1377 (artifact « Front unique Mairie360 »): a « Déplier / Replier » button at the bottom keeps it open,
  * each module icon takes its module colour, and the commune shows under « Commune » once open.
  */
@@ -69,7 +70,11 @@ export function DesktopNavigation({ activeItem = 'dashboard', isAdmin = false, h
   const brandLabel = sidebarProps?.brandLabel?.trim();
 
   return <aside {...componentMarker('DesktopNavigation')} ref={asideRef} className="app-desktop-navigation" aria-label="Navigation principale" data-expanded={expanded} inert={inactive}
-    onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+    // MAIR-1423: only a pointer that moves over the band opens it. Chrome also sends `mouseover` /
+    // `mouseenter` (without any move) to a pointer that never moved, parked at 0,0, each time the
+    // layout changes; that opened the band over the module and held it open, covering what a click
+    // was about to reach.
+    onPointerMove={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
     onPointerDownCapture={() => { pointerPressed.current = true; }} onMouseDownCapture={() => { pointerPressed.current = true; }}
     onKeyDownCapture={() => { pointerPressed.current = false; setFocused(true); }}
     onFocus={() => { setFocused(!pointerPressed.current); pointerPressed.current = false; }} onBlur={leaveFocus}>
@@ -89,7 +94,7 @@ export function DesktopNavigation({ activeItem = 'dashboard', isAdmin = false, h
         const sectionStart = (item.id === 'admin' || item.id === 'settings') && index > 0 && items[index - 1].id !== 'admin';
         const count = navigationCount(item);
         return <button key={item.id} type="button" aria-label={navigationLabel(item)} aria-current={activeItem === item.id ? 'page' : undefined} data-admin={item.id === 'admin'} data-section-start={sectionStart || undefined} data-nav-anim={item.animation ?? item.id} onClick={() => navigate(item)}>
-          <Icon aria-hidden="true" size={20} className="mairie-nav-icon" style={{ color: moduleColours[item.id] ?? 'var(--mairie-text)' }} />
+          <Icon aria-hidden="true" size={20} className={`mairie-nav-icon ${moduleColours[item.id] ?? 'text-[var(--mairie-text)]'}`} />
           <span className="app-navigation-label">{item.label}</span>
           {count !== undefined && <Counter value={count} className="app-navigation-badge" />}
         </button>;

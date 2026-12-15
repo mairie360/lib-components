@@ -26,7 +26,7 @@ it('keeps the desktop navigation inactive and collapsed while the mobile drawer 
   const menu = screen.getByRole('button', { name: 'Ouvrir la navigation' });
   fireEvent.click(menu);
   expect(desktop).toHaveAttribute('inert');
-  fireEvent.mouseEnter(desktop);
+  fireEvent.pointerMove(desktop);
   expect(desktop).toHaveAttribute('data-expanded', 'false');
   expect(container.querySelector('.app-shell-footer')).toHaveAttribute('inert');
   expect(screen.getByRole('button', { name: 'Fermer la navigation' })).toHaveFocus();

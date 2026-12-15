@@ -17,8 +17,10 @@ describe('MAIR-1377 global rules of municipal-theme.css', () => {
   });
 
   it('draws page titles at 28 px, weight 650, and their subtitle at 14 px', () => {
-    expect(rule('body.mairie-ui main h1')).toMatch(/font-size: 28px;[^}]*font-weight: 650; letter-spacing: -0\.015em;/);
-    expect(rule('body.mairie-ui main h1 + p:not([data-m360-component~="PageHero"] p)')).toContain('font-size: 14px;');
+    // MAIR-1307: the size of a legacy h1 / subtitle only; a library Text keeps the size of its classes.
+    expect(rule('body.mairie-ui main h1')).toContain('font-weight: 650; letter-spacing: -0.015em;');
+    expect(rule('body.mairie-ui main h1:not([data-m360-component~="Text"])')).toContain('font-size: 28px; line-height: 1.25;');
+    expect(rule('body.mairie-ui main h1 + p:not([data-m360-component~="PageHero"] p):not([data-m360-component~="Text"])')).toContain('font-size: 14px;');
     expect(css).not.toMatch(/font-weight: 750/);
     expect(css).not.toMatch(/main h1 \{ font-size: 36px/);
   });
@@ -30,7 +32,7 @@ describe('MAIR-1377 global rules of municipal-theme.css', () => {
   });
 
   it('writes the account name at 14 px, not 17 px', () => {
-    expect(rule('body.mairie-ui header [data-slot="dropdown-menu"] > button')).toContain('font-size: var(--mairie-text-s);');
+    expect(rule('body.mairie-ui header [data-slot="dropdown-menu"] > button:not([data-m360-component~="Button"])')).toContain('font-size: var(--mairie-text-s);');
     expect(css).not.toContain('font-size: 17px');
   });
 

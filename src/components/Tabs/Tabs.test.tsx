@@ -51,11 +51,10 @@ describe('Tabs (MAIR-608)', () => {
       const { container } = render(<Host />);
       const list = screen.getByRole('tablist', { name: 'Paramètres' });
       expect(list).toHaveClass('bg-[var(--mairie-surface)]', 'border-[var(--mairie-border)]', 'shadow-md');
-      expect(list.style.borderRadius).toBe('var(--mairie-radius-l)');
-      expect(list.style.padding).toBe('6px');
+      expect(list).toHaveClass('rounded-[var(--mairie-radius-l)]', 'p-[6px]');
       const profile = screen.getByRole('tab', { name: 'Profil' });
       expect(profile).toHaveClass('bg-[var(--mairie-accent-surface)]', 'border-[var(--mairie-accent)]', 'text-[var(--mairie-accent)]');
-      expect(profile.style.height).toBe('38px');
+      expect(profile).toHaveClass('h-[38px]');
       expect(container.querySelector('[data-indicator]')).toBeNull();
       profile.focus(); await user.keyboard('{ArrowRight}');
       expect(screen.getByRole('tab', { name: 'Sécurité' })).toHaveAttribute('aria-selected', 'true');
@@ -74,8 +73,7 @@ describe('Tabs (MAIR-608)', () => {
         const indicator = container.querySelector('[data-indicator]') as HTMLElement;
         expect(indicator).toHaveAttribute('aria-hidden', 'true');
         expect(indicator.style.left).toBe('6px');
-        expect(indicator.style.transitionDuration).toBe('var(--mairie-motion-base)');
-        expect(indicator.style.transitionTimingFunction).toBe('var(--mairie-ease-standard)');
+        expect(indicator).toHaveClass('duration-[var(--mairie-motion-base)]', 'ease-[var(--mairie-ease-standard)]');
         expect(screen.getByRole('tab', { name: 'Profil' })).toHaveClass('border-transparent');
         await user.click(screen.getByRole('tab', { name: 'Sécurité' }));
         expect(indicator.style.left).toBe('90px');

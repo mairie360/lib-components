@@ -18,13 +18,12 @@ describe('PageHeader (MAIR-608)', () => {
     const headings = screen.getAllByRole('heading');
     expect(headings).toHaveLength(1);
     const title = screen.getByRole('heading', { level: 1, name: 'Bonjour Marie' });
-    expect(title.style.fontSize).toBe('34px');
-    expect(title.style.letterSpacing).toBe('-0.02em');
+    expect(title).toHaveClass('!text-[length:34px]', 'tracking-[-0.02em]');
     expect(title).toHaveClass('font-bold');
     const subtitle = screen.getByText('Voici ce qui vous attend aujourd’hui.');
     expect(subtitle).toHaveAttribute('data-size', 's');
     expect(subtitle).toHaveAttribute('data-tone', 'muted');
-    expect(subtitle.style.marginTop).toBe('2px');
+    expect(subtitle).toHaveClass('mt-[2px]');
     expect(container.firstElementChild).toHaveAttribute('data-variant', 'welcome');
     expect((await axe(container)).violations).toEqual([]);
   });
@@ -34,12 +33,12 @@ describe('MAIR-1260 large page title', () => {
   it('draws the 28 px artifact title by default and with size="l" (MAIR-1377)', () => {
     const { rerender } = render(<PageHeader title="Administration" subtitle="Utilisateurs" />);
     expect(screen.getByRole('heading', { level: 1, name: 'Administration' })).not.toHaveAttribute('data-title-size');
-    expect(screen.getByRole('heading', { level: 1, name: 'Administration' })).toHaveStyle({ fontSize: '28px', fontWeight: '650' });
-    expect(screen.getByText('Utilisateurs')).toHaveStyle({ fontSize: 'var(--mairie-text-s)' });
+    expect(screen.getByRole('heading', { level: 1, name: 'Administration' })).toHaveClass('!text-[length:28px]', '!font-[650]');
+    expect(screen.getByText('Utilisateurs')).toHaveClass('text-[length:var(--mairie-text-s)]');
     rerender(<PageHeader title="Administration" size="l" subtitle="Utilisateurs, rôles et groupes" />);
     const title = screen.getByRole('heading', { level: 1, name: 'Administration' });
     expect(title).toHaveAttribute('data-title-size', 'l');
-    expect(title).toHaveStyle({ fontSize: '28px' });
+    expect(title).toHaveClass('!text-[length:28px]');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 });

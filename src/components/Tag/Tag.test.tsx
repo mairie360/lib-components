@@ -24,8 +24,7 @@ describe('MAIR-1260 tag shape and tone', () => {
     expect(tag.className).toContain('font-normal');
     expect(tag.className).toContain('border-[var(--mairie-border)]');
     expect(screen.getByText('Coin').className).toContain('rounded-md');
-    expect(screen.getByText('Coin').style.height).toBe('26px');
-    expect(screen.getByText('Coin').style.paddingInline).toBe('10px');
+    expect(screen.getByText('Coin')).toHaveClass('h-[26px]', 'px-[10px]');
   });
   it('draws the purple role pill', () => {
     render(<Tag label="Administrateur" shape="pill" tone="purple" />);

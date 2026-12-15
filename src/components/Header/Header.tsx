@@ -265,8 +265,7 @@ export const Header = ({
               ref={accountTriggerRef}
               type="button"
               // MAIR-1377: the artifact's `.pb-user`: a 42 px pill, avatar 32, name 14 px at weight 600, role 12 px, no chevron.
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-transparent py-1 pl-1 pr-2 text-sm text-[var(--mairie-text)] transition-colors hover:bg-[var(--mairie-surface-raised)]"
-              style={{ minHeight: 42 }}
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-transparent py-1 pl-1 pr-2 text-sm text-[var(--mairie-text)] transition-colors hover:bg-[var(--mairie-surface-raised)] min-h-[42px]"
             >
               <Avatar
                 src={avatarSrc}
@@ -274,9 +273,9 @@ export const Header = ({
                 fallback={getInitials(displayName)}
                 size="m"
               />
-              <span data-header-identity className="hidden min-w-0 max-w-[12rem] flex-col text-left sm:flex" style={{ lineHeight: 1.2 }}>
-                <span className="truncate font-semibold" style={{ fontSize: 'var(--mairie-text-s)' }}>{displayName}</span>
-                {roleLabel && <span data-header-role className="truncate font-normal text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-xs)' }}>{roleLabel}</span>}
+              <span data-header-identity className="hidden min-w-0 max-w-[12rem] flex-col text-left sm:flex leading-[1.2]">
+                <span className="truncate font-semibold text-[length:var(--mairie-text-s)]">{displayName}</span>
+                {roleLabel && <span data-header-role className="truncate font-normal text-[var(--mairie-muted)] text-[length:var(--mairie-text-xs)]">{roleLabel}</span>}
               </span>
             </button>
           </DropdownMenuTrigger>

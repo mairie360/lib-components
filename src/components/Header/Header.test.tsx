@@ -51,7 +51,7 @@ describe('Header component', () => {
     // MAIR-1094: the bell counter is the Counter component (counter tokens, never --mairie-on-action).
     const counter = screen.getByText('2');
     expect(counter).toHaveAttribute('data-m360-component', 'Counter');
-    expect(counter).toHaveStyle({ background: 'var(--mairie-counter-background)', color: 'var(--mairie-on-counter)' });
+    expect(counter).toHaveClass('bg-[var(--mairie-counter-background)]', 'text-[var(--mairie-on-counter)]');
     expect(counter.className).not.toContain('--mairie-on-action');
   });
 

@@ -31,7 +31,7 @@ export interface FormActionsProps extends React.HTMLAttributes<HTMLDivElement> {
 export const FORM_ACTIONS_CLEAN_STATUS = 'Aucune modification à enregistrer.';
 
 /** Bottom bar of a form (MAIR-608, Figma `FormActions`): status on the left, Cancel + Save on the right. */
-export const FormActions = ({ status, busy = false, saveDisabled = false, saveLabel, cancelLabel, onCancel, dirty, sticky = false, children, className = '', style, ...props }: FormActionsProps) => {
+export const FormActions = ({ status, busy = false, saveDisabled = false, saveLabel, cancelLabel, onCancel, dirty, sticky = false, children, className = '', ...props }: FormActionsProps) => {
   const tracked = dirty !== undefined;
   const clean = dirty === false;
   const shownStatus = status ?? (clean ? FORM_ACTIONS_CLEAN_STATUS : null);
@@ -40,14 +40,14 @@ export const FormActions = ({ status, busy = false, saveDisabled = false, saveLa
     ? 'border border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)]'
     : tracked ? `border border-transparent border-t-[var(--mairie-border)] ${sticky ? 'bg-[var(--mairie-surface)]' : ''}`
       : `border-t border-[var(--mairie-border)] ${sticky ? 'bg-[var(--mairie-surface)]' : ''}`;
-  const box: React.CSSProperties = tracked
-    ? { gap: 'var(--mairie-space-s)', padding: '12px 16px', borderRadius: dirty ? 'var(--mairie-radius-m)' : undefined, transitionProperty: 'background-color, border-color', transitionDuration: 'var(--mairie-motion-fast)', transitionTimingFunction: 'var(--mairie-ease-standard)' }
-    : { gap: 'var(--mairie-space-s)', paddingTop: 'var(--mairie-space-m)' };
+  const box = tracked
+    ? `gap-[var(--mairie-space-s)] px-4 py-3 ${dirty ? 'rounded-[var(--mairie-radius-m)]' : ''} transition-[background-color,border-color] duration-[var(--mairie-motion-fast)] ease-[var(--mairie-ease-standard)]`
+    : 'gap-[var(--mairie-space-s)] pt-[var(--mairie-space-m)]';
   return (
     <div {...props} {...componentMarker('FormActions', props)} data-dirty={tracked ? String(Boolean(dirty)) : undefined} data-sticky={sticky || undefined}
-      className={`flex flex-wrap items-center justify-end ${frame} ${sticky ? 'sticky bottom-0 z-10' : ''} ${className}`.replace(/\s+/g, ' ').trim()} style={{ ...box, ...style }}>
+      className={`flex flex-wrap items-center justify-end ${frame} ${sticky ? 'sticky bottom-0 z-10' : ''} ${box} ${className}`.replace(/\s+/g, ' ').trim()}>
       {/* Always mounted and written once mounted, so every status, the first one included, is announced (RGAA 7.5). */}
-      <p role="status" aria-live="polite" className="mr-auto text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-s)' }}>{announcedStatus}</p>
+      <p role="status" aria-live="polite" className="mr-auto text-[var(--mairie-muted)] text-[length:var(--mairie-text-s)]">{announcedStatus}</p>
       {children ?? (
         <>
           {onCancel ? <CancelButton label={cancelLabel} onClick={onCancel} disabled={busy || clean} /> : null}

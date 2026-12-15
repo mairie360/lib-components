@@ -217,8 +217,7 @@ export function HeaderSearch({ label, placeholder, value, onChange, onSearch, sc
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
         data-header-search=""
-        className="w-full rounded-[var(--mairie-radius-m)] border border-[var(--mairie-border)] bg-[var(--mairie-background)] pl-9 pr-9 text-[var(--mairie-text)] shadow-none outline-none transition-colors placeholder:text-[var(--mairie-muted)] focus:border-[var(--mairie-accent)] focus:ring-[3px] focus:ring-[var(--mairie-accent-surface)] [&::-webkit-search-cancel-button]:hidden"
-        style={{ height: 38, fontSize: 'var(--mairie-text-m)' }}
+        className="w-full rounded-[var(--mairie-radius-m)] border border-[var(--mairie-border)] bg-[var(--mairie-background)] pl-9 pr-9 text-[var(--mairie-text)] shadow-none outline-none transition-colors placeholder:text-[var(--mairie-muted)] focus:border-[var(--mairie-accent)] focus:ring-[3px] focus:ring-[var(--mairie-accent-surface)] [&::-webkit-search-cancel-button]:hidden h-[38px] text-[length:var(--mairie-text-m)]"
       />
       {query && <button
         type="button"
