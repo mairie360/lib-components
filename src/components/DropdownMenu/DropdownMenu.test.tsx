@@ -36,3 +36,17 @@ it('MAIR-1420 Échap dans le menu ferme le menu, pas la fenêtre', async () => {
   await user.keyboard('{Escape}');
   expect(onClose).toHaveBeenCalledTimes(1); expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
+
+// An Escape pressed in a Modal opened while the menu stays open belongs to that Modal.
+it('MAIR-1420 Échap dans une fenêtre ouverte par-dessus le menu ferme la fenêtre, pas le menu', async () => {
+  const user = userEvent.setup(); const onClose = jest.fn();
+  function Page() {
+    const [open, setOpen] = useState(true);
+    return <><DropdownMenu open><DropdownMenuTrigger>Actions</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem asChild><button>Archiver</button></DropdownMenuItem></DropdownMenuContent></DropdownMenu>
+      <Modal open={open} title="Confirmation" onClose={() => { onClose(); setOpen(false); }}><button>Confirmer</button></Modal></>;
+  }
+  render(<Page />);
+  screen.getByRole('button', { name: 'Confirmer' }).focus();
+  await user.keyboard('{Escape}');
+  expect(onClose).toHaveBeenCalledTimes(1); expect(screen.getByRole('button', { name: 'Archiver' })).toBeInTheDocument();
+});

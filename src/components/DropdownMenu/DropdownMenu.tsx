@@ -105,6 +105,10 @@ function DropdownMenuContent({
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        // An Escape pressed in another modal dialog (one opened while the menu stays open) belongs to it.
+        const dialog = ':is([role="dialog"], [role="alertdialog"])[aria-modal="true"]';
+        const owner = (event.target as Element | null)?.closest?.(dialog);
+        if (owner && owner !== contentRef.current?.closest(dialog)) return;
         // MAIR-1420: handled here, so a Modal around the menu stays open, and the focus goes back to the
         // trigger when it was in the menu (otherwise it falls to the body, out of the Modal's reach).
         event.preventDefault();
