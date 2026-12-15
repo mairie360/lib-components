@@ -30,6 +30,29 @@ export function withContentSecurityPolicy(request: NextRequest, options: Content
   if (reportPath) response.headers.set('Reporting-Endpoints', buildReportingEndpoints(reportPath));
   return response;
 }
+export type PublicPageGuardConfig = {
+  /**
+   * Pages whose address can carry a one-time secret (a password reset token): their answer is never cached and
+   * never sent as a referrer.
+   */
+  privatePaths?: readonly string[];
+};
+/**
+ * Middleware of a public front (Login, MAIR-1246): no authentication gate, only the per-request nonce
+ * Content-Security-Policy of `withContentSecurityPolicy`, plus `Referrer-Policy: no-referrer` and
+ * `Cache-Control: no-store` on the `privatePaths`.
+ */
+export function createPublicPageGuard(config: PublicPageGuardConfig = {}) {
+  const privatePaths = new Set(config.privatePaths ?? []);
+  return (request: NextRequest): NextResponse => {
+    const response = withContentSecurityPolicy(request);
+    if (privatePaths.has(request.nextUrl.pathname)) {
+      response.headers.set('Referrer-Policy', 'no-referrer');
+      response.headers.set('Cache-Control', 'no-store');
+    }
+    return response;
+  };
+}
 export function createAuthGuard(config: AuthGuardConfig) {
   return (request: NextRequest): NextResponse => {
     const pathname = request.nextUrl.pathname;

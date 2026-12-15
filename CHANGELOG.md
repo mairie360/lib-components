@@ -4,6 +4,14 @@ Versions published to GitHub Packages. The CI computes them from the conventiona
 (see « Version (MAIR-861) » in the README); this file says what each upgrade brings to a front.
 Dependency updates (Renovate) are left out.
 
+## 2.16.0 (minor, unreleased) — MAIR-1246 « Sortir le code dupliqué entre Login_Web_Service et Mairie360_Web_Service »
+
+Runtime the two fronts used to copy (audit and decisions: `docs/en/shared-front-runtime.md`, `docs/fr/socle-runtime-fronts.md`). Nothing changes for a front that does not adopt it.
+
+- `next`: `configuredServiceUrl(...names)`, the upstream URL of the same-origin relay read from the environment (first variable set, value as written, `''` when it could send requests elsewhere), and `trustedClientIpHeaders(request)`, the ingress client address headers behind `TRUST_INGRESS_IP_HEADERS=true`.
+- `guard`: `createPublicPageGuard({ privatePaths })`, the middleware of a public front: nonce CSP on every page, `no-referrer` and `no-store` on the pages listed.
+- New `next-config` entry (imports nothing): `createFrontNextConfig({ transpilePackages })` and `frontSecurityHeaders`, the fronts' `next.config.ts`.
+
 ## 2.3.0 (minor, unreleased) — epic MAIR-1090 « Lib 2.3 : cadre blanc, nouveaux composants et sélecteurs de date »
 
 Figma: [Nouveautés lib 2.3](https://www.figma.com/design/T7vetUfuzPEXk5TxjHRiO2/Mairie360-%E2%80%93-lib-components?node-id=589-6417) · [Jetons et mouvement](https://www.figma.com/design/T7vetUfuzPEXk5TxjHRiO2/Mairie360-%E2%80%93-lib-components?node-id=589-6188). Gathered on the epic branch from five pull requests.

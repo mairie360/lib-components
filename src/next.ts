@@ -9,3 +9,5 @@ export { createSessionLogoutHandler, sessionLogoutUrl } from './server/logout';
 export { createSessionLogoutProxy } from './server/session-peer';
 export type { SessionPeerConfig } from './server/session-peer';
 export { createSessionRefreshProxy, createSessionResumeHandler } from './server/resume';
+export { configuredServiceUrl } from './server/config';
+export { trustedClientIpHeaders } from './server/trusted-client-ip';
