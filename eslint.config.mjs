@@ -5,6 +5,9 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   globalIgnores([
     ".lighthouseci/**",
+    // The CI checks mairie360/CICD out into cicd-repo/ (its actions/ at least, which hold JavaScript
+    // since CICD v6): its own linting is done there, never by this library's rules.
+    "cicd-repo/**",
     ".next/**",
     "coverage/**",
     "dist/**",

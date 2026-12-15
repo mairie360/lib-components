@@ -8,6 +8,7 @@ import { Icon } from '../Icon';
 import { Skeleton } from '../Skeleton';
 import { componentMarker, withoutMarker } from '../component-marker';
 import { useMountedAnnouncement } from '../use-mounted-announcement';
+import { useChildrenCssProperties } from '../use-css-properties';
 
 export type SortDirection = 'asc' | 'desc';
 /** Cell value a column sorts on; empty values (`null`, `undefined`, `''`) always go last. */
@@ -116,23 +117,24 @@ export function DataTable<Row>({ label, columns, rows, rowKey, state = 'default'
   const sortedColumn = ownSort && current ? columns.find(column => column.key === current.key) : undefined;
   const shownRows = sortedColumn && current ? sortRows(rows, sortedColumn, current.direction) : rows;
   const empty = state === 'empty' || (state === 'default' && rows.length === 0);
+  // Column widths are free CSS lengths given by the caller: set on the header cells through the CSSOM.
+  const columnWidths = useChildrenCssProperties<HTMLTableRowElement>(columns.map(column => ({ width: column.width })));
   return (
     <div {...componentMarker('DataTable', props)} className="mairie-data-table w-full overflow-x-auto" data-state={state}>
-      <table {...withoutMarker(props)} aria-busy={state === 'loading' || undefined} className={`w-full border-collapse text-left ${className}`.trim()} style={{ fontSize: 'var(--mairie-text-s)', ...style }}>
+      <table {...withoutMarker(props)} aria-busy={state === 'loading' || undefined} className={`w-full border-collapse text-left ${className} text-[length:var(--mairie-text-s)]`.trim()} style={style}>
         <caption className="sr-only">{label}</caption>
         <thead className="bg-[var(--mairie-surface-raised)] text-[var(--mairie-muted)]">
-          <tr>
+          <tr ref={columnWidths}>
             {columns.map(column => {
               const active = current?.key === column.key ? current.direction : null;
               const canSort = isSortable(column);
               return (
                 <th key={column.key} scope="col" aria-sort={column.sortable || (ownSort && canSort) ? (active ? (active === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
-                  className={`px-4 py-3 font-semibold uppercase tracking-wide ${column.align === 'end' || column.kind === 'actions' ? 'text-right' : ''}`} style={{ width: column.width, fontSize: 'var(--mairie-text-xs)' }}>
+                  className={`px-4 py-3 font-semibold uppercase tracking-wide text-[length:var(--mairie-text-xs)] ${column.align === 'end' || column.kind === 'actions' ? 'text-right' : ''}`}>
                   {canSort ? (
                     // MAIR-1129: none = faint double arrow (35 %, 80 % on hover), asc / desc = arrow in the text colour.
                     <button type="button" onClick={() => toggle(column)} data-sort={active ?? 'none'}
-                      className={`group -mx-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 uppercase transition-colors hover:bg-[var(--mairie-surface)] hover:text-[var(--mairie-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] ${active ? 'text-[var(--mairie-text)]' : ''}`.trim()}
-                      style={{ borderRadius: 'var(--mairie-radius-s)', transitionDuration: 'var(--mairie-motion-fast)' }}>
+                      className={`group -mx-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 uppercase transition-colors hover:bg-[var(--mairie-surface)] hover:text-[var(--mairie-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] ${active ? 'text-[var(--mairie-text)]' : ''} rounded-[var(--mairie-radius-s)] duration-[var(--mairie-motion-fast)]`.trim()}>
                       <span className={column.hideHeader ? 'sr-only' : undefined}>{column.header}</span>
                       <Icon icon={active ? (active === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown} size="xs" className={active ? '' : 'opacity-35 transition-opacity group-hover:opacity-80'} />
                     </button>

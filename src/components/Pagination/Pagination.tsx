@@ -61,8 +61,8 @@ export const Pagination = ({ page, pageSize, total, onChange, loading = false, i
         <IconButton preset="previous" size="s" disabled={loading || page <= 1} onClick={() => onChange(page - 1)} />
         {variant === 'numbers'
           ? paginationPages(page, pages).map((n, i) => n === null
-            ? <BodySmall as="span" key={`gap-${i}`} aria-hidden="true" className="px-1 text-[var(--mairie-muted)]">…</BodySmall>
-            : <Button key={n} size="s" variant={n === page ? 'solid' : 'ghost'} aria-current={n === page ? 'page' : undefined} aria-label={`Page ${n}`} disabled={loading} onClick={() => { if (n !== page) onChange(n); }} style={{ minWidth: 'var(--mairie-control-s)' }}>{n}</Button>)
+            ? <BodySmall as="span" key={`gap-${i}`} aria-hidden="true" className="px-1">…</BodySmall>
+            : <Button className="min-w-[var(--mairie-control-s)]" key={n} size="s" variant={n === page ? 'solid' : 'ghost'} aria-current={n === page ? 'page' : undefined} aria-label={`Page ${n}`} disabled={loading} onClick={() => { if (n !== page) onChange(n); }}>{n}</Button>)
           : <BodySmall as="span" aria-current="page">Page {page} / {pages}</BodySmall>}
         <IconButton preset="next" size="s" disabled={loading || page >= pages} onClick={() => onChange(page + 1)} />
       </div>

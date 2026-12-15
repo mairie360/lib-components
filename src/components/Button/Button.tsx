@@ -6,6 +6,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { Size, Tone } from '@mairie360/lib-components/theme';
 import { Icon } from '../Icon';
 import { componentMarker } from '../component-marker';
+import { controlHeightClass, controlSquareClass, iconBoxClass, textSizeClass } from '../scale-classes';
 
 export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'link';
 
@@ -38,24 +39,6 @@ export interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonE
 /** Horizontal padding per size, in px (Figma Base/Button). */
 const paddingX: Record<Size, number> = { xs: 8, s: 12, m: 16, l: 20, xl: 24 };
 
-const surfaces: Record<Tone, string> = {
-  primary: 'var(--mairie-accent-surface)',
-  secondary: 'var(--mairie-secondary-surface)',
-  neutral: 'var(--mairie-surface-raised)',
-  success: 'var(--mairie-success-surface)',
-  warning: 'var(--mairie-warning-surface)',
-  danger: 'var(--mairie-danger-surface)',
-  info: 'var(--mairie-info-surface)',
-};
-const inks: Record<Tone, string> = {
-  primary: 'var(--mairie-accent)',
-  secondary: 'var(--mairie-secondary)',
-  neutral: 'var(--mairie-text)',
-  success: 'var(--mairie-success-text)',
-  warning: 'var(--mairie-warning-text)',
-  danger: 'var(--mairie-error-text)',
-  info: 'var(--mairie-info-text)',
-};
 const solid: Record<Tone, string> = {
   primary: 'bg-[var(--mairie-action-background)] text-[var(--mairie-on-action)] hover:bg-[var(--mairie-action-hover-background)]',
   secondary: 'bg-[var(--mairie-secondary-action-background)] text-[var(--mairie-on-secondary)] hover:bg-[var(--mairie-secondary-action-hover-background)]',
@@ -65,20 +48,67 @@ const solid: Record<Tone, string> = {
   danger: 'bg-[var(--mairie-danger)] text-[var(--mairie-on-danger)] hover:bg-[var(--mairie-danger-hover)]',
   info: 'bg-[var(--mairie-info-surface)] text-[var(--mairie-info-text)] hover:brightness-95',
 };
-const outlineBorder: Record<Tone, string> = { ...inks, neutral: 'var(--mairie-control-border)' };
+/** Text colour of the outline, ghost and link variants. */
+const inkClass: Record<Tone, string> = {
+  primary: 'text-[var(--mairie-accent)]',
+  secondary: 'text-[var(--mairie-secondary)]',
+  neutral: 'text-[var(--mairie-text)]',
+  success: 'text-[var(--mairie-success-text)]',
+  warning: 'text-[var(--mairie-warning-text)]',
+  danger: 'text-[var(--mairie-error-text)]',
+  info: 'text-[var(--mairie-info-text)]',
+};
+/** Hover surface of the outline and ghost variants. */
+const hoverSurfaceClass: Record<Tone, string> = {
+  primary: 'hover:bg-[var(--mairie-accent-surface)]',
+  secondary: 'hover:bg-[var(--mairie-secondary-surface)]',
+  neutral: 'hover:bg-[var(--mairie-surface-raised)]',
+  success: 'hover:bg-[var(--mairie-success-surface)]',
+  warning: 'hover:bg-[var(--mairie-warning-surface)]',
+  danger: 'hover:bg-[var(--mairie-danger-surface)]',
+  info: 'hover:bg-[var(--mairie-info-surface)]',
+};
+const outlineBorderClass: Record<Tone, string> = {
+  primary: 'border-[var(--mairie-accent)]',
+  secondary: 'border-[var(--mairie-secondary)]',
+  neutral: 'border-[var(--mairie-control-border)]',
+  success: 'border-[var(--mairie-success-text)]',
+  warning: 'border-[var(--mairie-warning-text)]',
+  danger: 'border-[var(--mairie-error-text)]',
+  info: 'border-[var(--mairie-info-text)]',
+};
 
-/** Classes and inline tokens of one variant × tone; shared with IconButton and LinkButton. */
+/**
+ * Classes of one variant × tone; shared with IconButton and LinkButton. `style` stays
+ * in the result for existing callers but is always empty: the look is carried by the
+ * classes only (no inline style attribute, see the Content-Security-Policy).
+ */
 export function buttonAppearance(variant: ButtonVariant, tone: Tone): { className: string; style: React.CSSProperties } {
-  if (variant === 'solid') return { className: solid[tone], style: {} };
-  const ink = inks[tone];
-  const hover = 'hover:bg-[var(--button-hover-surface)]';
-  const hoverToken = { ['--button-hover-surface' as string]: surfaces[tone] } as React.CSSProperties;
-  if (variant === 'outline') return { className: `border bg-[var(--mairie-surface)] ${hover}`, style: { color: ink, borderColor: outlineBorder[tone], ...hoverToken } };
-  if (variant === 'ghost') return { className: `bg-transparent ${hover}`, style: { color: ink, ...hoverToken } };
-  return { className: 'bg-transparent underline underline-offset-4 hover:no-underline', style: { color: ink } };
+  const empty: React.CSSProperties = {};
+  if (variant === 'solid') return { className: solid[tone], style: empty };
+  if (variant === 'outline') return { className: `border bg-[var(--mairie-surface)] ${inkClass[tone]} ${outlineBorderClass[tone]} ${hoverSurfaceClass[tone]}`, style: empty };
+  if (variant === 'ghost') return { className: `bg-transparent ${inkClass[tone]} ${hoverSurfaceClass[tone]}`, style: empty };
+  return { className: `bg-transparent underline underline-offset-4 hover:no-underline ${inkClass[tone]}`, style: empty };
 }
 
-/** Inline size tokens shared by every button-like control. */
+/** Horizontal padding per size (Figma Base/Button: 8, 12, 16, 20, 24 px). */
+const paddingXClass: Record<Size, string> = { xs: 'px-2', s: 'px-3', m: 'px-4', l: 'px-5', xl: 'px-6' };
+
+/** Size classes shared by every button-like control: height, padding, text, radius and gap of the scale. */
+export function buttonSizeClass(size: Size, square = false): string {
+  return [
+    controlHeightClass[size],
+    square ? `${controlSquareClass[size]} px-0` : paddingXClass[size],
+    textSizeClass[size],
+    'rounded-[var(--mairie-radius-m)]',
+    size === 'xs' ? 'gap-[var(--mairie-space-xs)]' : 'gap-[var(--mairie-space-s)]',
+  ].join(' ');
+}
+
+/**
+ * Inline size tokens of a button-like control.
+ * @deprecated Use `buttonSizeClass`: an inline style attribute is refused by the Content-Security-Policy.
+ */
 export function buttonSizing(size: Size, square = false): React.CSSProperties {
   return {
     height: `var(--mairie-control-${size})`,
@@ -94,7 +124,7 @@ export const buttonBaseClass = 'inline-flex shrink-0 items-center justify-center
 
 /** Spinner sized like the button icon; decorative, the button itself carries aria-busy. */
 export const ButtonSpinner = ({ size }: { size: Size }) => (
-  <span aria-hidden="true" className="inline-block animate-spin rounded-full border-2 border-current border-t-transparent" style={{ width: `var(--mairie-icon-${size})`, height: `var(--mairie-icon-${size})` }} />
+  <span aria-hidden="true" className={`inline-block animate-spin rounded-full border-2 border-current border-t-transparent ${iconBoxClass[size]}`} />
 );
 
 /**
@@ -103,7 +133,7 @@ export const ButtonSpinner = ({ size }: { size: Size }) => (
  * back to this base for a new case.
  */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { label, children, variant = 'solid', tone = 'primary', size = 'm', loading = false, icon, iconPosition = 'start', fullWidth = false, className = '', style, type = 'button', disabled, href, target, rel, download, ...props },
+  { label, children, variant = 'solid', tone = 'primary', size = 'm', loading = false, icon, iconPosition = 'start', fullWidth = false, className = '', type = 'button', disabled, href, target, rel, download, ...props },
   ref,
 ) {
   const appearance = buttonAppearance(variant, tone);
@@ -124,8 +154,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
         data-variant={variant}
         data-tone={tone}
         data-size={size}
-        className={`${buttonBaseClass} ${variant === 'link' ? '' : 'no-underline'} ${appearance.className} ${fullWidth ? 'w-full' : ''} ${variant === 'link' ? '!px-0' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
-        style={{ ...buttonSizing(size), ...appearance.style, ...style }}
+        className={`${buttonBaseClass} ${variant === 'link' ? '' : 'no-underline'} ${buttonSizeClass(size)} ${appearance.className} ${fullWidth ? 'w-full' : ''} ${variant === 'link' ? '!px-0' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
       >
         {iconPosition === 'start' ? glyph : null}
         {children ?? label}
@@ -144,8 +173,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
       data-variant={variant}
       data-tone={tone}
       data-size={size}
-      className={`${buttonBaseClass} ${appearance.className} ${fullWidth ? 'w-full' : ''} ${variant === 'link' ? '!px-0' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
-      style={{ ...buttonSizing(size), ...appearance.style, ...style }}
+      className={`${buttonBaseClass} ${buttonSizeClass(size)} ${appearance.className} ${fullWidth ? 'w-full' : ''} ${variant === 'link' ? '!px-0' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
     >
       {iconPosition === 'start' ? glyph : null}
       {children ?? label}

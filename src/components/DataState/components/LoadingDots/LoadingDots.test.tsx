@@ -9,6 +9,6 @@ describe('MAIR-1098 LoadingDots', () => {
     const dots = container.querySelectorAll<HTMLElement>('.mairie-loading-dot');
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
     expect(dots).toHaveLength(3);
-    expect(dots[0].style.width).toBe('10px');
+    expect(dots[0]).toHaveClass('size-[10px]');
   });
 });

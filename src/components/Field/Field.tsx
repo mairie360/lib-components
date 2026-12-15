@@ -6,6 +6,7 @@ import { AlertCircle } from 'lucide-react';
 import type { Size } from '@mairie360/lib-components/theme';
 import { Icon } from '../Icon';
 import { componentMarker } from '../component-marker';
+import { controlMinHeightClass, textSizeClass } from '../scale-classes';
 
 export interface FieldProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
   /** Id of the control the label points to. */
@@ -36,19 +37,19 @@ export const labelSize = (size: Size): Size => (size === 'xs' ? 'xs' : size === 
  * `Base/*Field`). Field components render it; use it directly only for a custom control.
  */
 export const Field = ({ htmlFor, label, hint, error, required = false, size = 'm', disabled = false, children, className = '', ...props }: FieldProps) => (
-  <div {...props} {...componentMarker('Field', props)} data-size={size} data-invalid={error ? 'true' : undefined} data-disabled={disabled ? 'true' : undefined} className={`mairie-field flex flex-col ${className}`.replace(/\s+/g, ' ').trim()} style={{ gap: 'var(--mairie-space-xs)', ...props.style }}>
+  <div {...props} {...componentMarker('Field', props)} data-size={size} data-invalid={error ? 'true' : undefined} data-disabled={disabled ? 'true' : undefined} className={`mairie-field flex flex-col gap-[var(--mairie-space-xs)] ${className}`.replace(/\s+/g, ' ').trim()}>
     {/* The required marker sits beside the label so the control's accessible name stays the label text alone. */}
     {/* Disabled: the label and the control are dimmed, never the hint, which must keep a 4.5:1
         contrast (RGAA 3.2, MAIR-473). */}
     <span className={`inline-flex items-baseline gap-1 ${disabled ? 'opacity-60' : ''}`.trim()}>
-      <label htmlFor={htmlFor} className="font-medium text-[var(--mairie-text)]" style={{ fontSize: `var(--mairie-text-${labelSize(size)})` }}>{label}</label>
+      <label htmlFor={htmlFor} className={`font-medium text-[var(--mairie-text)] ${textSizeClass[labelSize(size)]}`}>{label}</label>
       {required ? <span aria-hidden="true" className="text-[var(--mairie-error-text)]">*</span> : null}
     </span>
     {/* Always the same wrapper: toggling `disabled` must not remount the control (an uncontrolled input would lose its value). */}
     <div className={disabled ? 'opacity-60' : undefined}>{children}</div>
-    {hint && !error ? <p id={`${htmlFor}-hint`} className="text-[var(--mairie-muted)]" style={{ fontSize: `var(--mairie-text-${labelSize(size)})` }}>{hint}</p> : null}
+    {hint && !error ? <p id={`${htmlFor}-hint`} className={`text-[var(--mairie-muted)] ${textSizeClass[labelSize(size)]}`}>{hint}</p> : null}
     {error ? (
-      <p id={`${htmlFor}-error`} role="alert" className="flex items-center gap-1 text-[var(--mairie-error-text)]" style={{ fontSize: `var(--mairie-text-${labelSize(size)})` }}>
+      <p id={`${htmlFor}-error`} role="alert" className={`flex items-center gap-1 text-[var(--mairie-error-text)] ${textSizeClass[labelSize(size)]}`}>
         <Icon icon={AlertCircle} size="s" />
         {error}
       </p>
@@ -61,6 +62,15 @@ export function controlClass(invalid: boolean) {
   return `w-full rounded-[var(--mairie-radius-m)] border bg-[var(--mairie-control-background)] text-[var(--mairie-text)] outline-none transition placeholder:text-[var(--mairie-muted)] focus-within:ring-2 focus-within:ring-[var(--mairie-accent)]/20 disabled:cursor-not-allowed disabled:bg-[var(--mairie-surface-raised)] ${invalid ? 'border-[var(--mairie-error-text)] focus-within:border-[var(--mairie-error-text)]' : 'border-[var(--mairie-control-border)] focus-within:border-[var(--mairie-accent)]'}`;
 }
 
+/** Size classes of a control box: minimum height, text size and inline padding of the scale. */
+export function controlSizeClass(size: Size): string {
+  return `${controlMinHeightClass[size]} ${textSizeClass[size]} ${size === 'xs' ? 'px-[var(--mairie-space-xs)]' : 'px-[var(--mairie-space-s)]'}`;
+}
+
+/**
+ * Inline size tokens of a control box.
+ * @deprecated Use `controlSizeClass`: an inline style attribute is refused by the Content-Security-Policy.
+ */
 export function controlStyle(size: Size): React.CSSProperties {
   return { minHeight: `var(--mairie-control-${size})`, fontSize: `var(--mairie-text-${size})`, paddingInline: `var(--mairie-space-${size === 'xs' ? 'xs' : 's'})` };
 }

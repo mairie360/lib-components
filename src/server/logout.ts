@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server.js';
 import { publicOrigin } from './config';
-import { accessCookieMaxAge, clearSessionCookies, setSessionCookies, validSessionToken, type SessionCookies } from './session';
+import { accessCookieMaxAge, clearSessionCookies, validSessionToken, type SessionCookieOptions } from './session';
 import { forgetUserSession, rejectSessionMutation, renewUserSession, sessionPaths, sessionUpstream, type SessionServerConfig } from './refresh';
 
 /** Only the published Keycloak end-session URL may leave the trusted instance. */
@@ -18,32 +18,25 @@ export function sessionLogoutUrl(value: unknown, domain: string | undefined, all
   } catch { return undefined; }
 }
 
-/** Login owns revocation and cookie expiry; a GET never invokes this handler. */
+/** A sign-out the server could not confirm: the cookies are cleared all the same, `session_revoked: false`. */
+function failedLogout(message: string, status: number, options: SessionCookieOptions): NextResponse {
+  const response = NextResponse.json({ message, session_revoked: false }, { status, headers: { 'Cache-Control': 'no-store' } });
+  clearSessionCookies(response, options);
+  return response;
+}
+
+/** Revocation upstream, then cookie expiry whatever its outcome; a GET never invokes this handler. */
 export function createSessionLogoutHandler(config: SessionServerConfig) {
   return async function POST(request: NextRequest): Promise<NextResponse> {
     const rejected = rejectSessionMutation(request, config.allowedOrigins());
     if (rejected) return rejected;
     const { base, authApi } = sessionUpstream(config), options = config.cookieOptions();
-    if (!base || (options.secure && !options.domain?.trim())) return NextResponse.json({ message: 'La déconnexion est temporairement indisponible.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    if (!base || (options.secure && !options.domain?.trim())) return failedLogout('La déconnexion est temporairement indisponible.', 503, options);
     let access = request.cookies.get('accessToken')?.value, refresh = request.cookies.get('refreshToken')?.value;
     const originalRefresh = refresh;
-    let rotatedSession: SessionCookies | undefined;
-    const failure = (message: string, status: number) => {
-      const response = NextResponse.json({ message }, { status, headers: { 'Cache-Control': 'no-store' } });
-      // Rotation has invalidated the browser's previous refresh cookie. Keep
-      // the new pair usable for explicit retry without claiming logout success.
-      if (rotatedSession && rotatedSession.maxAge > 0 && accessCookieMaxAge(rotatedSession.accessToken) > 0) {
-        setSessionCookies(response, rotatedSession, options);
-      } else if (rotatedSession) {
-        // Even when the short access JWT expires during the logout attempt,
-        // preserve the valid rotated refresh so the next explicit retry can renew.
-        response.cookies.set('refreshToken', rotatedSession.refreshToken, {
-          httpOnly: true, secure: options.secure, sameSite: 'strict', path: '/api', maxAge: 30 * 86400,
-          ...(options.domain ? { domain: options.domain } : {}),
-        });
-      }
-      return response;
-    };
+    // A failed sign-out still ends the session in this browser: on a shared town-hall computer the next agent
+    // must never inherit it. The answer says the server revocation was not confirmed.
+    const failure = (message: string, status: number) => failedLogout(message, status, options);
     if (authApi) return logoutFromAuthApi(request, config, base, refresh);
     // A refresh cookie can outlive the access JWT. Renew at the same owner before
     // revocation instead of claiming that an expired bearer closed the session.
@@ -51,7 +44,6 @@ export function createSessionLogoutHandler(config: SessionServerConfig) {
       const renewed = await renewUserSession(request, config);
       if ('session' in renewed) {
         access = renewed.session.accessToken; refresh = renewed.session.refreshToken;
-        rotatedSession = { ...renewed.session, maxAge: Math.min(renewed.session.maxAge, Math.floor((renewed.expiresAt - Date.now()) / 1000)) };
       }
     }
     try {
@@ -81,11 +73,11 @@ export function createSessionLogoutHandler(config: SessionServerConfig) {
 /**
  * The authentication API ends a session by its refresh token alone (`204`), whether or not the access JWT
  * expired: no renewal comes first. Without a refresh token nothing can be revoked upstream, and the answer
- * says so while the cookies are cleared.
+ * says so while the cookies are cleared; a refused or unanswered revocation clears them too.
  */
 async function logoutFromAuthApi(request: NextRequest, config: SessionServerConfig, base: string, refresh: string | undefined): Promise<NextResponse> {
   const options = config.cookieOptions();
-  const answer = (message: string, status: number) => NextResponse.json({ message }, { status, headers: { 'Cache-Control': 'no-store' } });
+  const answer = (message: string, status: number) => failedLogout(message, status, options);
   let revoked = false;
   if (validSessionToken(refresh)) {
     try {
