@@ -17,7 +17,7 @@ const config = (extra: Partial<SessionServerConfig> = {}): SessionServerConfig =
 function request(token: string | undefined, path: string, extra: Record<string, string> = {}) {
   return new NextRequest(origin + path, {
     method: 'POST', body: '{}',
-    headers: { Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', ...(token ? { Cookie: `refreshToken=${token}` } : {}), ...extra },
+    headers: { Origin: origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json', ...(token ? { Cookie: `__Secure-refreshToken=${token}` } : {}), ...extra },
   });
 }
 /** What the authentication API answers a renewal: `RefreshResponseView` and the JWT in `Authorization`. */
@@ -46,9 +46,9 @@ describe('MAIR-1238 session renewal through the authentication API', () => {
     const response = await handler(request(token, '/api/auth/refresh', { 'User-Agent': 'Firefox on Linux' }));
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(response.cookies.get('accessToken')).toMatchObject({ value: access, httpOnly: true, secure: true, sameSite: 'strict', path: '/', domain: '.dev.test' });
-    expect(response.cookies.get('refreshToken')).toMatchObject({ value: rotated, httpOnly: true, secure: true, sameSite: 'strict', path: '/api', domain: '.dev.test' });
-    expect(response.cookies.get('refreshToken')?.maxAge).toBe(30 * 24 * 60 * 60);
+    expect(response.cookies.get('__Host-accessToken')).toMatchObject({ value: access, httpOnly: true, secure: true, sameSite: 'strict', path: '/' });
+    expect(response.cookies.get('__Secure-refreshToken')).toMatchObject({ value: rotated, httpOnly: true, secure: true, sameSite: 'strict', path: '/api' });
+    expect(response.cookies.get('__Secure-refreshToken')?.maxAge).toBe(30 * 24 * 60 * 60);
     expect(JSON.stringify(await response.json())).not.toContain(rotated);
     expect(mocked).toHaveBeenCalledTimes(1);
   });
@@ -62,7 +62,7 @@ describe('MAIR-1238 session renewal through the authentication API', () => {
     release();
     const replies = await Promise.all(pending);
     expect(replies.map(reply => reply.status)).toEqual([200, 200]);
-    expect(replies.map(reply => reply.cookies.get('refreshToken')?.value)).toEqual([rotated, rotated]);
+    expect(replies.map(reply => reply.cookies.get('__Secure-refreshToken')?.value)).toEqual([rotated, rotated]);
     expect(mocked).toHaveBeenCalledTimes(1);
   });
   it.each([
@@ -98,7 +98,6 @@ describe('MAIR-1238 session renewal through the authentication API', () => {
     expect((await handler(request(refresh(), '/api/auth/refresh', { Origin: 'https://foreign.test' }))).status).toBe(403);
     expect((await handler(request(undefined, '/api/auth/refresh'))).status).toBe(401);
     expect((await createSessionRefreshHandler(config({ authApiUrl: () => '' }))(request(refresh(), '/api/auth/refresh'))).status).toBe(503);
-    expect((await createSessionRefreshHandler(config({ cookieOptions: () => ({ secure: true }) }))(request(refresh(), '/api/auth/refresh'))).status).toBe(503);
     expect(mocked).not.toHaveBeenCalled();
     expect((await handler(request(refresh(), '/api/auth/refresh'))).status).toBe(502);
     expect(mocked).toHaveBeenCalledTimes(1);
@@ -115,19 +114,19 @@ describe('MAIR-1238 logout through the authentication API', () => {
       expect(new Headers(init?.headers).get('authorization')).toBeNull();
       return new Response(null, { status: 204 });
     });
-    const response = await createSessionLogoutHandler(config())(request(token, '/api/auth/logout', { Cookie: `accessToken=${jwt(-10)}; refreshToken=${token}` }));
+    const response = await createSessionLogoutHandler(config())(request(token, '/api/auth/logout', { Cookie: `__Host-accessToken=${jwt(-10)}; __Secure-refreshToken=${token}` }));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ message: 'Session fermée.', session_revoked: true });
-    expect(response.cookies.get('accessToken')).toMatchObject({ value: '', maxAge: 0, path: '/', domain: '.dev.test' });
-    expect(response.cookies.get('refreshToken')).toMatchObject({ value: '', maxAge: 0, path: '/api', domain: '.dev.test' });
+    expect(response.cookies.get('__Host-accessToken')).toMatchObject({ value: '', maxAge: 0, path: '/' });
+    expect(response.cookies.get('__Secure-refreshToken')).toMatchObject({ value: '', maxAge: 0, path: '/api' });
     expect(mocked).toHaveBeenCalledTimes(1);
   });
   it('clears the cookies without claiming a revocation when no refresh token is left', async () => {
     const mocked = jest.spyOn(global, 'fetch');
-    const response = await createSessionLogoutHandler(config())(request(undefined, '/api/auth/logout', { Cookie: `accessToken=${jwt()}` }));
+    const response = await createSessionLogoutHandler(config())(request(undefined, '/api/auth/logout', { Cookie: `__Host-accessToken=${jwt()}` }));
     expect(response.status).toBe(200);
     expect((await response.json()).session_revoked).toBe(false);
-    expect(response.cookies.get('accessToken')?.maxAge).toBe(0);
+    expect(response.cookies.get('__Host-accessToken')?.maxAge).toBe(0);
     expect(mocked).not.toHaveBeenCalled();
   });
   it.each([['a refusal', 503, 503], ['an unexpected success body', 200, 502], ['a network failure', 0, 502]])('MAIR-1285 clears the local session on %s', async (_name, upstream, expected) => {
@@ -136,11 +135,11 @@ describe('MAIR-1238 logout through the authentication API', () => {
       return upstream === 200 ? Response.json({ message: 'ok' }) : new Response('Redis is unavailable', { status: upstream });
     });
     const token = refresh();
-    const response = await createSessionLogoutHandler(config())(request(token, '/api/auth/logout', { Cookie: `accessToken=${jwt()}; refreshToken=${token}` }));
+    const response = await createSessionLogoutHandler(config())(request(token, '/api/auth/logout', { Cookie: `__Host-accessToken=${jwt()}; __Secure-refreshToken=${token}` }));
     expect(response.status).toBe(expected);
     expect((await response.json()).session_revoked).toBe(false);
-    expect(response.cookies.get('accessToken')).toMatchObject({ value: '', maxAge: 0, path: '/' });
-    expect(response.cookies.get('refreshToken')).toMatchObject({ value: '', maxAge: 0, path: '/api' });
+    expect(response.cookies.get('__Host-accessToken')).toMatchObject({ value: '', maxAge: 0, path: '/' });
+    expect(response.cookies.get('__Secure-refreshToken')).toMatchObject({ value: '', maxAge: 0, path: '/api' });
   });
   it('a renewal still in flight cannot bring back a session that was signed out', async () => {
     const token = refresh();
@@ -151,7 +150,7 @@ describe('MAIR-1238 logout through the authentication API', () => {
       await gate; return renewed(jwt(), refresh());
     });
     const renewal = createSessionRefreshHandler(config())(request(token, '/api/auth/refresh'));
-    const logout = await createSessionLogoutHandler(config())(request(token, '/api/auth/logout', { Cookie: `accessToken=${jwt()}; refreshToken=${token}` }));
+    const logout = await createSessionLogoutHandler(config())(request(token, '/api/auth/logout', { Cookie: `__Host-accessToken=${jwt()}; __Secure-refreshToken=${token}` }));
     expect(logout.status).toBe(200);
     release();
     const late = await renewal;

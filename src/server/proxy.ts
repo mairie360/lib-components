@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server.js';
 import { publicOrigin, serviceBase } from './config';
 import { renewedSessionCookies, renewUserSession, userAgentOf, type SessionServerConfig } from './refresh';
-import { readSessionCookies, validSessionToken } from './session';
+import { readSessionCookies, requestSessionTokens, validSessionToken } from './session';
 
 export type PublishedPaths = Record<string, Record<string, unknown>>;
 export type SessionProxyConfig = {
@@ -64,7 +64,9 @@ export async function proxyPublishedBffRequest(request: NextRequest, path: strin
   const headers = new Headers();
   for(const name of requestHeaderNames) {const value=request.headers.get(name);if(value!==null) headers.set(name,value);}
   for (const [name, value] of Object.entries(config.trustedHeaders?.(request) ?? {})) headers.set(name, value);
-  const access = request.cookies.get('accessToken')?.value;
+  // A front that owns its session reads its own (host-only) cookie names; the former fronts read the shared ones.
+  const ownCookies = config.session?.cookieOptions();
+  const access = ownCookies ? requestSessionTokens(request, ownCookies).access : request.cookies.get('accessToken')?.value;
   if (validSessionToken(access)) headers.set('Authorization', `Bearer ${access}`);
   let body:ArrayBuffer|undefined;
   if (!['GET','HEAD'].includes(request.method)) {
@@ -84,17 +86,14 @@ export async function proxyPublishedBffRequest(request: NextRequest, path: strin
     const send = () => fetch(target, { method: request.method, headers, body, cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(15_000) });
     let upstream = await send();
     if (upstream.status === 401 && path[0] !== 'auth') {
-      const refresh = request.cookies.get('refreshToken')?.value;
+      const refresh = ownCookies ? requestSessionTokens(request, ownCookies).refresh : request.cookies.get('refreshToken')?.value;
       const login = serviceBase(config.loginUrl?.()), origin = publicOrigin(config.frontUrl());
       // Root business routes do not receive the /api-scoped refresh cookie.
       // The browser must still be allowed to renew through its own /api route.
       if (!validSessionToken(refresh)) return errorResponse(401, 'Votre session doit être renouvelée.');
       if (config.session) {
-        // This front owns the session: the renewal is shared with its own `/api/auth/refresh` route. Without the
-        // shared cookie domain the rotated pair could not be handed back, so nothing is rotated.
+        // This front owns the session: the renewal is shared with its own `/api/auth/refresh` route.
         await upstream.body?.cancel();
-        const options = config.session.cookieOptions();
-        if (options.secure && !options.domain?.trim()) return errorResponse(503, 'La connexion partagée n’est pas configurée.');
         const renewed = await renewUserSession(request, config.session);
         if (!('session' in renewed)) {
           if (renewed.status === 409) return errorResponse(401, 'La session vient d’être renouvelée par un autre onglet.', false, true);

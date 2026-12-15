@@ -29,6 +29,14 @@ test('legacy profile redirects preserve the configured Settings path and query',
   const result=profile(new NextRequest('https://projects.example.test/profile',{headers:{cookie:'accessToken='+token}}));
   assert.equal(result.status,307);assert.equal(result.headers.get('location'),'https://settings.example.test/account/?tab=profile');
 });
+test('MAIR-1287 a secure guard reads only the host-only access cookie, never a plain one a sibling could plant',()=>{
+  const token='e30.'+Buffer.from(JSON.stringify({exp:Date.now()/1000+60})).toString('base64url')+'.signature';
+  const secure=createAuthGuard({frontUrl:()=> 'https://projects.example.test',loginUrl:()=> 'https://login.example.test',paths:{'/projects-page':{get:{}}},secureCookies:()=>true});
+  const planted=secure(new NextRequest('https://projects.example.test/',{headers:{cookie:'accessToken='+token}}));
+  assert.equal(new URL(planted.headers.get('location')).pathname,'/api/auth/resume');
+  const own=secure(new NextRequest('https://projects.example.test/',{headers:{cookie:'__Host-accessToken='+token}}));
+  assert.equal(own.headers.get('location'),null); assert.ok(own.headers.get('content-security-policy'));
+});
 test('MAIR-1322 the guard adds the configured connect sources to the page CSP and ignores a broken configuration',()=>{
   const token='e30.'+Buffer.from(JSON.stringify({exp:Date.now()/1000+60})).toString('base64url')+'.signature';
   const request=()=>new NextRequest('https://projects.example.test/',{headers:{cookie:'accessToken='+token}});

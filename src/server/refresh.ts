@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server.js';
 import { publicOrigin, serviceBase } from './config';
-import { accessCookieMaxAge, readSessionCookies, setSessionCookies, validSessionToken, type SessionCookieOptions, type SessionCookies } from './session';
+import { accessCookieMaxAge, readSessionCookies, requestSessionTokens, setSessionCookies, validSessionToken, type SessionCookieOptions, type SessionCookies } from './session';
 
 export type SessionServerConfig = {
   /** Base URL of BFF User: `/auth/refresh` and `/auth/logout`, the session delivered as `Set-Cookie`. */
@@ -54,14 +54,16 @@ export function sessionUpstream(config: SessionServerConfig): { base: string; au
   return { base: serviceBase(config.userBffUrl?.()), authApi: false };
 }
 
-/** Paths of the renewal and of the sign-out on the configured upstream. */
-export function sessionPaths(config: SessionServerConfig): { refresh: string; logout: string } {
+/** Paths of the renewal, the sign-out, and the session handoff (issue and exchange of a code) on the configured upstream. */
+export function sessionPaths(config: SessionServerConfig): { refresh: string; logout: string; handoff: string; exchange: string } {
   const { authApi, viaBff } = sessionUpstream(config);
-  return authApi && !viaBff ? { refresh: '/api/v1/sessions/refresh', logout: '/api/v1/auth/logout' } : { refresh: '/auth/refresh', logout: '/auth/logout' };
+  return authApi && !viaBff
+    ? { refresh: '/api/v1/sessions/refresh', logout: '/api/v1/auth/logout', handoff: '/api/v1/auth/session/handoff', exchange: '/api/v1/auth/session/exchange' }
+    : { refresh: '/auth/refresh', logout: '/auth/logout', handoff: '/auth/handoff', exchange: '/auth/exchange' };
 }
 
 /** Session of an authentication API renewal: `Authorization: Bearer <jwt>` and `{ refresh_token }`. */
-function readAuthApiSession(response: Response, body: unknown): SessionCookies | null {
+export function readAuthApiSession(response: Response, body: unknown): SessionCookies | null {
   const accessToken = response.headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
   const refreshToken = typeof body === 'object' && body !== null && 'refresh_token' in body ? body.refresh_token : undefined;
   if (!validSessionToken(accessToken) || typeof refreshToken !== 'string' || !validSessionToken(refreshToken)) return null;
@@ -82,7 +84,7 @@ function keyFor(base: string, refresh: string): string {
 /** Coordinate the renewal of the configured upstream at the Login owner. */
 export async function renewUserSession(request: NextRequest, config: SessionServerConfig): Promise<Renewal> {
   const { base, authApi } = sessionUpstream(config);
-  const token = request.cookies.get('refreshToken')?.value;
+  const token = requestSessionTokens(request, config.cookieOptions()).refresh;
   if (!base) return { status: 503 };
   if (!validSessionToken(token)) return { status: 401 };
   const key = keyFor(base, token), now = Date.now();
@@ -124,11 +126,10 @@ export async function renewUserSession(request: NextRequest, config: SessionServ
 
 /**
  * `Set-Cookie` headers of a renewal, the access cookie bounded by the time the renewal is still shared; `null` when the
- * shared cookie domain is missing in a secure deployment or the renewed session has already expired.
+ * renewed session has already expired.
  */
 export function renewedSessionCookies(renewed: { session: SessionCookies; expiresAt: number }, config: SessionServerConfig): string[] | null {
   const options = config.cookieOptions();
-  if (options.secure && !options.domain?.trim()) return null;
   const maxAge = Math.min(renewed.session.maxAge, Math.floor((renewed.expiresAt - Date.now()) / 1000));
   if (maxAge <= 0) return null;
   const response = new NextResponse(null);
@@ -141,7 +142,6 @@ export function createSessionRefreshHandler(config: SessionServerConfig) {
     const rejected = rejectSessionMutation(request, config.allowedOrigins());
     if (rejected) return rejected;
     const options = config.cookieOptions();
-    if (options.secure && !options.domain?.trim()) return NextResponse.json({ message: 'La session partagée n’est pas configurée.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
     const renewed = await renewUserSession(request, config);
     // 409: another front renewed this session a few seconds ago; the browser already holds (or is about to receive)
     // the cookies of that renewal, so it replays its request instead of signing the agent out.

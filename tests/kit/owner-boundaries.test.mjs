@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server.js';
 import { createSessionRefreshHandler,forgetUserSession,createSessionLogoutHandler,sessionLogoutUrl } from '../../dist/next.js';
 const realFetch=globalThis.fetch;
 afterEach(()=>{globalThis.fetch=realFetch;});
-const config={userBffUrl:()=> 'https://user.example.test',cookieOptions:()=>({secure:true,domain:'.example.test'}),allowedOrigins:()=>['https://login.example.test','https://projects.example.test']};
+const config={userBffUrl:()=> 'https://user.example.test',cookieOptions:()=>({secure:false,domain:'.example.test'}),allowedOrigins:()=>['https://login.example.test','https://projects.example.test']};
 const token=()=>`e30.${Buffer.from(JSON.stringify({exp:Math.floor(Date.now()/1000)+3600})).toString('base64url')}.signature`;
 let sequence=0;
 const request=(refresh,headers={})=>new NextRequest('https://login.example.test/api/auth/refresh',{method:'POST',headers:{origin:'https://login.example.test','sec-fetch-site':'same-origin','content-type':'application/json',...(refresh?{cookie:`refreshToken=${refresh}`} : {}),...headers},body:'{}'});
@@ -28,7 +28,8 @@ test('renewal refuses absent credentials and unavailable shared configuration wi
   let calls=0;globalThis.fetch=async()=>{calls++;throw new Error('unexpected network');};
   assert.equal((await createSessionRefreshHandler(config)(request())).status,401);
   assert.equal((await createSessionRefreshHandler({...config,userBffUrl:()=>''})(request('present'))).status,503);
-  assert.equal((await createSessionRefreshHandler({...config,cookieOptions:()=>({secure:true})})(request('present'))).status,503);
+  // MAIR-1287: a secure deployment reads only the host-only names; a plain-named cookie is not a session.
+  assert.equal((await createSessionRefreshHandler({...config,cookieOptions:()=>({secure:true})})(request('present'))).status,401);
   assert.equal((await createSessionLogoutHandler({...config,userBffUrl:()=>''})(request('present'))).status,503);
   assert.equal(calls,0);
 });

@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server.js';
-import { buildContentSecurityPolicy, buildReportingEndpoints, createNonce, DEFAULT_CSP_REPORT_PATH, isExpiredJwt, NONCE_REQUEST_HEADER, publicOrigin, publicFrontHref, type ContentSecurityPolicyOptions } from './shared';
+import { buildContentSecurityPolicy, buildReportingEndpoints, createNonce, DEFAULT_CSP_REPORT_PATH, defaultSecureCookies, isExpiredJwt, NONCE_REQUEST_HEADER, publicOrigin, publicFrontHref, sessionCookieNames, type ContentSecurityPolicyOptions } from './shared';
 
 export type AuthGuardConfig = {
   paths: Record<string, Record<string, unknown>>;
   frontUrl: () => string;
   loginUrl: () => string;
   profileUrl?: () => string | undefined;
+  /** HTTPS session cookies (`__Host-accessToken`); production by default, like the session handlers. */
+  secureCookies?: () => boolean;
   /** Extra sources of the page's policy, read at each request (an unset environment variable is ignored). */
   contentSecurityPolicy?: () => ContentSecurityPolicyOptions;
   /** Same-origin path receiving the CSP violation reports (`/api/csp-report` by default, `false` for none). */
@@ -57,7 +59,8 @@ export function createAuthGuard(config: AuthGuardConfig) {
   return (request: NextRequest): NextResponse => {
     const pathname = request.nextUrl.pathname;
     if (['/openapi.json','/swagger.json'].includes(pathname)) return NextResponse.json({error:{message:'Route inconnue.'}},{status:404,headers:{'Cache-Control':'no-store'}});
-    if (isExpiredJwt(request.cookies.get('accessToken')?.value)) {
+    const accessCookie = sessionCookieNames((config.secureCookies ?? defaultSecureCookies)()).access;
+    if (isExpiredJwt(request.cookies.get(accessCookie)?.value)) {
       if (isContractDataPath(pathname, config.paths) || !['GET','HEAD'].includes(request.method)) {
         return NextResponse.json({error:{message:'Votre session a expiré. Veuillez vous reconnecter.'}},{status:401,headers:{'Cache-Control':'no-store','X-Mairie360-Login-Required':'true'}});
       }
