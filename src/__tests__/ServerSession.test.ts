@@ -242,13 +242,15 @@ describe('explicit session logout', () => {
   it.each(['javascript:alert(1)', 'https://foreign.test/realms/x/protocol/openid-connect/logout?client_id=x', 'https://user@auth.dev.test/realms/x/protocol/openid-connect/logout?client_id=x', 'https://auth.dev.test/not-logout?client_id=x', 'https://auth.dev.test/realms/x/protocol/openid-connect/logout?client_id=x&id_token_hint=secret', 'https://auth.dev.test/realms/x/protocol/openid-connect/logout?client_id=x&post_logout_redirect_uri=https%3A%2F%2Fforeign.test'])('refuses unsafe end-session destination%s', value => {
     expect(sessionLogoutUrl(value, '.dev.test', frontOrigins)).toBeUndefined();
   });
-  it('retains local session on an upstream refusal or malformed success', async () => {
+  it('MAIR-1285 clears the local session on an upstream refusal or malformed success', async () => {
     const mocked = jest.spyOn(global, 'fetch').mockResolvedValueOnce(Response.json({ error: { message: 'Unavailable' } }, { status: 503 })).mockResolvedValueOnce(Response.json({ message: 42 }));
     const handler = createSessionLogoutHandler(config());
     await [503, 502].reduce(async (previous, status) => {
       await previous;
       const response = await handler(request(refresh(), '/api/auth/logout', { Cookie: `accessToken=${jwt()}` }));
-      expect(response.status).toBe(status); expect(response.headers.getSetCookie()).toEqual([]);
+      expect(response.status).toBe(status); expect((await response.json()).session_revoked).toBe(false);
+      expect(response.cookies.get('accessToken')).toMatchObject({ value: '', maxAge: 0, path: '/' });
+      expect(response.cookies.get('refreshToken')).toMatchObject({ value: '', maxAge: 0, path: '/api' });
     }, Promise.resolve());
     expect(mocked).toHaveBeenCalledTimes(2);
   });
@@ -264,7 +266,7 @@ describe('explicit session logout', () => {
     const result = await createSessionLogoutHandler(config())(request(token, '/api/auth/logout', { Cookie: `accessToken=${jwt(-10)}; refreshToken=${token}` }));
     expect(result.status).toBe(200); expect(calls).toBe(2); expect(result.cookies.get('refreshToken')?.maxAge).toBe(0);
   });
-  it.each(['refusal', 'malformed', 'network'])('retains the rotated pair when logout fails after renewal: %s', async failure => {
+  it.each(['refusal', 'malformed', 'network'])('MAIR-1285 clears even the rotated pair when logout fails after renewal: %s', async failure => {
     const token = refresh(), rotated = refresh(), access = jwt();
     jest.spyOn(global, 'fetch').mockImplementation(async input => {
       if (String(input).endsWith('/auth/refresh')) return cookieReply(access, rotated);
@@ -275,33 +277,20 @@ describe('explicit session logout', () => {
     });
     const result = await createSessionLogoutHandler(config())(request(token, '/api/auth/logout', { Cookie: `accessToken=${jwt(-10)}; refreshToken=${token}` }));
     expect(result.status).toBe(failure === 'refusal' ? 503 : 502);
-    expect(result.cookies.get('accessToken')?.value).toBe(access);
-    expect(result.cookies.get('refreshToken')?.value).toBe(rotated);
-    expect(result.cookies.get('accessToken')?.maxAge).toBeGreaterThan(0);
-    expect(result.cookies.get('refreshToken')?.path).toBe('/api');
-    expect(result.cookies.get('refreshToken')?.maxAge).toBe(30 * 24 * 60 * 60);
-    expect(JSON.stringify(await result.json())).not.toContain(rotated);
+    expect(result.cookies.get('accessToken')).toMatchObject({ value: '', maxAge: 0 });
+    expect(result.cookies.get('refreshToken')).toMatchObject({ value: '', maxAge: 0, path: '/api' });
+    const body = await result.json();
+    expect(body.session_revoked).toBe(false);
+    expect(JSON.stringify(body)).not.toContain(rotated);
   });
-  it('retains the rotated refresh when the new short access JWT expires during a failed logout', async () => {
-    const token = refresh(), rotated = refresh(), access = jwt(10), now = Date.now();
-    jest.spyOn(global, 'fetch').mockImplementation(async input => {
-      if (String(input).endsWith('/auth/refresh')) return cookieReply(access, rotated);
-      jest.spyOn(Date, 'now').mockReturnValue(now + 20000);
-      return Response.json({ message: 'Unavailable' }, { status: 503 });
-    });
-    const result = await createSessionLogoutHandler(config())(request(token, '/api/auth/logout', { Cookie: `accessToken=${jwt(-10)}; refreshToken=${token}` }));
-    expect(result.status).toBe(503);
-    expect(result.cookies.get('accessToken')).toBeUndefined();
-    expect(result.cookies.get('refreshToken')).toMatchObject({ value: rotated, httpOnly: true, secure: true, sameSite: 'strict', path: '/api', domain: '.dev.test' });
-    expect(result.cookies.get('refreshToken')?.maxAge).toBe(30 * 24 * 60 * 60);
-  });
-  it('rejects invalid SSO receipts and malformed/network responses without a false local success', async () => {
+  it('MAIR-1285 rejects invalid SSO receipts and network failures without a false success, and clears the local session', async () => {
     const mocked = jest.spyOn(global, 'fetch').mockResolvedValueOnce(Response.json(protocolBody('LogoutResponse', { message: 'Signed out', session_revoked: true, logout_url: 'https://foreign.test/realms/x/protocol/openid-connect/logout?client_id=x' }))).mockRejectedValueOnce(new TypeError('network'));
     const handler = createSessionLogoutHandler(config());
     await [0, 1].reduce(async previous => {
       await previous;
       const response = await handler(request(refresh(), '/api/auth/logout', { Cookie: `accessToken=${jwt()}` }));
-      expect(response.status).toBe(502); expect(response.headers.getSetCookie()).toEqual([]);
+      expect(response.status).toBe(502); expect((await response.json()).session_revoked).toBe(false);
+      expect(response.cookies.get('accessToken')?.maxAge).toBe(0); expect(response.cookies.get('refreshToken')?.maxAge).toBe(0);
     }, Promise.resolve());
     expect(mocked).toHaveBeenCalledTimes(2);
     expect(sessionLogoutUrl('https://auth.dev.test/realms/x/protocol/openid-connect/logout?client_id=x&client_id=y', '.dev.test', frontOrigins)).toBeUndefined();
