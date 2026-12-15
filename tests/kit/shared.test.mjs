@@ -36,3 +36,19 @@ test('public profile destinations preserve configured paths and refuse legacy lo
   for(const value of [undefined,'','not-a-url','javascript:alert(1)','https://name:secret@example.test/']) assert.equal(publicFrontHref(value),undefined);
   for(const value of ['https://settings.example.test/profile/','https://settings.example.test/%70rofile','https://settings.example.test/%ff']) assert.equal(settingsProfileUrl(value),undefined);
 });
+test('MAIR-1322 the CSP opens connect-src to the configured storage origins only', () => {
+  const policy = buildContentSecurityPolicy('example', false, {
+    connectSources: [
+      'https://mairie360-elearning.s3.fr-par.scw.cloud/formations/pdf/x.pdf?X-Amz-Signature=abc',
+      'https://mairie360-elearning.s3.fr-par.scw.cloud',
+      'http://localhost:9090',
+      undefined, '', 'not-a-url', 'javascript:alert(1)', 'https://user:secret@example.test',
+      "https://evil.test; script-src *", '*', 'https://*.example.test', 'data:text/plain,x',
+    ],
+  });
+  const connect = policy.split('; ').find((directive) => directive.startsWith('connect-src '));
+  assert.equal(connect, "connect-src 'self' https://mairie360-elearning.s3.fr-par.scw.cloud http://localhost:9090");
+  // Every other directive is the default one.
+  assert.equal(policy.replace(connect, "connect-src 'self'"), buildContentSecurityPolicy('example'));
+  assert.match(buildContentSecurityPolicy('example'), /(^|; )connect-src 'self'(;|$)/);
+});
