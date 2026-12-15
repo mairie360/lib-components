@@ -1,10 +1,10 @@
 export const NONCE_REQUEST_HEADER = "x-nonce";
 
-// Politique appliquée par le middleware à chaque page. Les scripts sont limités au
-// nonce de la requête ('strict-dynamic' propage la confiance aux chunks chargés par
-// Next.js). Les feuilles de style sont limitées à l'origine et au nonce ; seuls les
-// attributs style (posés par les composants de @mairie360/lib-components) gardent
-// 'unsafe-inline' via style-src-attr.
+/** Name of the Reporting API endpoint the policy reports to (`report-to`). */
+export const CSP_REPORT_GROUP = "csp-endpoint";
+/** Same-origin path receiving the violation reports by default. */
+export const DEFAULT_CSP_REPORT_PATH = "/api/csp-report";
+
 export type ContentSecurityPolicyOptions = {
   /**
    * Origins the page may also send requests to (`connect-src`), such as the object storage a
@@ -12,6 +12,12 @@ export type ContentSecurityPolicyOptions = {
    * value that is not an absolute http(s) URL, or carries credentials, is ignored.
    */
   connectSources?: readonly (string | undefined)[];
+  /**
+   * Same-origin path receiving the violation reports (`report-to` through the
+   * `Reporting-Endpoints` header, `report-uri` for browsers without the Reporting
+   * API). `false` declares no report endpoint.
+   */
+  reportPath?: string | false;
 };
 
 /** The origin of an absolute http(s) URL without credentials, else undefined. */
@@ -26,7 +32,15 @@ export function cspSourceOrigin(value: string | undefined): string | undefined {
   }
 }
 
+// Policy set by the middleware on every page. Scripts are limited to the request
+// nonce ('strict-dynamic' extends the trust to the chunks Next.js loads). Style
+// sheets are limited to the origin and the nonce, and style attributes are refused
+// (style-src-attr 'none', explicit rather than left to the style-src fallback): the
+// @mairie360/lib-components components style through classes, and the few computed
+// values (widths, offsets) are set through the CSSOM, which CSP does not restrict.
+// Violations are reported to `reportPath` (see `buildReportingEndpoints`).
 export function buildContentSecurityPolicy(nonce: string, isDevelopment = false, options: ContentSecurityPolicyOptions = {}) {
+  const { reportPath = DEFAULT_CSP_REPORT_PATH } = options;
   const scriptSources = ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"];
   const connectSources = ["'self'"];
   for (const value of options.connectSources ?? []) {
@@ -34,14 +48,14 @@ export function buildContentSecurityPolicy(nonce: string, isDevelopment = false,
     if (origin && !connectSources.includes(origin)) connectSources.push(origin);
   }
 
-  // Le rafraîchissement à chaud de `next dev` évalue du code à la volée.
+  // Hot reload of `next dev` evaluates code on the fly.
   if (isDevelopment) scriptSources.push("'unsafe-eval'");
 
-  return [
+  const directives = [
     "default-src 'self'",
     `script-src ${scriptSources.join(" ")}`,
     `style-src 'self' 'nonce-${nonce}'`,
-    "style-src-attr 'unsafe-inline'",
+    "style-src-attr 'none'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
     `connect-src ${connectSources.join(" ")}`,
@@ -53,7 +67,17 @@ export function buildContentSecurityPolicy(nonce: string, isDevelopment = false,
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-  ].join("; ");
+  ];
+  if (reportPath) directives.push(`report-to ${CSP_REPORT_GROUP}`, `report-uri ${reportPath}`);
+  return directives.join("; ");
+}
+
+/**
+ * Value of the `Reporting-Endpoints` header matching the policy's `report-to`
+ * (`csp-endpoint="/api/csp-report"`). Set it on the same response as the policy.
+ */
+export function buildReportingEndpoints(reportPath: string = DEFAULT_CSP_REPORT_PATH) {
+  return `${CSP_REPORT_GROUP}="${reportPath}"`;
 }
 
 export function createNonce() {

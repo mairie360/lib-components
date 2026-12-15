@@ -4,6 +4,7 @@ import React from 'react';
 
 import type { Size, Tone } from '@mairie360/lib-components/theme';
 import { componentMarker } from '../component-marker';
+import { textSizeClass } from '../scale-classes';
 
 /** MAIR-1124: the shared tones plus `purple` and `secondary-strong` (categories without a semantic colour). */
 export type StatusPillTone = Tone | 'purple' | 'secondary-strong';
@@ -15,23 +16,23 @@ export interface StatusPillProps extends Omit<React.HTMLAttributes<HTMLSpanEleme
   dot?: boolean;
 }
 
-const surfaces: Record<StatusPillTone, { background: string; color: string }> = {
-  primary: { background: 'var(--mairie-accent-surface)', color: 'var(--mairie-accent)' },
-  secondary: { background: 'var(--mairie-secondary-surface)', color: 'var(--mairie-secondary)' },
-  neutral: { background: 'var(--mairie-surface-raised)', color: 'var(--mairie-text)' },
-  success: { background: 'var(--mairie-success-surface)', color: 'var(--mairie-success-text)' },
-  warning: { background: 'var(--mairie-warning-surface)', color: 'var(--mairie-warning-text)' },
-  danger: { background: 'var(--mairie-error-surface)', color: 'var(--mairie-error-text)' },
-  info: { background: 'var(--mairie-info-surface)', color: 'var(--mairie-info-text)' },
-  purple: { background: 'var(--mairie-purple-surface)', color: 'var(--mairie-purple-text)' },
-  'secondary-strong': { background: 'var(--mairie-secondary-action-background)', color: 'var(--mairie-on-secondary)' },
+const surfaces: Record<StatusPillTone, string> = {
+  primary: 'bg-[var(--mairie-accent-surface)] text-[var(--mairie-accent)]',
+  secondary: 'bg-[var(--mairie-secondary-surface)] text-[var(--mairie-secondary)]',
+  neutral: 'bg-[var(--mairie-surface-raised)] text-[var(--mairie-text)]',
+  success: 'bg-[var(--mairie-success-surface)] text-[var(--mairie-success-text)]',
+  warning: 'bg-[var(--mairie-warning-surface)] text-[var(--mairie-warning-text)]',
+  info: 'bg-[var(--mairie-info-surface)] text-[var(--mairie-info-text)]',
+  danger: 'bg-[var(--mairie-error-surface)] text-[var(--mairie-error-text)]',
+  purple: 'bg-[var(--mairie-purple-surface)] text-[var(--mairie-purple-text)]',
+  'secondary-strong': 'bg-[var(--mairie-secondary-action-background)] text-[var(--mairie-on-secondary)]',
 };
-const heights: Record<Size, number> = { xs: 18, s: 22, m: 26, l: 30, xl: 36 };
+const heights: Record<Size, string> = { xs: 'h-[18px]', s: 'h-[22px]', m: 'h-[26px]', l: 'h-[30px]', xl: 'h-[36px]' };
 const textSize: Record<Size, Size> = { xs: 'xs', s: 'xs', m: 's', l: 's', xl: 'm' };
 
 /** Status or category pill (MAIR-608, Figma `Base/StatusPill`). Prefer `StatusPill status=` and `PriorityPill`. */
 export const StatusPill = React.forwardRef<HTMLSpanElement, StatusPillProps>(function StatusPill(
-  { label, tone = 'neutral', size = 'm', dot = false, className = '', style, ...props }, ref,
+  { label, tone = 'neutral', size = 'm', dot = false, className = '', ...props }, ref,
 ) {
   return (
     <span
@@ -40,8 +41,7 @@ export const StatusPill = React.forwardRef<HTMLSpanElement, StatusPillProps>(fun
       ref={ref}
       data-tone={tone}
       data-size={size}
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-medium leading-none ${className}`.trim()}
-      style={{ height: heights[size], paddingInline: `var(--mairie-space-${size === 'xs' ? 'xs' : 's'})`, fontSize: `var(--mairie-text-${textSize[size]})`, ...surfaces[tone], ...style }}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-medium leading-none ${heights[size]} ${size === 'xs' ? 'px-[var(--mairie-space-xs)]' : 'px-[var(--mairie-space-s)]'} ${textSizeClass[textSize[size]]} ${surfaces[tone]} ${className}`.trim()}
     >
       {dot && <span aria-hidden="true" className="inline-block size-1.5 rounded-full bg-current" />}
       {label}

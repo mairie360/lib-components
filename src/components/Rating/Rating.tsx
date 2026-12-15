@@ -4,6 +4,7 @@ import React from 'react';
 import { Star } from 'lucide-react';
 
 import { componentMarker } from '../component-marker';
+import { iconBoxClass, textSizeClass } from '../scale-classes';
 
 export type RatingSize = 's' | 'm' | 'l';
 export interface RatingProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
@@ -25,12 +26,12 @@ export interface RatingProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
 
 const formatMark = (value: number) => value.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 const starName = (value: number, max: number) => `${value} étoile${value > 1 ? 's' : ''} sur ${max}`;
-const textSize: Record<RatingSize, string> = { s: 's', m: 'm', l: 'l' };
+const textSize: Record<RatingSize, 's' | 'm' | 'l'> = { s: 's', m: 'm', l: 'l' };
 
 /** A star of the rating: filled with --mairie-rating-active, or --mairie-rating-inactive. */
 const StarGlyph = ({ on, size }: { on: boolean; size: RatingSize }) => (
-  <Star aria-hidden="true" focusable="false" className="shrink-0" strokeWidth={1.5}
-    style={{ width: `var(--mairie-icon-${size})`, height: `var(--mairie-icon-${size})`, color: on ? 'var(--mairie-rating-active)' : 'var(--mairie-rating-inactive)', fill: 'currentColor' }} />
+  <Star aria-hidden="true" focusable="false" data-on={on || undefined} strokeWidth={1.5}
+    className={`shrink-0 fill-current ${iconBoxClass[size]} ${on ? 'text-[var(--mairie-rating-active)]' : 'text-[var(--mairie-rating-inactive)]'}`} />
 );
 
 /**
@@ -49,7 +50,7 @@ export const Rating = React.forwardRef<HTMLDivElement, RatingProps>(function Rat
   if (!interactive) {
     return (
       <div {...props} {...componentMarker('Rating', props)} ref={ref} role="img" aria-label={`${label} : ${formatMark(value)} sur ${max}`} data-variant="display" data-size={size}
-        className={`inline-flex items-center font-semibold text-[var(--mairie-text)] ${className}`.trim()} style={{ gap: 'var(--mairie-space-xs)', fontSize: `var(--mairie-text-${textSize[size]})`, ...style }}>
+        className={`inline-flex items-center font-semibold text-[var(--mairie-text)] ${className} gap-[var(--mairie-space-xs)] ${textSizeClass[textSize[size]]}`.trim()} style={style}>
         <StarGlyph on={value > 0} size={size} />
         {showValue ? <span aria-hidden="true">{formatMark(value)}</span> : null}
       </div>
@@ -59,7 +60,7 @@ export const Rating = React.forwardRef<HTMLDivElement, RatingProps>(function Rat
   const shown = hovered ?? Math.round(value);
   return (
     <div {...props} {...componentMarker('Rating', props)} ref={ref} role="radiogroup" aria-label={label} aria-disabled={disabled || undefined} data-variant="input" data-size={size}
-      className={`inline-flex items-center ${disabled ? 'opacity-50' : ''} ${className}`.trim()} style={{ gap: 2, ...style }} onMouseLeave={() => setHovered(null)}>
+      className={`inline-flex items-center ${disabled ? 'opacity-50' : ''} ${className} gap-[2px]`.trim()} style={style} onMouseLeave={() => setHovered(null)}>
       {Array.from({ length: max }, (_, index) => {
         const mark = index + 1;
         const id = `${groupName}-${mark}`;

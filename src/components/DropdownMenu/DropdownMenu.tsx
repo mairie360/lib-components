@@ -1,5 +1,6 @@
 import React from "react";
 import { asChildMarker, componentMarker } from '../component-marker';
+import { useCssProperties } from '../use-css-properties';
 
 interface DropdownMenuContextValue {
   open: boolean;
@@ -93,6 +94,8 @@ function DropdownMenuContent({
 }: DropdownMenuContentProps) {
   const { open, setOpen } = React.useContext(DropdownMenuContext);
   const contentRef = React.useRef<HTMLDivElement>(null);
+  // The offset is a free number of pixels: set through the CSSOM.
+  const offsetRef = useCssProperties<HTMLDivElement>({ top: side === 'bottom' && `calc(100% + ${sideOffset}px)`, bottom: side === 'top' && `calc(100% + ${sideOffset}px)` }, contentRef);
 
   React.useEffect(() => {
     if (!open) return;
@@ -122,16 +125,9 @@ function DropdownMenuContent({
 
   return (
     <div
-      ref={contentRef}
+      ref={offsetRef}
       data-slot="dropdown-menu-content"
-      className={`absolute z-50 min-w-[8rem] overflow-hidden rounded-md border border-[var(--mairie-border)] bg-[var(--mairie-surface)] p-1 shadow-md text-[var(--mairie-text)] ${className}`}
-      style={{
-        top: side === "bottom" ? `calc(100% + ${sideOffset}px)` : undefined,
-        bottom: side === "top" ? `calc(100% + ${sideOffset}px)` : undefined,
-        left: align === "start" ? 0 : align === "center" ? "50%" : undefined,
-        right: align === "end" ? 0 : undefined,
-        transform: align === "center" ? "translateX(-50%)" : undefined,
-      }}
+      className={`absolute z-50 min-w-[8rem] overflow-hidden rounded-md border border-[var(--mairie-border)] bg-[var(--mairie-surface)] p-1 shadow-md text-[var(--mairie-text)] ${align === "start" ? "left-0" : align === "center" ? "left-1/2 -translate-x-1/2" : "right-0"} ${className}`}
       {...props} {...componentMarker('DropdownMenuContent', props)}
     >
       {children}

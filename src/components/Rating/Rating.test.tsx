@@ -35,7 +35,7 @@ describe('Rating (MAIR-841)', () => {
   it('previews the hovered mark and can be disabled', () => {
     const { container, rerender } = render(<Rating label="Note" value={1} onChange={jest.fn()} />);
     fireEvent.mouseEnter(container.querySelectorAll('label')[3]);
-    const coloured = () => Array.from(container.querySelectorAll('svg')).filter(svg => (svg as SVGElement).style.color === 'var(--mairie-rating-active)').length;
+    const coloured = () => Array.from(container.querySelectorAll('svg')).filter(svg => svg.classList.contains('text-[var(--mairie-rating-active)]')).length;
     expect(coloured()).toBe(4);
     fireEvent.mouseLeave(screen.getByRole('radiogroup'));
     expect(coloured()).toBe(1);

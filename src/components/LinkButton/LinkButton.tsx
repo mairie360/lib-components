@@ -4,7 +4,7 @@ import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 
 import type { Size, Tone } from '@mairie360/lib-components/theme';
-import { buttonAppearance, buttonBaseClass, buttonSizing } from '../Button';
+import { buttonAppearance, buttonBaseClass, buttonSizeClass } from '../Button';
 import { Icon } from '../Icon';
 import { componentMarker } from '../component-marker';
 
@@ -24,17 +24,26 @@ export interface LinkButtonProps extends Omit<React.AnchorHTMLAttributes<HTMLAnc
   disabled?: boolean;
 }
 
+/** Height of the illustration: twice the control height of the size. */
+const imageHeightClass: Record<Size, string> = {
+  xs: 'h-[calc(var(--mairie-control-xs)_*_2)]',
+  s: 'h-[calc(var(--mairie-control-s)_*_2)]',
+  m: 'h-[calc(var(--mairie-control-m)_*_2)]',
+  l: 'h-[calc(var(--mairie-control-l)_*_2)]',
+  xl: 'h-[calc(var(--mairie-control-xl)_*_2)]',
+};
+
 /** An action that looks like a link (MAIR-608, Figma `Base/Button/Link`): text, icon + text, icon only or image. */
 export const LinkButton = React.forwardRef<HTMLAnchorElement | HTMLButtonElement, LinkButtonProps>(function LinkButton(
-  { href, label, children, tone = 'primary', size = 'm', icon, iconOnly = false, image, className = '', style, disabled, onClick, ...props },
+  { href, label, children, tone = 'primary', size = 'm', icon, iconOnly = false, image, className = '', disabled, onClick, ...props },
   ref,
 ) {
   const content = children ?? label;
   const appearance = buttonAppearance('link', tone);
   const body = image ? (
-    <span className="inline-flex flex-col items-center" style={{ gap: 'var(--mairie-space-xs)' }}>
+    <span className="inline-flex flex-col items-center gap-[var(--mairie-space-xs)]">
       {/* eslint-disable-next-line @next/next/no-img-element -- consumer-provided illustration */}
-      <img src={image.src} alt={image.alt} className="rounded-[var(--mairie-radius-m)] border border-[var(--mairie-border)] object-cover" style={{ height: `calc(var(--mairie-control-${size}) * 2)` }} />
+      <img src={image.src} alt={image.alt} className={`rounded-[var(--mairie-radius-m)] border border-[var(--mairie-border)] object-cover ${imageHeightClass[size]}`} />
       {content ? <span className="underline underline-offset-4">{content}</span> : null}
     </span>
   ) : (
@@ -48,8 +57,7 @@ export const LinkButton = React.forwardRef<HTMLAnchorElement | HTMLButtonElement
     'data-size': size,
     'data-content': image ? 'image' : iconOnly ? 'icon' : icon ? 'text-icon' : 'text',
     'aria-label': iconOnly ? label : undefined,
-    className: `${buttonBaseClass} ${appearance.className} ${image ? 'no-underline' : ''} !px-0 ${className}`.replace(/\s+/g, ' ').trim(),
-    style: { ...buttonSizing(size), ...(image ? { height: 'auto' } : {}), ...appearance.style, ...style },
+    className: `${buttonBaseClass} ${buttonSizeClass(size)} ${appearance.className} ${image ? 'no-underline !h-auto' : ''} !px-0 ${className}`.replace(/\s+/g, ' ').trim(),
   };
   if (href && !disabled) {
     return <a {...props} {...shared} {...componentMarker('LinkButton', props)} ref={ref as React.Ref<HTMLAnchorElement>} href={href} onClick={onClick}>{body}</a>;

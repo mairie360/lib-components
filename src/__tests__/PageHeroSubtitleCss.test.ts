@@ -24,3 +24,13 @@ it('MAIR-1227 keeps the muted page subtitle out of the PageHero band (RGAA 3.2)'
   expect(getComputedStyle(document.getElementById('hero')!).color).not.toBe('var(--mairie-muted)');
   expect(getComputedStyle(document.getElementById('marked')!).color).not.toBe('var(--mairie-muted)');
 });
+
+it('MAIR-1307 leaves the size of a library Text heading to its classes, no longer to an inline style', () => {
+  document.body.className = 'mairie-ui';
+  document.body.innerHTML = '<main><h1 id="legacy">Projets</h1><p id="legacy-subtitle">Mardi</p>'
+    + '<h1 id="text" data-m360-component="PageTitle Text">Projets</h1><p id="text-subtitle" data-m360-component="Help Text">Mardi</p></main>';
+  expect(getComputedStyle(document.getElementById('legacy')!).fontSize).toBe('36px');
+  expect(getComputedStyle(document.getElementById('legacy-subtitle')!).fontSize).toBe('18px');
+  expect(getComputedStyle(document.getElementById('text')!).fontSize).not.toBe('36px');
+  expect(getComputedStyle(document.getElementById('text-subtitle')!).fontSize).not.toBe('18px');
+});

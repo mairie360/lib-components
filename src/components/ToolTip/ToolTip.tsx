@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { componentMarker } from '../component-marker';
+import { useCssProperties } from '../use-css-properties';
 
 export interface TooltipProps {
   /** Texte à afficher dans l’infobulle */
@@ -23,10 +24,12 @@ export interface TooltipProps {
 /** Room a bubble needs above its trigger before it is moved under it (one line of text plus the gap). */
 const ROOM_ABOVE = 48;
 
-type Position = { placement: 'top' | 'bottom'; style: React.CSSProperties };
+/** Fixed coordinates of the bubble, in pixels, set through the CSSOM (`useCssProperties`), never a style attribute. */
+type Coordinates = Partial<Record<'top' | 'bottom' | 'left' | 'right', number>>;
+type Position = { placement: 'top' | 'bottom'; coordinates: Coordinates };
 
 const samePosition = (a: Position | null, b: Position) => a !== null && a.placement === b.placement
-  && (['top', 'bottom', 'left', 'right'] as const).every((edge) => a.style[edge] === b.style[edge]);
+  && (['top', 'bottom', 'left', 'right'] as const).every((edge) => a.coordinates[edge] === b.coordinates[edge]);
 
 function positionFor(trigger: DOMRect, placement: 'top' | 'bottom', align: 'start' | 'end'): Position {
   const side = placement === 'top' && trigger.top < ROOM_ABOVE ? 'bottom' : placement;
@@ -35,7 +38,7 @@ function positionFor(trigger: DOMRect, placement: 'top' | 'bottom', align: 'star
   const viewport = document.documentElement;
   const vertical = side === 'top' ? { bottom: viewport.clientHeight - trigger.top } : { top: trigger.bottom };
   const horizontal = align === 'end' ? { right: viewport.clientWidth - trigger.right } : { left: trigger.left };
-  return { placement: side, style: { ...vertical, ...horizontal } };
+  return { placement: side, coordinates: { ...vertical, ...horizontal } };
 }
 
 /**
@@ -61,6 +64,8 @@ export const ToolTip = ({ text, children, placement = 'top', align = 'start', ..
   const visible = (hovered || focused) && !dismissed;
   const id = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
+  // The fixed coordinates are computed: they go through the CSSOM, never a style attribute (MAIR-1307).
+  const bubbleRef = useCssProperties<HTMLDivElement>(position?.coordinates ?? {});
 
   useEffect(() => {
     if (!visible) return undefined;
@@ -132,13 +137,13 @@ export const ToolTip = ({ text, children, placement = 'top', align = 'start', ..
         // The transparent padding on the trigger side replaces a margin: it bridges the gap to the trigger, so
         // the pointer can move onto the bubble without leaving the tooltip (RGAA 10.13).
         <div
+          ref={bubbleRef}
           role="tooltip"
           data-placement={position.placement}
           data-align={align}
           className={`fixed z-[1000] ${position.placement === 'bottom' ? 'pt-2' : 'pb-2'}`}
-          style={position.style}
         >
-          <div className="mairie-tooltip-bubble whitespace-nowrap bg-[var(--mairie-neutral-action)] font-medium text-[var(--mairie-on-neutral)] shadow-lg" style={{ padding: '6px 10px', borderRadius: 'var(--mairie-radius-s)', fontSize: 13 }}>{text}</div>
+          <div className="mairie-tooltip-bubble whitespace-nowrap bg-[var(--mairie-neutral-action)] font-medium text-[var(--mairie-on-neutral)] shadow-lg p-[6px_10px] rounded-[var(--mairie-radius-s)] text-[length:13px]">{text}</div>
         </div>,
         document.body,
       )}

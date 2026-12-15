@@ -10,12 +10,12 @@ describe('Text (MAIR-608, Figma Base/Text)', () => {
       <Label htmlFor="x">Nom</Label><Link href="/aide">Aide</Link>
     </>);
     const base = screen.getByText('Base');
-    expect(base.tagName).toBe('SPAN'); expect(base.style.fontSize).toBe('var(--mairie-text-l)'); expect(base).toHaveClass('font-bold'); expect(base.style.color).toBe('var(--mairie-error-text)');
+    expect(base.tagName).toBe('SPAN'); expect(base).toHaveClass('text-[length:var(--mairie-text-l)]', 'font-bold', 'text-[var(--mairie-error-text)]'); expect(base).not.toHaveAttribute('style');
     expect(screen.getByRole('heading', { level: 1, name: 'Tableau de bord' })).toHaveAttribute('data-preset', 'PageTitle');
     expect(screen.getByRole('heading', { level: 2, name: 'Projets récents' })).toBeInTheDocument();
     expect(screen.getByText('Corps').tagName).toBe('P');
     expect(screen.getByText('Colonne')).toHaveClass('uppercase');
-    expect(screen.getByText('Champ requis').style.color).toBe('var(--mairie-error-text)');
+    expect(screen.getByText('Champ requis')).toHaveClass('text-[var(--mairie-error-text)]');
     expect(screen.getByText('Nom').tagName).toBe('LABEL');
     expect(screen.getByRole('link', { name: 'Aide' })).toHaveAttribute('href', '/aide');
     expect(container.querySelectorAll('[data-size]')).toHaveLength(9);
@@ -23,8 +23,8 @@ describe('Text (MAIR-608, Figma Base/Text)', () => {
   });
   it('keeps the preset defaults when an override is undefined and overrides them otherwise', () => {
     render(<><PageTitle size={undefined}>A</PageTitle><PageTitle as="h2" tone="muted">B</PageTitle></>);
-    expect(screen.getByText('A').style.fontSize).toBe('var(--mairie-text-xl)');
-    expect(screen.getByText('B').tagName).toBe('H2'); expect(screen.getByText('B').style.color).toBe('var(--mairie-muted)');
+    expect(screen.getByText('A')).toHaveClass('text-[length:var(--mairie-text-xl)]');
+    expect(screen.getByText('B').tagName).toBe('H2'); expect(screen.getByText('B')).toHaveClass('text-[var(--mairie-muted)]');
   });
   it('merges consumer classes on a link (CodeRabbit on #467)', () => {
     render(<Link href="/aide" className="ml-2">Aide</Link>);
