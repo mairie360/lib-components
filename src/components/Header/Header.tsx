@@ -221,7 +221,7 @@ export const Header = ({
           className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-[var(--mairie-text)] transition-colors hover:border-[var(--mairie-accent)]/30 hover:bg-[var(--mairie-success-action-background)]/10 lg:hidden"
           onClick={() => setSidebarOpen?.(true)}
         >
-          <Menu className="h-4 w-4" />
+          <Menu className="h-5 w-5" />
         </button>
 
         {/* MAIR-1109: the commune block reads « Mairie de <commune> »; on mobile the caption is only
@@ -255,7 +255,7 @@ export const Header = ({
           className="relative inline-flex h-8 w-8 items-center justify-center rounded-md border border-transparent text-[var(--mairie-text)] transition-colors hover:border-[var(--mairie-accent)]/30 hover:bg-[var(--mairie-success-action-background)]/10"
           onClick={onNotificationsClick}
         >
-          <Bell className="h-[17px] w-[17px]" strokeWidth={1.8} />
+          <Bell className="h-5 w-5" strokeWidth={1.8} />
           {typeof notificationCount === 'number' && <Counter value={notificationCount} className="absolute -right-1 -top-1" />}
         </button>}
 

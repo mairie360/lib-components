@@ -115,7 +115,7 @@ export const Sidebar = ({
     <aside
       {...componentMarker('Sidebar')}
       aria-label="Navigation principale"
-      className={`flex min-h-screen w-[260px] flex-col border-r border-[var(--mairie-shell-border)] bg-[var(--mairie-shell-background)] text-[var(--mairie-navigation-text)] ${className}`}
+      className={`app-sidebar flex min-h-screen flex-col border-r border-[var(--mairie-shell-border)] bg-[var(--mairie-shell-background)] text-[var(--mairie-navigation-text)] ${className}`}
     >
       <div className="flex h-16 shrink-0 items-center gap-2.5 px-3">
         {shouldShowLogo ? (

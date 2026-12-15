@@ -238,10 +238,10 @@ html[data-theme="dark"] {
   --mairie-hero-dot-danger: #f7bec6;
 }
 
-/* MAIR-1377: the base size is the browser's 16 px, as in the artifact « Front unique Mairie360 »: the 17 px
- * this rule set made everything in rem 6.25 % larger (frame at 76 / 68 px instead of 72 / 64). */
-html:has(body.mairie-ui) { font-size: 16px; }
-html body.mairie-ui {
+/* MAIR-1387: this sheet styles the document (html, body) and the lib's own components by their class or
+ * data attribute, never an element by its tag alone (scripts/stylesheet-guard.cjs, StylesheetGuard test).
+ * The root text size stays the browser's 16 px: no rule here sets `font-size` on html, so a front can. */
+body.mairie-ui {
   --mairie-font: var(--mairie-user-font, var(--font-geist-sans, system-ui)), sans-serif;
   margin: 0;
   background: var(--mairie-background);
@@ -249,52 +249,21 @@ html body.mairie-ui {
   font-family: var(--mairie-font);
   -webkit-font-smoothing: antialiased;
 }
-body.mairie-ui :where(button, input, select, textarea) { font-family: inherit; }
 body.mairie-ui :where(.font-sans) { font-family: var(--mairie-font); }
-body.mairie-ui main,
-body.mairie-ui [class~="bg-[#f5f3f0]"],
-body.mairie-ui [class~="bg-[#F5F3F0]"] { background: var(--mairie-background); color: var(--mairie-text); }
-body.mairie-ui main :is([class~="bg-white"], [class~="bg-card"]) { background: var(--mairie-surface); }
-body.mairie-ui main :is([class~="text-[#172033]"], [class~="text-[#243041]"], [class~="text-gray-800"]) { color: var(--mairie-text); }
-body.mairie-ui main :is([class~="text-[#687385]"], [class~="text-[#64748b]"], [class~="text-muted-foreground"]) { color: var(--mairie-muted); }
-/* A library Text sets its own size, line height and colour (classes, no inline style since the CSP drops
-   style-src-attr 'unsafe-inline'): the legacy heading and subtitle rules below leave them alone. */
-/* MAIR-1377: page title of the artifact (`.t-page`): 28 px, weight 650. */
-body.mairie-ui main h1 { font-weight: 650; letter-spacing: -0.015em; }
-body.mairie-ui main h1:not([data-m360-component~="Text"]) { font-size: 28px; line-height: 1.25; }
-/* The page subtitle rule leaves PageHero alone: its subtitle sits on the slate band (on-hero-muted). */
-body.mairie-ui main h1 + p:not([data-m360-component~="PageHero"] p):not([data-m360-component~="Text"]) { font-size: 14px; color: var(--mairie-muted); line-height: 1.5; }
-body.mairie-ui main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
-  border-color: var(--mairie-control-border);
-  border-radius: 8px;
-  color: var(--mairie-text);
-}
-/* MAIR-1377: controls are 40 px high (`--mairie-control-m`), as in the artifact; 40 px stays well above the
- * 24 px minimum target size of WCAG 2.2 (2.5.8). */
-body.mairie-ui main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) { min-height: var(--mairie-control-m); }
-body.mairie-ui :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+/* Legacy colour classes still written by the fronts, mapped to the tokens. */
+body.mairie-ui :is([class~="bg-white"], [class~="bg-card"]) { background: var(--mairie-surface); }
+body.mairie-ui :is([class~="text-[#172033]"], [class~="text-[#243041]"], [class~="text-gray-800"]) { color: var(--mairie-text); }
+body.mairie-ui :is([class~="text-[#687385]"], [class~="text-[#64748b]"], [class~="text-muted-foreground"]) { color: var(--mairie-muted); }
+/* Keyboard focus of every focusable element: an outline, whatever its tag (no tag selector needed). */
+body.mairie-ui :focus-visible {
   outline: 3px solid var(--mairie-accent);
   outline-offset: 3px;
 }
-body.mairie-ui [aria-label="Navigation principale"] {
-  width: 270px;
-  background: var(--mairie-navigation-background);
-  box-shadow: var(--mairie-navigation-shadow);
-}
-body.mairie-ui [aria-label="Navigation principale"] > div:first-child { height: 64px; }
-body.mairie-ui [aria-label="Navigation principale"] nav button {
-  min-height: 42px;
-  border-radius: 6px;
-  font-size: 16px;
-  flex-shrink: 0;
-}
-body.mairie-ui [aria-label="Navigation principale"] :focus-visible { outline-color: var(--mairie-navigation-text); }
-body.mairie-ui [aria-label="Navigation mobile"] [aria-label="Navigation principale"] { width: 260px; }
-body.mairie-ui main [class~="bg-[#00a844]"] { background: var(--mairie-success-action-background); }
-body.mairie-ui main [class~="text-[#dc2626]"] { color: var(--mairie-error-text); }
-@media (max-width: 767px) {
-  body.mairie-ui main h1:not([data-m360-component~="Text"]) { font-size: 24px; }
-}
+/* MAIR-1387: the published Sidebar (mobile drawer, or a shell without the collapsible band). Its rules used to
+ * target [aria-label="Navigation principale"] and its tags; they are bound to the component class now. */
+.app-sidebar { width: 270px; background: var(--mairie-navigation-background); box-shadow: var(--mairie-navigation-shadow); }
+.app-shell-drawer .app-sidebar { width: 260px; }
+.app-sidebar :focus-visible { outline-color: var(--mairie-navigation-text); }
 @media (prefers-reduced-motion: reduce) {
   /* MAIR-1091: every motion token collapses, so a component bound to them never animates. */
   :root {
@@ -313,12 +282,6 @@ body.mairie-ui main [class~="text-[#dc2626]"] { color: var(--mairie-error-text);
 .app-skip-link:focus { transform: none; }
 .app-main-content { min-width: 0; }
 
-/* Brand and account rhythm of the approved direction. */
-/* The library Avatar, Button and Icon keep their own size (formerly inline, now classes). */
-body.mairie-ui header [data-slot="avatar"]:not([data-m360-component~="Avatar"]) { width: 32px; height: 32px; }
-body.mairie-ui header [data-slot="dropdown-menu"] > button:not([data-m360-component~="Button"]) { font-size: var(--mairie-text-s); }
-body.mairie-ui header > div > button svg:not([data-m360-component~="Icon"]) { width: 20px; height: 20px; }
-
 /* MAIR-548: shared shell (Figma AppShell / DesktopNavigation): the desktop navigation rests
  * collapsed and expands on hover or keyboard focus over the module (MAIR-1423: it no longer pushes
  * it aside); one full-width footer; the module area fills the free space without margin. Mobile
@@ -326,6 +289,8 @@ body.mairie-ui header > div > button svg:not([data-m360-component~="Icon"]) { wi
 .app-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .app-desktop-navigation { display: none; }
 .app-shell-main { padding: 0; }
+/* MAIR-1387: the module area paints the page background (was `body.mairie-ui main`). */
+.app-shell-main-area { background: var(--mairie-background); color: var(--mairie-text); }
 /* MAIR-901: full-height module. The main area keeps the charte padding, never scrolls itself and
  * hands the whole height to its content; only the module's inner panels scroll. */
 .app-shell-main-area[data-layout="fill"] { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 20px 24px; }
@@ -420,20 +385,6 @@ html[data-theme="light"] { color-scheme: light; }
 html[data-theme="dark"] { color-scheme: dark; }
 html[data-density="compact"] { --mairie-density-space: 12px; }
 html[data-density="comfortable"] { --mairie-density-space: 20px; }
-body.mairie-ui :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
-  background-color: var(--mairie-control-background);
-  border-color: var(--mairie-control-border);
-  color: var(--mairie-text);
-  caret-color: var(--mairie-text);
-}
-body.mairie-ui :is(input, select, textarea)::placeholder { color: var(--mairie-muted); opacity: 1; }
-/* MAIR-1377: the top bar search of the artifact sits on the page background with a light border; the attribute is
- * repeated to outrank the generic control rule above. */
-body.mairie-ui header input[data-header-search][data-header-search]:not([type="checkbox"]):not([type="radio"]) {
-  min-height: 0; background-color: var(--mairie-background); border-color: var(--mairie-border); border-radius: var(--mairie-radius-m);
-}
-body.mairie-ui header input[data-header-search][data-header-search]:not([type="checkbox"]):not([type="radio"]):focus { border-color: var(--mairie-accent); }
-body.mairie-ui :is(select option, select optgroup) { background: var(--mairie-control-background); color: var(--mairie-text); }
 body.mairie-ui :is(.settings-feature-card, .mairie-workflow-panel) { padding: var(--mairie-density-space); }
 body.mairie-ui .mairie-task-board { gap: var(--mairie-density-space); }
 body.mairie-ui :is(.mairie-task-card, .mairie-status-column) {
@@ -500,12 +451,6 @@ body.mairie-ui .app-accessible-footer :is(a, button):focus-visible { outline-sty
   }
 }
 html[data-theme="dark"] body.mairie-ui :is([class~="hover:bg-[#f6f8fa]"], [class~="hover:bg-[#f1eee9]"], [class~="hover:bg-gray-50"]):hover { background-color: var(--mairie-surface-raised); }
-/* Put control surfaces last: a light utility class must never produce light text on white. */
-html[data-theme="dark"] body.mairie-ui :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
-  background-color: var(--mairie-control-background);
-  border-color: var(--mairie-control-border);
-  color: var(--mairie-text);
-}
 
 /* Preview drafts remain local and show system mode independently of the saved theme. */
 body.mairie-ui .mairie-appearance-preview { background: var(--mairie-preview-light-background); color: var(--mairie-preview-light-text); }
@@ -523,7 +468,7 @@ html[data-theme="dark"] body.mairie-ui :is(img[src*="mairie360-logo"], img[alt="
   border-radius: 8px;
 }
 
-html[data-theme="dark"] body.mairie-ui main .page-current-date { color: var(--mairie-muted); }
+html[data-theme="dark"] body.mairie-ui .page-current-date { color: var(--mairie-muted); }
 
 /* Reader and poster backgrounds also come from Elearning's base stylesheet. */
 html[data-theme="dark"] body.mairie-ui span[class~="bg-[#f4f2ef]"] { background-color: var(--mairie-surface-raised); }

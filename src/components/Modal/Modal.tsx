@@ -68,21 +68,36 @@ export function useDialogFocus(open: boolean, panel: React.RefObject<HTMLElement
     const focusables = () => Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(element => !element.matches(':disabled') && element.closest(DIALOG) === node);
     // A busy dialog whose controls are all disabled still takes focus, on its panel.
     (initialFocusRef?.current ?? focusables()[0] ?? node).focus();
+    // A dialog nested inside this one owns its own keys (Tab scope, Escape).
+    const ownKey = (event: KeyboardEvent) => {
+      const target = event.target as Element | null;
+      const owner = target?.closest?.(DIALOG);
+      return !owner || owner === node;
+    };
+    // MAIR-1420: Escape is read on the window, once the event went through the page, so that a popover
+    // inside the dialog (DatePicker, Select, DropdownMenu…) closes first and keeps the dialog open: it
+    // stops the event or marks it handled (preventDefault). Read on the panel, the dialog closed before
+    // the React handlers, attached higher up, ever saw the key, and the form was lost.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (!node.contains(event.target as Node | null) || !ownKey(event)) return;
+      event.preventDefault();
+      close.current();
+    };
     const keydown = (event: KeyboardEvent) => {
-      // A dialog nested inside this one owns its own keys (Tab scope, Escape).
-      const owner = (event.target as Element | null)?.closest?.(DIALOG);
-      if (owner && owner !== node) return;
-      if (event.key === 'Escape') { event.stopPropagation(); close.current(); return; }
-      if (event.key !== 'Tab') return;
+      if (!ownKey(event) || event.key !== 'Tab') return;
       const items = focusables(); if (items.length === 0) { event.preventDefault(); return; }
       const first = items[0]; const last = items[items.length - 1];
       if (event.shiftKey && (doc.activeElement === first || !node.contains(doc.activeElement))) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && doc.activeElement === last) { event.preventDefault(); first.focus(); }
     };
     node.addEventListener('keydown', keydown);
+    const view = doc.defaultView ?? window;
+    view.addEventListener('keydown', escape);
     const previousOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden';
     return () => {
       node.removeEventListener('keydown', keydown);
+      view.removeEventListener('keydown', escape);
       document.body.style.overflow = previousOverflow;
       // Hand focus back only when it is really lost and no other modal took over
       // (a details dialog replaced by its editor keeps focus inside the editor).
