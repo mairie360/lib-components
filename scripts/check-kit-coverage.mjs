@@ -4,7 +4,7 @@ import { resolve, relative } from 'node:path';
 // MAIR-126: each non-UI kit entry (one bundle per entry, see tsup.server.config.ts) must reach
 // 60% lines, functions and branches on its own. The React providers (dist/react.js) are measured
 // by the consuming frontends.
-export const KIT_ENTRIES = ['next', 'guard', 'browser', 'shared', 'theme'];
+export const KIT_ENTRIES = ['next', 'next-config', 'guard', 'browser', 'shared', 'theme'];
 const required = new Set(KIT_ENTRIES.map(entry => `dist/${entry}.js`));
 export function checkKitCoverage(report) {
   const records = readFileSync(report, 'utf8').split('end_of_record');

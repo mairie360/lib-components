@@ -31,7 +31,7 @@
     "lighthouse": "npm run build-storybook && npm run lhci:urls && npm run lhci:run && npm run lhci:check",
     "chromatic": "npx chromatic --project-token=${CHROMATIC_PROJECT_TOKEN}",
     "test": "jest --coverage && npm run test:kit",
-    "postbuild": "node scripts/check-server-entry.mjs",
+    "postbuild": "node scripts/check-server-entry.mjs && node scripts/check-published-stylesheet.cjs",
     "test:kit": "node scripts/test-kit-coverage.mjs"
   },
   "publishConfig": {
@@ -39,23 +39,21 @@
     "access": "public"
   },
   "peerDependencies": {
+    "@hookform/resolvers": "^3.9.0 || ^7.0.0",
     "next": "^16.3.8",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.50.0",
-    "zod": "^3.23.0",
-    "@hookform/resolvers": "^3.9.0 || ^7.0.0"
+    "zod": "^3.25.0 || ^4.0.0"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "date-fns": "^4.1.0",
-    "dnd-kit": "^0.0.2",
     "jose": "^6.2.18",
     "js-cookie": "^3.0.5",
     "lucide-react": "^1.0.0",
-    "qrcode-generator": "2.0.4",
-    "react-icons": "^5.5.0"
+    "qrcode-generator": "2.0.4"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^5.2.1",
@@ -90,6 +88,7 @@
     "jest": "^30.0.4",
     "jest-axe": "11.0.0",
     "jest-environment-jsdom": "^30.0.4",
+    "lightningcss": "1.33.0",
     "next": "16.5.1",
     "playwright": "^1.52.0",
     "postcss": "^8.5.3",
@@ -102,11 +101,11 @@
     "storybook": "^11.0.0",
     "tailwindcss": "^4.1.5",
     "ts-jest": "^29.4.0",
-    "tsup": "^8.5.0",
+    "tsup": "^9.0.0",
     "typescript": "^5",
     "vitest": "^5.1.2",
     "wait-on": "^9.0.0",
-    "zod": "^3.25.76"
+    "zod": "^4.0.0"
   },
   "overrides": {
     "braces": "$braces",
@@ -148,6 +147,16 @@
       "require": {
         "types": "./dist/next.d.cts",
         "default": "./dist/next.cjs"
+      }
+    },
+    "./next-config": {
+      "import": {
+        "types": "./dist/next-config.d.ts",
+        "default": "./dist/next-config.js"
+      },
+      "require": {
+        "types": "./dist/next-config.d.cts",
+        "default": "./dist/next-config.cjs"
       }
     },
     "./guard": {

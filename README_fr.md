@@ -52,6 +52,9 @@ Importez une seule fois la feuille de styles compilée depuis la racine de l’a
 import '@mairie360/lib-components/dist/styles.css';
 ```
 
+Voir `docs/fr/feuille-de-style-publiee.md` pour les règles de la feuille publiée (pas de règle par balise, tests de style calculé, chargement depuis un artefact).
+
+
 Les composants peuvent ensuite être importés depuis la racine du package :
 
 ```tsx

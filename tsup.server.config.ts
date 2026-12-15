@@ -15,7 +15,7 @@ const publishedKitEntries: Plugin = {
 // front only bundles the modules it imports and never the UI root.
 export default defineConfig([
   {
-    entry: { next: 'src/next.ts', guard: 'src/kit/guard.ts', browser: 'src/kit/browser.ts', shared: 'src/kit/shared.ts', theme: 'src/kit/theme.ts' },
+    entry: { next: 'src/next.ts', 'next-config': 'src/kit/next-config.ts', guard: 'src/kit/guard.ts', browser: 'src/kit/browser.ts', shared: 'src/kit/shared.ts', theme: 'src/kit/theme.ts' },
     format: ['esm', 'cjs'],
     dts: true,
     sourcemap: true,
