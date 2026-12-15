@@ -45,9 +45,9 @@ export const Panel = ({ title, description, action, state = 'default', stateProp
   const body = fill ? 'flex flex-1 flex-col' : '';
   return (
     <section {...props} {...componentMarker('Panel', props)} aria-labelledby={titleId} aria-busy={state === 'loading' || undefined} data-state={state} data-fill={fill || undefined}
-      className={`flex flex-col border border-[var(--mairie-border)] bg-[var(--mairie-surface)] text-[var(--mairie-text)] ${fill ? 'h-full' : ''} ${className}`.replace(/\s+/g, ' ').trim()} style={{ borderRadius: 'var(--mairie-radius-xl)', ...style }}>
-      <header data-divider={divider || undefined} className={`flex items-start justify-between gap-4 px-5 pt-4 ${divider ? 'mb-4 border-b border-[var(--mairie-border)]' : ''}`.trim()} style={{ paddingBottom: 'var(--mairie-space-m)' }}>
-        {icon ? <div className="flex min-w-0 items-center" style={{ gap: 12 }}><IconChip icon={icon} size="l" />{heading}</div> : heading}
+      className={`flex flex-col border border-[var(--mairie-border)] bg-[var(--mairie-surface)] text-[var(--mairie-text)] ${fill ? 'h-full' : ''} ${className} rounded-[var(--mairie-radius-xl)]`.replace(/\s+/g, ' ').trim()} style={style}>
+      <header data-divider={divider || undefined} className={`flex items-start justify-between gap-4 px-5 pt-4 ${divider ? 'mb-4 border-b border-[var(--mairie-border)]' : ''} pb-[var(--mairie-space-m)]`.trim()}>
+        {icon ? <div className="flex min-w-0 items-center gap-[12px]"><IconChip icon={icon} size="l" />{heading}</div> : heading}
         {action && <div className="shrink-0">{action}</div>}
       </header>
       {state === 'default' ? <div className={`${flush ? '' : 'px-5 pb-5'} ${body}`.trim()}>{children}</div> : <div className={`px-5 pb-5 ${body}`.trim()}><DataState size="s" {...stateProps} state={state} /></div>}

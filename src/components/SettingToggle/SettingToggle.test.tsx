@@ -66,7 +66,7 @@ describe('SettingToggle (MAIR-941)', () => {
       await act(async () => { fireEvent.click(screen.getByText('Quand un agent vous écrit.')); });
       expect(onChange).toHaveBeenCalledTimes(2);
       const chip = container.querySelector('[data-m360-component="IconChip"]') as HTMLElement;
-      expect(chip.style.background).toBe('var(--mairie-module-messaging)');
+      expect(chip).toHaveClass('bg-[var(--mairie-module-messaging)]');
       await act(async () => { fireEvent.click(chip); });
       expect(onChange).toHaveBeenCalledTimes(3);
       await act(async () => { fireEvent.click(row('Nouveaux messages')); });

@@ -34,19 +34,19 @@ function PageHeroRoot({ overline, title, subtitle, avatar, stats, children, clas
       {...props}
       {...componentMarker('PageHero', props)}
       aria-labelledby={props['aria-label'] ? undefined : titleId}
-      className={`flex flex-col bg-[var(--mairie-hero-background)] text-[var(--mairie-on-hero)] min-[1100px]:flex-row min-[1100px]:items-center ${className}`.trim()}
-      style={{ gap: 'var(--mairie-space-l)', padding: 'var(--mairie-space-l) var(--mairie-space-xl)', borderRadius: 'var(--mairie-radius-xl)', boxShadow: 'var(--mairie-shadow-pop)', ...style }}
+      className={`flex flex-col bg-[var(--mairie-hero-background)] text-[var(--mairie-on-hero)] min-[1100px]:flex-row min-[1100px]:items-center ${className} gap-[var(--mairie-space-l)] p-[var(--mairie-space-l)_var(--mairie-space-xl)] rounded-[var(--mairie-radius-xl)] shadow-[var(--mairie-shadow-pop)]`.trim()}
+      style={style}
     >
-      <div className="flex min-w-0 flex-1 items-center" style={{ gap: 'var(--mairie-space-m)' }}>
+      <div className="flex min-w-0 flex-1 items-center gap-[var(--mairie-space-m)]">
         {avatar ? <div className="shrink-0">{avatar}</div> : null}
-        <div className="flex min-w-0 flex-col" style={{ gap: 2 }}>
-          {overline ? <p className="m-0 font-semibold uppercase tracking-[0.08em] text-[var(--mairie-hero-overline)]" style={{ fontSize: 'var(--mairie-text-xs)' }}>{overline}</p> : null}
-          <h1 id={titleId} className="m-0 font-bold [overflow-wrap:anywhere]" style={{ fontSize: 'var(--mairie-text-xl)', lineHeight: 1.25 }}>{title}</h1>
-          {subtitle ? <p className="m-0 text-[var(--mairie-on-hero-muted)] [overflow-wrap:anywhere]" style={{ fontSize: 'var(--mairie-text-s)' }}>{subtitle}</p> : null}
+        <div className="flex min-w-0 flex-col gap-[2px]">
+          {overline ? <p className="m-0 font-semibold uppercase tracking-[0.08em] text-[var(--mairie-hero-overline)] text-[length:var(--mairie-text-xs)]">{overline}</p> : null}
+          <h1 id={titleId} className="m-0 font-bold [overflow-wrap:anywhere] text-[length:var(--mairie-text-xl)] leading-[1.25]">{title}</h1>
+          {subtitle ? <p className="m-0 text-[var(--mairie-on-hero-muted)] [overflow-wrap:anywhere] text-[length:var(--mairie-text-s)]">{subtitle}</p> : null}
         </div>
       </div>
       {count ? (
-        <div data-page-hero-stats className="grid grid-cols-1 sm:grid-cols-3 min-[1100px]:flex min-[1100px]:shrink-0" style={{ gap: 'var(--mairie-space-s)' }}>
+        <div data-page-hero-stats className="grid grid-cols-1 sm:grid-cols-3 min-[1100px]:flex min-[1100px]:shrink-0 gap-[var(--mairie-space-s)]">
           {tiles}
         </div>
       ) : null}

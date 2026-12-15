@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { SessionDetails } from './SessionDetails';
+import { flushAnnouncements } from '../../test-utils/announcements';
 
 const session = {
   id: 'sess_7f3a9c2e41b8',
@@ -19,6 +20,7 @@ describe('SessionDetails (MAIR-930)', () => {
     const { container } = render(<SessionDetails session={session} current timeZone="Europe/Paris" now={now} />);
     expect(screen.getByText('Active')).toBeInTheDocument();
     expect(screen.getByText('Cet appareil')).toHaveAttribute('data-tone', 'primary');
+    await flushAnnouncements();
     expect(screen.getByText('Session en cours')).toBeInTheDocument();
     expect(value('Navigateur')).toHaveTextContent('Firefox 132');
     expect(value('Système')).toHaveTextContent('Windows');

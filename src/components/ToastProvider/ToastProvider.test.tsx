@@ -203,7 +203,7 @@ describe('ToastProvider placement and actions (MAIR-903, MAIR-906)', () => {
     const user = userEvent.setup();
     render(<ToastProvider regionLabel="Notifications" placement="top-end"><Undo /></ToastProvider>);
     await user.click(screen.getByRole('button', { name: 'Supprimer' }));
-    expect(screen.getByRole('region', { name: 'Notifications' }).style.top).toBe('80px');
+    expect(screen.getByRole('region', { name: 'Notifications' })).toHaveClass('top-[80px]');
   });
 
   it('runs the action from the keyboard, closes the toast and keeps it while the action has focus', async () => {

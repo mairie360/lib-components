@@ -15,7 +15,9 @@ module.exports = {
   transform: {
     '^.+\\.(ts|tsx)$': ['ts-jest', { tsconfig: './tsconfig.jest.json' }],
   },
-  testPathIgnorePatterns: ['/node_modules/', '/.next/', '/tests/kit/'],
+  // cicd-repo/: the CI checks mairie360/CICD out there (its actions/ hold tests of their own since CICD v6).
+  testPathIgnorePatterns: ['/node_modules/', '/.next/', '/tests/kit/', '<rootDir>/cicd-repo/'],
+  modulePathIgnorePatterns: ['<rootDir>/cicd-repo/'],
   coverageThreshold: {
     global: {
       branches: 60,
