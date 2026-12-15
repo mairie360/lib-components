@@ -22,8 +22,12 @@ describe('Text (MAIR-608, Figma Base/Text)', () => {
     expect(Object.keys(TextPresets)).toHaveLength(13);
   });
   it('keeps the preset defaults when an override is undefined and overrides them otherwise', () => {
-    render(<><PageTitle size={undefined}>A</PageTitle><PageTitle as="h2" tone="muted">B</PageTitle></>);
-    expect(screen.getByText('A')).toHaveClass('text-[length:var(--mairie-text-xl)]');
+    render(<><PageTitle size={undefined}>A</PageTitle><PageTitle as="h2" tone="muted">B</PageTitle><PageTitle size="l" weight="semibold">C</PageTitle></>);
+    // MAIR-1377: the page title of the artifact, 28 px at weight 650; an explicit size or weight keeps the scale.
+    expect(screen.getByText('A')).toHaveClass('!text-[length:28px]', '!font-[650]', 'tracking-[-0.015em]');
+    expect(screen.getByText('C')).toHaveClass('text-[length:var(--mairie-text-l)]', 'font-semibold');
+    expect(screen.getByText('C')).not.toHaveClass('!text-[length:28px]');
+    expect(screen.getByText('C')).not.toHaveClass('!font-[650]');
     expect(screen.getByText('B').tagName).toBe('H2'); expect(screen.getByText('B')).toHaveClass('text-[var(--mairie-muted)]');
   });
   it('merges consumer classes on a link (CodeRabbit on #467)', () => {

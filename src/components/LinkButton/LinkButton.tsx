@@ -57,7 +57,8 @@ export const LinkButton = React.forwardRef<HTMLAnchorElement | HTMLButtonElement
     'data-size': size,
     'data-content': image ? 'image' : iconOnly ? 'icon' : icon ? 'text-icon' : 'text',
     'aria-label': iconOnly ? label : undefined,
-    className: `${buttonBaseClass} ${buttonSizeClass(size)} ${appearance.className} ${image ? 'no-underline !h-auto' : ''} !px-0 ${className}`.replace(/\s+/g, ' ').trim(),
+    // MAIR-1377: a link sits in the text flow like the artifact's `.linkbtn`: its height is its line, not a control's.
+    className: `${buttonBaseClass} ${buttonSizeClass(size)} ${appearance.className} ${image ? 'no-underline' : ''} !h-auto !px-0 ${className}`.replace(/\s+/g, ' ').trim(),
   };
   if (href && !disabled) {
     return <a {...props} {...shared} {...componentMarker('LinkButton', props)} ref={ref as React.Ref<HTMLAnchorElement>} href={href} onClick={onClick}>{body}</a>;

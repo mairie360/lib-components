@@ -20,7 +20,7 @@ export function initialsOf(name: string | undefined): string {
   const words = (name ?? '').trim().split(/[\s._-]+/).filter(Boolean);
   return words.slice(0, 2).map(word => word[0]!.toUpperCase()).join('') || '?';
 }
-/** Module identity colours an initials avatar can take; the initials use `--mairie-on-avatar-<colour>` (4.5:1 in Light and Dark). */
+/** Module identity colours an initials avatar can take: a tint `--mairie-avatar-<colour>-background` with initials in `--mairie-on-avatar-<colour>` (4.5:1 in Light and Dark). */
 export const avatarColours = ['dashboard', 'projects', 'calendar', 'messaging', 'training'] as const;
 /** Stable colour of a person: the same name always gets the same module colour. */
 export function avatarColourOf(name: string | undefined): (typeof avatarColours)[number] {
@@ -29,14 +29,15 @@ export function avatarColourOf(name: string | undefined): (typeof avatarColours)
   for (const char of key) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
   return avatarColours[hash % avatarColours.length]!;
 }
-const fontSizes: Record<Size, string> = { xs: 'text-[length:9px]', s: 'text-[length:10px]', m: 'text-[length:var(--mairie-text-xs)]', l: 'text-[length:var(--mairie-text-s)]', xl: 'text-[length:var(--mairie-text-l)]' };
-/** Background and initials colour per module colour. */
+// MAIR-1377: initials at 12 px up to m, as in the artifact (`.avatar`, `.s-xs`, `.s-s`).
+const fontSizes: Record<Size, string> = { xs: 'text-[length:var(--mairie-text-xs)]', s: 'text-[length:var(--mairie-text-xs)]', m: 'text-[length:var(--mairie-text-xs)]', l: 'text-[length:var(--mairie-text-s)]', xl: 'text-[length:var(--mairie-text-l)]' };
+/** Background tint and initials colour per module colour (MAIR-1377: `--mairie-avatar-<colour>-background`). */
 const colourClasses: Record<(typeof avatarColours)[number], string> = {
-  dashboard: 'bg-[var(--mairie-module-dashboard)] text-[var(--mairie-on-avatar-dashboard)]',
-  projects: 'bg-[var(--mairie-module-projects)] text-[var(--mairie-on-avatar-projects)]',
-  calendar: 'bg-[var(--mairie-module-calendar)] text-[var(--mairie-on-avatar-calendar)]',
-  messaging: 'bg-[var(--mairie-module-messaging)] text-[var(--mairie-on-avatar-messaging)]',
-  training: 'bg-[var(--mairie-module-training)] text-[var(--mairie-on-avatar-training)]',
+  dashboard: 'bg-[var(--mairie-avatar-dashboard-background)] text-[var(--mairie-on-avatar-dashboard)]',
+  projects: 'bg-[var(--mairie-avatar-projects-background)] text-[var(--mairie-on-avatar-projects)]',
+  calendar: 'bg-[var(--mairie-avatar-calendar-background)] text-[var(--mairie-on-avatar-calendar)]',
+  messaging: 'bg-[var(--mairie-avatar-messaging-background)] text-[var(--mairie-on-avatar-messaging)]',
+  training: 'bg-[var(--mairie-avatar-training-background)] text-[var(--mairie-on-avatar-training)]',
 };
 
 /** A person's avatar: photo or initials on a colour derived from the name, on the shared scale (MAIR-608, Figma `Base/Avatar`). Brick of UserIdentity and AvatarStack. */
@@ -49,7 +50,7 @@ export function Avatar({ className = '', src, alt = '', fallback, size = 'm', ..
       {showImage ? (
         <img data-slot="avatar-image" src={src} alt={alt} className="aspect-square size-full object-cover" onError={() => setImageError(true)} />
       ) : (
-        <div data-slot="avatar-fallback" role={alt ? 'img' : undefined} aria-label={alt || undefined} data-colour={colour} className={`flex size-full items-center justify-center rounded-full font-semibold leading-none ${fontSizes[size]} ${colourClasses[colour]}`}>
+        <div data-slot="avatar-fallback" role={alt ? 'img' : undefined} aria-label={alt || undefined} data-colour={colour} className={`flex size-full items-center justify-center rounded-full font-[650] leading-none ${fontSizes[size]} ${colourClasses[colour]}`}>
           {fallback ?? initialsOf(alt)}
         </div>
       )}

@@ -33,7 +33,8 @@ export interface TabsProps<Key extends string = string> extends Omit<React.HTMLA
   sticky?: boolean;
 }
 export const tabsIds = (id: string, key: string) => ({ tab: `${id}-tab-${key}`, panel: `${id}-panel-${key}` });
-const heights: Record<TabsSize, string> = { s: 'h-[36px]', m: 'h-[44px]', l: 'h-[52px]' };
+// MAIR-1377: the artifact's `.tabs button`: 40 px high, weight 600, the selected tab in the active navigation ink.
+const heights: Record<TabsSize, string> = { s: 'h-[32px]', m: 'h-[40px]', l: 'h-[48px]' };
 
 /** Position of the sliding pill, measured on the selected tab. */
 type Indicator = { left: number; width: number };
@@ -86,10 +87,10 @@ export function Tabs<Key extends string = string>({ label, items, value, onChang
           const selected = item.key === value;
           const look = pill
             ? `relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap border font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${selected ? `text-[var(--mairie-accent)] ${indicator ? 'border-transparent' : 'border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)]'}` : 'border-transparent text-[var(--mairie-muted)] hover:text-[var(--mairie-text)]'}`
-            : `-mb-px inline-flex items-center gap-2 border-b-2 px-3 font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-[var(--mairie-accent)] text-[var(--mairie-accent)]' : 'border-transparent text-[var(--mairie-muted)] hover:text-[var(--mairie-text)]'}`;
+            : `-mb-px inline-flex items-center gap-2 border-b-2 font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed disabled:opacity-50 ${selected ? 'border-[var(--mairie-accent)] text-[var(--mairie-navigation-active-text)]' : 'border-transparent text-[var(--mairie-muted)] hover:text-[var(--mairie-text)]'}`;
           const box = pill
             ? `h-[38px] px-[14px] rounded-[var(--mairie-radius-m)] ${textSizeClass[size]}`
-            : `${heights[size]} ${textSizeClass[size]}`;
+            : `${heights[size]} px-[14px] ${textSizeClass[size]}`;
           return (
             <button key={item.key} id={tabId(item.key)} role="tab" type="button" aria-selected={selected} aria-controls={panels || (hostPanel && selected) ? panelId(item.key) : undefined} tabIndex={selected ? 0 : -1} disabled={item.disabled}
               onClick={() => onChange(item.key)}

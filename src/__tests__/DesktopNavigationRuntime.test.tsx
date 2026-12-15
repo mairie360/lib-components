@@ -32,12 +32,15 @@ it('MAIR-548 routes a collapsed command from the keyboard and expands while focu
   expect(onNavigate).toHaveBeenCalledWith('/settings?tab=profile', 'settings');
   expect(onItemSelect).toHaveBeenCalledWith(settings);
   expect(onNavigate).toHaveBeenCalledTimes(1);
+  // MAIR-1377: the « Déplier » button closes the band; past it, focus leaves the navigation.
+  await keyboard.tab();
+  expect(screen.getByRole('button', { name: 'Déplier la navigation' })).toHaveFocus();
   await keyboard.tab();
   expect(aside).toHaveAttribute('data-expanded', 'false');
   expect(onCollapsedChange).toHaveBeenLastCalledWith(true);
 });
 
-it('MAIR-548 expands on pointer hover and collapses when the pointer leaves, without a toggle or tooltip', () => {
+it('MAIR-548 expands on pointer hover and collapses when the pointer leaves, without a tooltip', () => {
   const onCollapsedChange = jest.fn();
   const { container } = render(<DesktopNavigation hrefs={{ settings: '/settings' }} onCollapsedChange={onCollapsedChange} />);
   const aside = container.querySelector('aside.app-desktop-navigation')!;
@@ -47,9 +50,38 @@ it('MAIR-548 expands on pointer hover and collapses when the pointer leaves, wit
   fireEvent.mouseLeave(aside);
   expect(aside).toHaveAttribute('data-expanded', 'false');
   expect(onCollapsedChange).toHaveBeenLastCalledWith(true);
-  expect(screen.queryByRole('button', { name: /navigation/ })).not.toBeInTheDocument();
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
-  expect(aside.querySelector('[aria-expanded]')).toBeNull();
+});
+
+it('MAIR-1377 keeps the band open with « Déplier » and closes it with « Replier »', () => {
+  const onCollapsedChange = jest.fn();
+  const { container } = render(<DesktopNavigation hrefs={{ settings: '/settings' }} onCollapsedChange={onCollapsedChange} />);
+  const aside = container.querySelector('aside.app-desktop-navigation')!;
+  const toggle = screen.getByRole('button', { name: 'Déplier la navigation' });
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.pointerDown(toggle);
+  fireEvent.click(toggle);
+  expect(aside).toHaveAttribute('data-expanded', 'true');
+  expect(onCollapsedChange).toHaveBeenLastCalledWith(false);
+  fireEvent.mouseLeave(aside);
+  expect(aside).toHaveAttribute('data-expanded', 'true');
+  const close = screen.getByRole('button', { name: 'Replier la navigation' });
+  expect(close).toHaveAttribute('aria-expanded', 'true');
+  fireEvent.click(close);
+  fireEvent.mouseLeave(aside);
+  expect(aside).toHaveAttribute('data-expanded', 'false');
+});
+
+it('MAIR-1377 colours each module icon with its module colour', () => {
+  render(<DesktopNavigation hrefs={{ dashboard: '/', projects: '/p', calendar: '/c', messages: '/m', training: '/e', settings: '/s' }} onCollapsedChange={() => undefined} />);
+  const icon = (name: string) => screen.getByRole('button', { name }).querySelector('svg') as SVGElement;
+  expect(icon('Tableau de bord')).toHaveClass('text-[var(--mairie-module-dashboard)]');
+  expect(icon('Projets')).toHaveClass('text-[var(--mairie-module-projects)]');
+  expect(icon('Calendrier')).toHaveClass('text-[var(--mairie-module-calendar)]');
+  expect(icon('Messagerie')).toHaveClass('text-[var(--mairie-module-messaging)]');
+  expect(icon('E-learning')).toHaveClass('text-[var(--mairie-module-training)]');
+  expect(icon('Paramètres')).toHaveClass('text-[var(--mairie-text)]');
+  expect(icon('Projets')).not.toHaveAttribute('style');
 });
 
 // MAIR-1423: Chrome sends boundary events (mouseover / mouseenter, no move) to a pointer that never
@@ -87,12 +119,12 @@ it('MAIR-548 stays collapsed while inactive and ignores a saved collapse prefere
   expect(aside).toHaveAttribute('data-expanded', 'false');
 });
 
-it('MAIR-548 shows « Commune de » with the commune name only when a brand label is supplied', () => {
+it('MAIR-548 shows « Commune » (MAIR-1377) with the commune name only when a brand label is supplied', () => {
   const { rerender } = render(<DesktopNavigation hrefs={{ settings: '/settings' }} onCollapsedChange={() => undefined} />);
-  expect(screen.queryByText('Commune de')).not.toBeInTheDocument();
+  expect(screen.queryByText('Commune')).not.toBeInTheDocument();
   expect(screen.getByRole('img', { name: 'Logo Mairie360' })).toHaveClass('app-navigation-logo');
   rerender(<DesktopNavigation hrefs={{ settings: '/settings' }} sidebarProps={{ brandLabel: 'Saint-André-de-la-Roche-sur-Yon' }} onCollapsedChange={() => undefined} />);
-  expect(screen.getByText('Commune de')).toBeInTheDocument();
+  expect(screen.getByText('Commune')).toBeInTheDocument();
   expect(screen.getByText('Saint-André-de-la-Roche-sur-Yon')).toHaveClass('app-navigation-commune-name');
 });
 

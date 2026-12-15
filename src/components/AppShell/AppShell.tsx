@@ -46,7 +46,7 @@ export interface AppShellProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   sidebarCookieDomain?: string;
   /**
    * Name of the commune, the single source of the header's « Mairie de » block and of the navigation's
-   * « Commune de » caption. Blank or omitted: neither shows a commune (no placeholder name).
+   * « Commune » caption (MAIR-1377: the header no longer shows it unless `headerProps.showCommune` is true). Blank or omitted: neither shows a commune (no placeholder name).
    */
   commune?: string;
   activeItem?: string;
@@ -296,7 +296,7 @@ export const AppShell = ({
               key={accountKey}
               {...headerProps}
               commune={communeName}
-              showCommune={Boolean(communeName)}
+              showCommune={headerProps?.showCommune === true && Boolean(communeName)}
               notificationCount={notificationCount ?? headerProps?.notificationCount}
               onNotificationsClick={headerProps?.onNotificationsClick ?? (() => setNotificationsOwner(accountKey))}
               user={user}
@@ -308,7 +308,7 @@ export const AppShell = ({
               profileHref={profileHref}
               showProfile={canNavigate('profile') || canNavigate('settings')}
               showSettings={canNavigate('settings')}
-              showAdministration={canNavigate('admin')}
+              showAdministration={headerProps?.showAdministration === true && canNavigate('admin')}
               searchSource={searchSource ?? headerProps?.searchSource}
               searchResultHref={searchResultHref ?? headerProps?.searchResultHref ?? ((item, module) => (module === 'agents' && !isAdmin ? undefined : globalSearchHref(item, module, hrefs)))}
               onSearchNavigate={headerProps?.onSearchNavigate ?? (onNavigate ? (href) => (isAbsoluteWebUrl(href) ? window.location.assign(href) : onNavigate(href, 'search')) : undefined)}

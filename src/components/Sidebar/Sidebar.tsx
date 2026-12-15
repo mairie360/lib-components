@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   LayoutDashboard,
-  Briefcase,
+  FolderKanban,
   MessageSquare,
   GraduationCap,
   Calendar,
@@ -61,7 +61,7 @@ export interface SidebarProps {
   /** Callback called when a navigation item is selected */
   onItemSelect?: (item: SidebarItem) => void;
   /**
-   * Commune name, shown under « Commune de » next to the logo. Without it the legacy « Mairie360 » label is shown.
+   * Commune name, shown under « Commune » next to the logo. Without it the legacy « Mairie360 » label is shown.
    * Inside `AppShell` / `AccessibleShell`, pass the shell's `commune` instead: it feeds the header and the navigation.
    */
   brandLabel?: string;
@@ -82,7 +82,8 @@ export interface SidebarProps {
 
 export const defaultSidebarItems: SidebarItem[] = [
   { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
-  { id: 'projects', label: 'Projets', icon: Briefcase },
+  // MAIR-1377: the « kanban » folder of the artifact.
+  { id: 'projects', label: 'Projets', icon: FolderKanban },
   { id: 'calendar', label: 'Calendrier', icon: Calendar },
   { id: 'messages', label: 'Messagerie', icon: MessageSquare },
   { id: 'training', label: 'E-learning', icon: GraduationCap },
@@ -131,7 +132,7 @@ export const Sidebar = ({
         )}
         {brandLabel?.trim() ? (
           <div className="flex min-w-0 flex-col border-l border-[var(--mairie-navigation-border)] pl-2.5 leading-tight">
-            <span className="text-xs text-[var(--mairie-navigation-text)]">Commune de</span>
+            <span className="text-xs text-[var(--mairie-navigation-text)]">Commune</span>
             <span className="break-words text-base font-semibold text-[var(--mairie-navigation-text)]">{brandLabel}</span>
           </div>
         ) : (

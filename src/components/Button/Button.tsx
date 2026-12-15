@@ -120,7 +120,8 @@ export function buttonSizing(size: Size, square = false): React.CSSProperties {
   };
 }
 
-export const buttonBaseClass = 'inline-flex shrink-0 items-center justify-center font-semibold leading-none transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed disabled:opacity-50';
+/** MAIR-1377: labels at weight 550, as in the artifact (`.btn`, `.linkbtn`). */
+export const buttonBaseClass = 'inline-flex shrink-0 items-center justify-center font-[550] leading-none transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed disabled:opacity-50';
 
 /** Spinner sized like the button icon; decorative, the button itself carries aria-busy. */
 export const ButtonSpinner = ({ size }: { size: Size }) => (

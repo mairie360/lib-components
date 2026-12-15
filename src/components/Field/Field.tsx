@@ -42,7 +42,7 @@ export const Field = ({ htmlFor, label, hint, error, required = false, size = 'm
     {/* Disabled: the label and the control are dimmed, never the hint, which must keep a 4.5:1
         contrast (RGAA 3.2, MAIR-473). */}
     <span className={`inline-flex items-baseline gap-1 ${disabled ? 'opacity-60' : ''}`.trim()}>
-      <label htmlFor={htmlFor} className={`font-medium text-[var(--mairie-text)] ${textSizeClass[labelSize(size)]}`}>{label}</label>
+      <label htmlFor={htmlFor} className={`font-[550] text-[var(--mairie-text)] ${textSizeClass[labelSize(size)]}`}>{label}</label>
       {required ? <span aria-hidden="true" className="text-[var(--mairie-error-text)]">*</span> : null}
     </span>
     {/* Always the same wrapper: toggling `disabled` must not remount the control (an uncontrolled input would lose its value). */}

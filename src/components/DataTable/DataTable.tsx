@@ -123,6 +123,7 @@ export function DataTable<Row>({ label, columns, rows, rowKey, state = 'default'
     <div {...componentMarker('DataTable', props)} className="mairie-data-table w-full overflow-x-auto" data-state={state}>
       <table {...withoutMarker(props)} aria-busy={state === 'loading' || undefined} className={`w-full border-collapse text-left ${className} text-[length:var(--mairie-text-s)]`.trim()} style={style}>
         <caption className="sr-only">{label}</caption>
+        {/* MAIR-1377: headers of the artifact's `table.data`: sentence case, 12 px at weight 600, muted on the raised surface, 28 px sort buttons. */}
         <thead className="bg-[var(--mairie-surface-raised)] text-[var(--mairie-muted)]">
           <tr ref={columnWidths}>
             {columns.map(column => {
@@ -130,11 +131,11 @@ export function DataTable<Row>({ label, columns, rows, rowKey, state = 'default'
               const canSort = isSortable(column);
               return (
                 <th key={column.key} scope="col" aria-sort={column.sortable || (ownSort && canSort) ? (active ? (active === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
-                  className={`px-4 py-3 font-semibold uppercase tracking-wide text-[length:var(--mairie-text-xs)] ${column.align === 'end' || column.kind === 'actions' ? 'text-right' : ''}`}>
+                  className={`px-3.5 py-2.5 font-semibold text-[length:var(--mairie-text-xs)] ${column.align === 'end' || column.kind === 'actions' ? 'text-right' : ''}`}>
                   {canSort ? (
                     // MAIR-1129: none = faint double arrow (35 %, 80 % on hover), asc / desc = arrow in the text colour.
                     <button type="button" onClick={() => toggle(column)} data-sort={active ?? 'none'}
-                      className={`group -mx-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 uppercase transition-colors hover:bg-[var(--mairie-surface)] hover:text-[var(--mairie-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] ${active ? 'text-[var(--mairie-text)]' : ''} rounded-[var(--mairie-radius-s)] duration-[var(--mairie-motion-fast)]`.trim()}>
+                      className={`group -mx-1.5 inline-flex h-7 items-center gap-1 px-1.5 transition-colors hover:bg-[var(--mairie-surface)] hover:text-[var(--mairie-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] ${active ? 'text-[var(--mairie-text)]' : ''} rounded-[var(--mairie-radius-s)] duration-[var(--mairie-motion-fast)]`.trim()}>
                       <span className={column.hideHeader ? 'sr-only' : undefined}>{column.header}</span>
                       <Icon icon={active ? (active === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown} size="xs" className={active ? '' : 'opacity-35 transition-opacity group-hover:opacity-80'} />
                     </button>

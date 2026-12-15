@@ -69,7 +69,7 @@ describe('AppShell', () => {
     expect(onNavigate).toHaveBeenCalledWith('/projects', 'projects');
 
     fireEvent.click(screen.getByRole('button', { name: /Marie Martin/ }));
-    fireEvent.click(screen.getByRole('link', { name: 'Profil' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Mon profil' }));
     expect(onNavigate).toHaveBeenCalledWith('/settings', 'settings');
   });
 
@@ -139,7 +139,7 @@ describe('AppShell', () => {
     render(<AppShell user={user} hrefs={{ profile: 'javascript:alert(1)', settings: '/settings' }}><p>Contenu</p></AppShell>);
 
     fireEvent.click(screen.getByRole('button', { name: /Marie Martin/ }));
-    expect(screen.getByRole('link', { name: 'Profil' })).toHaveAttribute('href', '/settings');
+    expect(screen.getByRole('link', { name: 'Mon profil' })).toHaveAttribute('href', '/settings');
   });
 
   it('opens and closes the mobile drawer without a second navigation implementation', () => {
@@ -281,7 +281,10 @@ describe('AppShell focus layout (MAIR-1139)', () => {
 
 describe('MAIR-1218 one header for every front', () => {
   it('feeds the header and the navigation from the single commune prop', () => {
-    const { container } = render(<AppShell collapsibleSidebar commune=" Saint-André " user={user} hrefs={{ projects: '/projects' }}><p>Contenu</p></AppShell>);
+    const { container, rerender } = render(<AppShell collapsibleSidebar commune=" Saint-André " user={user} hrefs={{ projects: '/projects' }}><p>Contenu</p></AppShell>);
+    // MAIR-1377: the artifact shows the commune in the open navigation only; the header block is opt-in.
+    expect(container.querySelector('[data-header-commune]')).toBeNull();
+    rerender(<AppShell collapsibleSidebar commune=" Saint-André " user={user} hrefs={{ projects: '/projects' }} headerProps={{ showCommune: true }}><p>Contenu</p></AppShell>);
     expect(container.querySelector('[data-header-commune]')).toHaveTextContent('Mairie de Saint-André');
     const navigation = container.querySelector('aside.app-desktop-navigation')!;
     expect(within(navigation as HTMLElement).getByText('Saint-André')).toHaveClass('app-navigation-commune-name');
@@ -295,12 +298,12 @@ describe('MAIR-1218 one header for every front', () => {
   });
 
   it('keeps the legacy brandLabel and headerProps.commune as fallbacks, the shell prop winning', () => {
-    const { container, rerender } = render(<AppShell collapsibleSidebar hrefs={{ projects: '/projects' }} sidebarProps={{ brandLabel: 'Lyon' }}><p>Contenu</p></AppShell>);
+    const { container, rerender } = render(<AppShell collapsibleSidebar hrefs={{ projects: '/projects' }} sidebarProps={{ brandLabel: 'Lyon' }} headerProps={{ showCommune: true }}><p>Contenu</p></AppShell>);
     expect(container.querySelector('[data-header-commune]')).toHaveTextContent('Mairie de Lyon');
-    rerender(<AppShell collapsibleSidebar hrefs={{ projects: '/projects' }} headerProps={{ commune: 'Nantes' }}><p>Contenu</p></AppShell>);
+    rerender(<AppShell collapsibleSidebar hrefs={{ projects: '/projects' }} headerProps={{ commune: 'Nantes', showCommune: true }}><p>Contenu</p></AppShell>);
     expect(container.querySelector('[data-header-commune]')).toHaveTextContent('Mairie de Nantes');
     expect(container.querySelector('.app-navigation-commune-name')).toHaveTextContent('Nantes');
-    rerender(<AppShell collapsibleSidebar commune="Rennes" hrefs={{ projects: '/projects' }} sidebarProps={{ brandLabel: 'Lyon' }} headerProps={{ commune: 'Nantes' }}><p>Contenu</p></AppShell>);
+    rerender(<AppShell collapsibleSidebar commune="Rennes" hrefs={{ projects: '/projects' }} sidebarProps={{ brandLabel: 'Lyon' }} headerProps={{ commune: 'Nantes', showCommune: true }}><p>Contenu</p></AppShell>);
     expect(container.querySelector('[data-header-commune]')).toHaveTextContent('Mairie de Rennes');
     expect(container.querySelector('.app-navigation-commune-name')).toHaveTextContent('Rennes');
   });

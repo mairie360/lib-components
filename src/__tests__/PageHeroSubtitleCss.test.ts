@@ -31,9 +31,12 @@ it('MAIR-1307 leaves the size of a library Text heading to its classes, no longe
   document.body.className = 'mairie-ui';
   document.body.innerHTML = '<main><h1 id="legacy">Projets</h1><p id="legacy-subtitle">Mardi</p>'
     + '<h1 id="text" data-m360-component="PageTitle Text">Projets</h1><p id="text-subtitle" data-m360-component="Help Text">Mardi</p></main>';
-  // MAIR-1387: the tag layer is gone, so the sheet sizes no heading or subtitle by its tag any more, legacy or not.
-  expect(getComputedStyle(document.getElementById('legacy')!).fontSize).not.toBe('36px');
-  expect(getComputedStyle(document.getElementById('legacy-subtitle')!).fontSize).not.toBe('18px');
-  expect(getComputedStyle(document.getElementById('text')!).fontSize).not.toBe('36px');
-  expect(getComputedStyle(document.getElementById('text-subtitle')!).fontSize).not.toBe('18px');
+  // MAIR-1387: the tag layer is gone, so the sheet sizes no heading or subtitle by its tag any more, legacy or not
+  // (MAIR-1377's 28 px title and 14 px subtitle live on PageTitle / PageHeader, not on `main h1`).
+  for (const id of ['legacy', 'text']) {
+    expect(['36px', '28px']).not.toContain(getComputedStyle(document.getElementById(id)!).fontSize);
+  }
+  for (const id of ['legacy-subtitle', 'text-subtitle']) {
+    expect(['18px', '14px']).not.toContain(getComputedStyle(document.getElementById(id)!).fontSize);
+  }
 });

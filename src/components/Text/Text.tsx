@@ -79,7 +79,20 @@ function preset(name: string, defaults: Partial<TextProps>) {
 }
 
 /** h1 of a page (Figma Text/PageTitle). */
-export const PageTitle = preset('PageTitle', { as: 'h1', size: 'xl', weight: 'bold' });
+const PageTitleBase = preset('PageTitle', { as: 'h1', size: 'xl', weight: 'bold' });
+/**
+ * h1 of a page (Figma Text/PageTitle). MAIR-1377: 28 px at weight 650, letter-spacing -0.015em, the
+ * artifact's `.t-page`, above the 12-20 px text scale. An explicit `size` or `weight` keeps the scale.
+ */
+export const PageTitle = React.forwardRef<HTMLElement, TextPresetProps>(function PageTitle({ size, weight, className, ...props }, ref) {
+  // Literal classes (no inline style: the fronts' CSP refuses it, MAIR-1307); `!` wins over the scale classes of Text.
+  const classes = [
+    size === undefined ? '!text-[length:28px] !leading-[1.25] tracking-[-0.015em]' : '',
+    weight === undefined ? '!font-[650]' : '',
+    className,
+  ].filter(Boolean).join(' ') || undefined;
+  return <PageTitleBase ref={ref} {...props} size={size} weight={weight} className={classes} />;
+});
 /** h2 of a section or a panel (Text/SectionTitle). */
 export const SectionTitle = preset('SectionTitle', { as: 'h2', size: 'l', weight: 'semibold' });
 /** h3 of a card (Text/PanelTitle). */

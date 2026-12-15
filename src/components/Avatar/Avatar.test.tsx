@@ -18,5 +18,14 @@ it('gives initials a stable module colour derived from the name', () => {
   render(<Avatar alt="Marie Martin" />);
   const fallback = screen.getByRole('img', { name: 'Marie Martin' });
   expect(fallback).toHaveAttribute('data-colour', avatarColourOf('Marie Martin'));
-  expect(fallback).toHaveClass(`bg-[var(--mairie-module-${avatarColourOf('Marie Martin')})]`, `text-[var(--mairie-on-avatar-${avatarColourOf('Marie Martin')})]`);
+  expect(fallback).toHaveClass(`bg-[var(--mairie-avatar-${avatarColourOf('Marie Martin')}-background)]`, `text-[var(--mairie-on-avatar-${avatarColourOf('Marie Martin')})]`);
+});
+
+it('MAIR-1377: initials are 12 px, weight 650, up to size m (artifact « Front unique Mairie360 »)', () => {
+  for (const size of ['xs', 's', 'm'] as const) {
+    const { unmount } = render(<Avatar alt="Claire Martin" size={size} />);
+    const fallback = screen.getByRole('img', { name: 'Claire Martin' });
+    expect(fallback).toHaveClass('text-[length:var(--mairie-text-xs)]', 'font-[650]');
+    unmount();
+  }
 });

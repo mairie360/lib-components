@@ -20,9 +20,10 @@ export interface ProgressMeterProps extends Omit<React.HTMLAttributes<HTMLDivEle
   /** Hide the « 64 % » text (the meter still exposes it). */
   showValue?: boolean;
 }
-const heights: Record<ProgressSize, string> = { s: 'h-[4px]', m: 'h-[8px]', l: 'h-[12px]' };
+// MAIR-1377: the artifact's track is 8 px with a border, filled in the accent green.
+const heights: Record<ProgressSize, string> = { s: 'h-[8px]', m: 'h-[10px]', l: 'h-[12px]' };
 const fills: Record<ProgressTone, string> = {
-  primary: 'bg-[var(--mairie-action-background)]', success: 'bg-[var(--mairie-success-action-background)]', warning: 'bg-[var(--mairie-warning-text)]', danger: 'bg-[var(--mairie-error-action-background)]',
+  primary: 'bg-[var(--mairie-accent)]', success: 'bg-[var(--mairie-success-action-background)]', warning: 'bg-[var(--mairie-warning-text)]', danger: 'bg-[var(--mairie-error-action-background)]',
   'module-dashboard': 'bg-[var(--mairie-module-dashboard)]', 'module-projects': 'bg-[var(--mairie-module-projects)]', 'module-calendar': 'bg-[var(--mairie-module-calendar)]',
   'module-messaging': 'bg-[var(--mairie-module-messaging)]', 'module-training': 'bg-[var(--mairie-module-training)]',
 };
@@ -38,7 +39,7 @@ export const ProgressMeter = ({ label, value, size = 'm', tone = 'primary', show
         {showValue && <Caption tone="default">{percent} %</Caption>}
       </div>
       <div role="progressbar" aria-labelledby={id} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${percent} %`}
-        className={`w-full overflow-hidden rounded-full bg-[var(--mairie-surface-raised)] ${heights[size]}`}>
+        className={`w-full overflow-hidden rounded-full border border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)] ${heights[size]}`}>
         <div className={`h-full rounded-full transition-[width] ${percentWidthClass(percent)} ${fills[tone]}`} />
       </div>
     </div>

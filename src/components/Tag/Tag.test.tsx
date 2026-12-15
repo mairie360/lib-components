@@ -15,12 +15,16 @@ describe('Tag (MAIR-608)', () => {
 });
 
 describe('MAIR-1260 tag shape and tone', () => {
-  it('is rounded and neutral by default', () => {
-    render(<Tag label="Agent" />);
+  it('is a neutral pill by default, like the artifact tag (MAIR-1377)', () => {
+    render(<><Tag label="Agent" /><Tag label="Coin" shape="rounded" size="s" /></>);
     const tag = screen.getByText('Agent');
-    expect(tag).toHaveAttribute('data-shape', 'rounded');
+    expect(tag).toHaveAttribute('data-shape', 'pill');
     expect(tag).toHaveAttribute('data-tone', 'neutral');
-    expect(tag.className).toContain('rounded-md');
+    expect(tag.className).toContain('rounded-full');
+    expect(tag.className).toContain('font-normal');
+    expect(tag.className).toContain('border-[var(--mairie-border)]');
+    expect(screen.getByText('Coin').className).toContain('rounded-md');
+    expect(screen.getByText('Coin')).toHaveClass('h-[26px]', 'px-[10px]');
   });
   it('draws the purple role pill', () => {
     render(<Tag label="Administrateur" shape="pill" tone="purple" />);

@@ -27,8 +27,10 @@ const surfaces: Record<StatusPillTone, string> = {
   purple: 'bg-[var(--mairie-purple-surface)] text-[var(--mairie-purple-text)]',
   'secondary-strong': 'bg-[var(--mairie-secondary-action-background)] text-[var(--mairie-on-secondary)]',
 };
-const heights: Record<Size, string> = { xs: 'h-[18px]', s: 'h-[22px]', m: 'h-[26px]', l: 'h-[30px]', xl: 'h-[36px]' };
-const textSize: Record<Size, Size> = { xs: 'xs', s: 'xs', m: 's', l: 's', xl: 'm' };
+// MAIR-1377: the artifact's `.pill` is 24 px high, radius 6 px, 10 px of padding, 12 px at weight 600.
+const heights: Record<Size, string> = { xs: 'h-[20px]', s: 'h-[24px]', m: 'h-[26px]', l: 'h-[30px]', xl: 'h-[36px]' };
+const textSize: Record<Size, Size> = { xs: 'xs', s: 'xs', m: 'xs', l: 's', xl: 'm' };
+const paddings: Record<Size, string> = { xs: 'px-[6px]', s: 'px-[10px]', m: 'px-[10px]', l: 'px-[12px]', xl: 'px-[14px]' };
 
 /** Status or category pill (MAIR-608, Figma `Base/StatusPill`). Prefer `StatusPill status=` and `PriorityPill`. */
 export const StatusPill = React.forwardRef<HTMLSpanElement, StatusPillProps>(function StatusPill(
@@ -41,7 +43,7 @@ export const StatusPill = React.forwardRef<HTMLSpanElement, StatusPillProps>(fun
       ref={ref}
       data-tone={tone}
       data-size={size}
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-medium leading-none ${heights[size]} ${size === 'xs' ? 'px-[var(--mairie-space-xs)]' : 'px-[var(--mairie-space-s)]'} ${textSizeClass[textSize[size]]} ${surfaces[tone]} ${className}`.trim()}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--mairie-radius-s)] font-semibold leading-none ${heights[size]} ${paddings[size]} ${textSizeClass[textSize[size]]} ${surfaces[tone]} ${className}`.trim()}
     >
       {dot && <span aria-hidden="true" className="inline-block size-1.5 rounded-full bg-current" />}
       {label}
