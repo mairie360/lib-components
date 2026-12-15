@@ -350,6 +350,11 @@ body.mairie-ui .app-accessible-footer :is(div, nav, a, button, span), .app-acces
    * as the width), so nothing under the pointer moves when the band opens or closes: a click that
    * started on the module before the band closed used to end on another element. */
   body.mairie-ui .app-desktop-navigation:is([data-expanded="true"], :has(:focus-visible)) { width: 15.5rem; margin-right: -11rem; }
+  /* MAIR-1423: once open, the brand and the menu are laid out at the open width straight away (the band
+   * clips them while its width animates). Laid out at the growing width, the labels wrapped onto several
+   * lines for 280 ms and pushed the commands down under the pointer: a press on « Projets » was released
+   * on « Tableau de bord ». */
+  body.mairie-ui .app-desktop-navigation:is([data-expanded="true"], :has(:focus-visible)) > :is(.app-navigation-brand, nav) { min-width: calc(15.5rem - 1px); }
   .app-desktop-navigation :is(.app-navigation-label, .app-navigation-commune) {
     opacity: 0; transform: translateX(-6px);
     transition: opacity 140ms var(--mairie-ease-standard), transform 200ms var(--mairie-ease-standard);
