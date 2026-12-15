@@ -26,7 +26,8 @@ for (const entry of entries) for (const name of ['createSessionRefreshProxy', 'c
 
 // MAIR-126: the shared front kit is published as separate entries, each loading only its own dependencies.
 const kitEntries = {
-  guard: { exports: ['createAuthGuard', 'createPublicPageGuard', 'withContentSecurityPolicy', 'isContractDataPath'], allowed: ['next/server.js'] },
+  // The guard verifies the session JWT with jose (EdDSA) before trusting any claim.
+  guard: { exports: ['createAuthGuard', 'createPublicPageGuard', 'withContentSecurityPolicy', 'isContractDataPath', 'verifySessionJwt'], allowed: ['next/server.js', 'jose'] },
   // MAIR-1246: loaded by the fronts' next.config.ts, so it imports nothing at all.
   // Its only mention of the package is the name it asks Next to optimize, a string, never an import.
   'next-config': { exports: ['createFrontNextConfig', 'frontSecurityHeaders'], allowed: [], literals: ['@mairie360/lib-components'] },

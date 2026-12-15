@@ -11,5 +11,6 @@ export type { SessionPeerConfig } from './server/session-peer';
 export { createSessionRefreshProxy, createSessionResumeHandler, localDestination } from './server/resume';
 export { createSessionHandoffHandler, requestSessionHandoff, sessionHandoffUrl } from './server/handoff';
 export type { SessionHandoffConfig } from './server/handoff';
+export { hasSessionPublicKey, SESSION_JWT_AUDIENCE, SESSION_JWT_ISSUER, verifySessionJwt } from './kit/session-jwt';
 export { configuredServiceUrl } from './server/config';
 export { trustedClientIpHeaders } from './server/trusted-client-ip';

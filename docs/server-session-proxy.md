@@ -51,3 +51,14 @@ document path as `next` (`localDestination`, as `/api/auth/resume`) and a well-f
 `User-Agent` and the trusted forwarding headers, sets its own host-only cookies and redirects (`303`, `Referrer-Policy:
 no-referrer`) to `next`. A spent or expired code (`401`) goes back to Login with `redirect=<next>`; a limit (`429` with
 `Retry-After`) or an outage answers JSON without cookies. Tests: `src/__tests__/ServerSessionHandoff.test.ts`.
+
+## The guard verifies the session JWT
+
+`createAuthGuard` (`guard` entry) takes `publicKey`, the authentication service's `JWT_PUBLIC_KEY` (Ed25519 SPKI PEM,
+several blocks during a rotation, `\n`-escaped line breaks accepted). The access cookie counts as a session only once
+`verifySessionJwt` (`jose`, EdDSA only, issuer `mairie360-core`, audience `mairie360`, `exp`) accepts it with one of
+those keys; a forged cookie with a future `exp` is handled like an expired one (data paths `401`, documents to
+`/api/auth/resume`). Without a usable key every page answers `503` instead of trusting unverified claims. The guard is
+asynchronous. Pages that show something from the claims (the role, the Administration entry) read them through
+`verifySessionJwt` too (exported by the `guard` and `next` entries), never by decoding the cookie. The BFF still
+verifies the token and authorizes every piece of data.
