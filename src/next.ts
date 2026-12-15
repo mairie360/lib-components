@@ -11,3 +11,5 @@ export type { SessionPeerConfig } from './server/session-peer';
 export { createSessionRefreshProxy, createSessionResumeHandler, localDestination } from './server/resume';
 export { createSessionHandoffHandler, requestSessionHandoff, sessionHandoffUrl } from './server/handoff';
 export type { SessionHandoffConfig } from './server/handoff';
+export { configuredServiceUrl } from './server/config';
+export { trustedClientIpHeaders } from './server/trusted-client-ip';
