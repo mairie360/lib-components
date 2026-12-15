@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { FormActions } from '../FormActions';
 import { TextField } from '../TextField';
 import { FormSection } from './FormSection';
+import { flushAnnouncements } from '../../test-utils/announcements';
 
 describe('FormSection (MAIR-608)', () => {
   it('disables the fields while busy and renders the status, cancel and save actions', async () => {
@@ -18,6 +19,7 @@ describe('FormSection (MAIR-608)', () => {
       </form>,
     );
     expect(screen.getByRole('region', { name: 'Informations personnelles' })).toBeInTheDocument();
+    await flushAnnouncements();
     expect(screen.getByRole('status')).toHaveTextContent('Aucune modification à enregistrer.');
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Annuler' }));

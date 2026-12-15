@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { NextRequest } from 'next/server.js';
 import { SignJWT } from 'jose';
-import { createAuthGuard, verifySessionJwt } from '../../dist/guard.js';
+import { createAuthGuard, verifySessionJwt, withContentSecurityPolicy } from '../../dist/guard.js';
 
 // Keys like the authentication service's: Ed25519, the public half as SPKI PEM in JWT_PUBLIC_KEY.
 const pair = () => generateKeyPairSync('ed25519');
@@ -80,4 +80,26 @@ test('MAIR-1287 a secure guard reads only the host-only access cookie, never a p
   assert.equal(new URL(planted.headers.get('location')).pathname, '/api/auth/resume');
   const own = await secure(new NextRequest('https://projects.example.test/', { headers: { cookie: '__Host-accessToken=' + token } }));
   assert.equal(own.headers.get('location'), null); assert.ok(own.headers.get('content-security-policy'));
+});
+test('MAIR-1322 the guard adds the configured connect sources to the page CSP and ignores a broken configuration', async () => {
+  const token = await sign();
+  const request = () => new NextRequest('https://projects.example.test/', { headers: { cookie: 'accessToken=' + token } });
+  const storage = createAuthGuard({ ...base, paths: {}, contentSecurityPolicy: () => ({ connectSources: ['https://bucket.s3.fr-par.scw.cloud/', undefined] }) });
+  assert.match((await storage(request())).headers.get('content-security-policy'), /connect-src 'self' https:\/\/bucket\.s3\.fr-par\.scw\.cloud(;|$)/);
+  const broken = createAuthGuard({ ...base, paths: {}, contentSecurityPolicy: () => { throw new Error('bad configuration'); } });
+  assert.match((await broken(request())).headers.get('content-security-policy'), /connect-src 'self';/);
+  assert.match((await guard(request())).headers.get('content-security-policy'), /connect-src 'self';/);
+});
+test('MAIR-1307 pages get a CSP without inline styles and the matching Reporting-Endpoints header', async () => {
+  const token = await sign();
+  const request = () => new NextRequest('https://projects.example.test/', { headers: { cookie: 'accessToken=' + token } });
+  const result = await guard(request());
+  const policy = result.headers.get('content-security-policy');
+  assert.match(policy, /style-src-attr 'none'/); assert.doesNotMatch(policy, /unsafe-inline/);
+  assert.match(policy, /report-to csp-endpoint; report-uri \/api\/csp-report$/);
+  assert.equal(result.headers.get('reporting-endpoints'), 'csp-endpoint="/api/csp-report"');
+  const custom = createAuthGuard({ ...base, paths: {}, cspReportPath: '/security/csp' });
+  assert.equal((await custom(request())).headers.get('reporting-endpoints'), 'csp-endpoint="/security/csp"');
+  const silent = withContentSecurityPolicy(new NextRequest('https://projects.example.test/'), { reportPath: false });
+  assert.equal(silent.headers.get('reporting-endpoints'), null); assert.doesNotMatch(silent.headers.get('content-security-policy'), /report-/);
 });

@@ -7,6 +7,7 @@ import type { Size } from '@mairie360/lib-components/theme';
 import { Icon } from '../Icon';
 import type { SelectOption } from '../SelectField';
 import { componentMarker, withoutMarker } from '../component-marker';
+import { controlHeightClass, textSizeClass } from '../scale-classes';
 
 export interface FilterSelectProps<T extends string = string> extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'size' | 'value' | 'defaultValue' | 'onChange'> {
   /** Filter name shown before the value ("Statut"), also the accessible name. */
@@ -40,7 +41,7 @@ const frameClass = (active: boolean, disabled: boolean | undefined, className: s
 /** Text of the button: « Statut », « Statut : Actif », or « Statut : tous » with `showAllLabel`. */
 const buttonText = (label: string, current: { label: string } | undefined, allLabel: string, showAllLabel: boolean) =>
   current ? `${label} : ${current.label}` : showAllLabel ? `${label} : ${allLabel}` : label;
-const frameStyle = (size: Extract<Size, 's' | 'm' | 'l'>, style?: React.CSSProperties): React.CSSProperties => ({ height: `var(--mairie-control-${size})`, paddingInline: 'var(--mairie-space-s)', gap: 'var(--mairie-space-xs)', fontSize: `var(--mairie-text-${size})`, ...style });
+const frameSizeClass = (size: Extract<Size, 's' | 'm' | 'l'>) => `${controlHeightClass[size]} px-[var(--mairie-space-s)] gap-[var(--mairie-space-xs)] ${textSizeClass[size]}`;
 
 /** Menu mode: a button (aria-haspopup) opening a menu of radio choices; arrows, Home / End, Escape. */
 function FilterMenu<T extends string = string>({ label, options, value, onChange, allLabel = 'Tous', size = 'm', icon = true, showAllLabel = false, disabled, className = '', style, id, ...props }: Omit<FilterSelectProps<T>, 'mode'>) {
@@ -79,16 +80,16 @@ function FilterMenu<T extends string = string>({ label, options, value, onChange
         aria-label={buttonText(label, current, allLabel, showAllLabel)}
         onClick={() => setOpen(value => !value)}
         onKeyDown={event => { if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setOpen(true); } }}
-        className={`${frameClass(active, disabled, className)} cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed`}
-        style={frameStyle(size, style)} data-active={active || undefined} data-size={size}>
+        className={`${frameClass(active, disabled, className)} cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed ${frameSizeClass(size)}`}
+        style={style} data-active={active || undefined} data-size={size}>
         {icon && <Icon icon={Filter} size={size === 'l' ? 'm' : 's'} />}
         <span className="whitespace-nowrap">{buttonText(label, current, allLabel, showAllLabel)}</span>
         <Icon icon={ChevronDown} size={size === 'l' ? 'm' : 's'} />
       </button>
       {open && (
         <div ref={menu} id={`${base}-menu`} role="menu" aria-labelledby={`${base}-label`} onKeyDown={onMenuKey}
-          className="absolute left-0 top-[calc(100%+4px)] z-50 min-w-[12rem] overflow-hidden rounded-md border border-[var(--mairie-border)] bg-[var(--mairie-surface)] p-1 text-[var(--mairie-text)] shadow-md" style={{ fontSize: 'var(--mairie-text-s)' }}>
-          <div id={`${base}-label`} role="presentation" className="px-2 py-1.5 font-semibold text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-xs)' }}>{label}</div>
+          className="absolute left-0 top-[calc(100%+4px)] z-50 min-w-[12rem] overflow-hidden rounded-md border border-[var(--mairie-border)] bg-[var(--mairie-surface)] p-1 text-[var(--mairie-text)] shadow-md text-[length:var(--mairie-text-s)]">
+          <div id={`${base}-label`} role="presentation" className="px-2 py-1.5 font-semibold text-[var(--mairie-muted)] text-[length:var(--mairie-text-xs)]">{label}</div>
           <div role="group" aria-labelledby={`${base}-label`}>
             {choices.map(choice => {
               const checked = choice.value === value;
@@ -114,7 +115,7 @@ function NativeFilter<T extends string = string>({ label, options, value, onChan
   const active = value !== '';
   const current = options.find((option) => option.value === value);
   return (
-    <span {...componentMarker('FilterSelect', props)} className={`relative inline-flex items-center rounded-[var(--mairie-radius-m)] border font-medium transition focus-within:ring-2 focus-within:ring-[var(--mairie-accent)]/20 ${active ? 'border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)] text-[var(--mairie-accent)]' : 'border-[var(--mairie-control-border)] bg-[var(--mairie-surface)] text-[var(--mairie-text)]'} ${disabled ? 'opacity-60' : ''} ${className}`.replace(/\s+/g, ' ').trim()} style={{ height: `var(--mairie-control-${size})`, paddingInline: 'var(--mairie-space-s)', gap: 'var(--mairie-space-xs)', fontSize: `var(--mairie-text-${size})`, ...style }} data-active={active || undefined} data-size={size}>
+    <span {...componentMarker('FilterSelect', props)} className={`relative inline-flex items-center rounded-[var(--mairie-radius-m)] border font-medium transition focus-within:ring-2 focus-within:ring-[var(--mairie-accent)]/20 ${active ? 'border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)] text-[var(--mairie-accent)]' : 'border-[var(--mairie-control-border)] bg-[var(--mairie-surface)] text-[var(--mairie-text)]'} ${disabled ? 'opacity-60' : ''} ${className} ${controlHeightClass[size]} px-[var(--mairie-space-s)] gap-[var(--mairie-space-xs)] ${textSizeClass[size]}`.replace(/\s+/g, ' ').trim()} style={style} data-active={active || undefined} data-size={size}>
       {icon && <Icon icon={Filter} size={size === 'l' ? 'm' : 's'} />}
       <span aria-hidden="true" className="whitespace-nowrap">{buttonText(label, current, allLabel, showAllLabel)}</span>
       <Icon icon={ChevronDown} size={size === 'l' ? 'm' : 's'} />

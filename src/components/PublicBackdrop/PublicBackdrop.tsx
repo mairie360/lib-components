@@ -3,7 +3,14 @@
 import React from 'react';
 
 import { componentMarker } from '../component-marker';
-import { BACKDROP_HEIGHT, BACKDROP_WIDTH, ribbonPath, ribbons } from './ribbons';
+import { BACKDROP_HEIGHT, BACKDROP_WIDTH, ribbonPath, ribbons, type Ribbon } from './ribbons';
+
+/** Flat fill of a ribbon: its theme token as a class (the opacity is an SVG presentation attribute). */
+const ribbonFills: Record<Ribbon['token'], string> = {
+  '--mairie-action-background': 'fill-[var(--mairie-action-background)]',
+  '--mairie-secondary': 'fill-[var(--mairie-secondary)]',
+  '--mairie-accent': 'fill-[var(--mairie-accent)]',
+};
 
 export interface PublicBackdropProps extends Omit<React.SVGAttributes<SVGSVGElement>, 'children'> {
   /** Lets the ribbons wave (default true); the drawing stays still under prefers-reduced-motion anyway. */
@@ -66,7 +73,7 @@ export function PublicBackdrop({ animated = true, className = '', style, ...prop
         const shapes = [ribbonPath(ribbon, 1), ribbonPath(ribbon, -1)];
         const [from, to] = ribbon.reverse ? [shapes[1], shapes[0]] : shapes;
         return (
-          <path key={`${ribbon.token}-${ribbon.start}`} d={from} data-ribbon={ribbon.token.slice('--mairie-'.length)} style={{ fill: `var(${ribbon.token})`, fillOpacity: ribbon.opacity }}>
+          <path key={`${ribbon.token}-${ribbon.start}`} d={from} data-ribbon={ribbon.token.slice('--mairie-'.length)} className={ribbonFills[ribbon.token]} fillOpacity={ribbon.opacity}>
             {motion && <animate attributeName="d" values={`${from};${to};${from}`} keyTimes="0;0.5;1" calcMode="spline" keySplines={spline} dur={`${ribbon.duration}s`} repeatCount="indefinite" />}
           </path>
         );

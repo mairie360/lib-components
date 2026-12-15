@@ -5,6 +5,7 @@ import { KeyRound, type LucideIcon } from 'lucide-react';
 
 import type { Size } from '@mairie360/lib-components/theme';
 import { componentMarker } from '../component-marker';
+import { iconBoxClass } from '../scale-classes';
 
 export interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, 'ref' | 'width' | 'height'> {
   /** A lucide icon component, e.g. `Calendar` from `lucide-react`. */
@@ -21,7 +22,7 @@ export interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, 'ref' | '
  * The only way to render an icon in the fronts (MAIR-608, Figma `Base/Icon`):
  * lucide glyph, typed size bound to the `--mairie-icon-*` tokens, current text colour.
  */
-export const Icon = ({ icon: Glyph, size = 'm', label, spin = false, className = '', style, ...props }: IconProps) => (
+export const Icon = ({ icon: Glyph, size = 'm', label, spin = false, className = '', ...props }: IconProps) => (
   <Glyph
     {...props}
     {...componentMarker('Icon', props)}
@@ -31,8 +32,7 @@ export const Icon = ({ icon: Glyph, size = 'm', label, spin = false, className =
     focusable="false"
     data-size={size}
     data-spin={spin || undefined}
-    className={`mairie-icon shrink-0 ${spin ? 'motion-safe:animate-spin ' : ''}${className}`.trim()}
-    style={{ width: `var(--mairie-icon-${size})`, height: `var(--mairie-icon-${size})`, ...style }}
+    className={`mairie-icon shrink-0 ${iconBoxClass[size]} ${spin ? 'motion-safe:animate-spin ' : ''}${className}`.trim()}
   />
 );
 

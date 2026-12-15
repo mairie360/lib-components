@@ -63,8 +63,7 @@ export function SettingToggle({ label, description, checked, onChange, onError, 
       {...componentMarker('SettingToggle')}
       data-interactive={interactive || undefined}
       onClick={onRowClick}
-      className={`-mx-3 flex items-center px-3 py-3 transition-colors ${interactive ? 'cursor-pointer hover:bg-[var(--mairie-accent-surface)] active:brightness-95' : ''} ${saving ? 'cursor-progress' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
-      style={{ gap: 12, borderRadius: 'var(--mairie-radius-m)', transitionDuration: 'var(--mairie-motion-fast)' }}
+      className={`-mx-3 flex items-center px-3 py-3 transition-colors ${interactive ? 'cursor-pointer hover:bg-[var(--mairie-accent-surface)] active:brightness-95' : ''} ${saving ? 'cursor-progress' : ''} ${className} gap-[12px] rounded-[var(--mairie-radius-m)] duration-[var(--mairie-motion-fast)]`.replace(/\s+/g, ' ').trim()}
     >
       {icon ? <IconChip icon={icon} tone={iconTone} color={iconColor} /> : null}
       <Switch

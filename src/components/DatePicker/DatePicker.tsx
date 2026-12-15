@@ -84,7 +84,7 @@ export function DatePicker({
           id={fieldId}
           triggerRef={popover.trigger}
           icon={CalendarIcon}
-          name={`${label}${required ? ' (obligatoire)' : ''}, ${chosen ? formatFullDate(chosen) : 'aucune date choisie'}`}
+          label={`${label}${required ? ' (obligatoire)' : ''}`}
           longText={chosen ? formatFullDate(chosen) : ''}
           shortText={chosen ? formatShortDate(chosen) : ''}
           placeholder={placeholder}
@@ -108,8 +108,7 @@ export function DatePicker({
             id={popoverId}
             role="dialog"
             aria-label={`${label} : choisir une date`}
-            className="mairie-popover-in absolute left-0 z-[45] rounded-[var(--mairie-radius-l)] border border-[var(--mairie-border)] bg-[var(--mairie-surface)]"
-            style={{ top: 'calc(100% + 6px)', padding: 12, boxShadow: 'var(--mairie-shadow-pop)', maxWidth: 'calc(100vw - 32px)' }}
+            className="mairie-popover-in absolute left-0 z-[45] rounded-[var(--mairie-radius-l)] border border-[var(--mairie-border)] bg-[var(--mairie-surface)] top-[calc(100%_+_6px)] p-[12px] shadow-[var(--mairie-shadow-pop)] max-w-[calc(100vw_-_32px)]"
           >
             {shortcuts ? <DateShortcuts shortcuts={datePickerShortcuts()} value={chosen} isDisabled={iso => isDateDisabled(iso, bounds)} onPick={pick} /> : null}
             <Calendar value={chosen} onChange={pick} autoFocus defaultView={startView} events={events} min={min} max={max} disabledDates={disabledDates} label={`Calendrier : ${label}`} />

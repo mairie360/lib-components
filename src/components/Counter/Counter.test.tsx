@@ -22,8 +22,7 @@ describe('MAIR-1094 Counter', () => {
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
     const named = screen.getByRole('status', { name: '12 notifications non lues' });
     expect(named).toHaveTextContent('12');
-    expect(named.style.background).toBe('var(--mairie-counter-background)');
-    expect(named.style.color).toBe('var(--mairie-on-counter)');
+    expect(named).toHaveClass('bg-[var(--mairie-counter-background)]', 'text-[var(--mairie-on-counter)]');
     expect(named).toHaveClass('mairie-counter-pop');
     expect((await axe(container)).violations).toEqual([]);
   });

@@ -66,18 +66,17 @@ export const ProfilePhotoField = React.forwardRef<HTMLInputElement, ProfilePhoto
         onDragOver={event => { event.preventDefault(); if (!disabled) setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={event => { event.preventDefault(); setDragging(false); pick(event.dataTransfer.files); }}
-        className={`flex items-center rounded-[var(--mairie-radius-m)] border border-dashed bg-[var(--mairie-surface-raised)] ${shownError ? 'border-[var(--mairie-error-text)]' : dragging ? 'border-[var(--mairie-accent)]' : 'border-[var(--mairie-control-border)]'}`}
-        style={{ gap: 'var(--mairie-space-m)', padding: 'var(--mairie-space-m)' }}
+        className={`flex items-center rounded-[var(--mairie-radius-m)] border border-dashed bg-[var(--mairie-surface-raised)] ${shownError ? 'border-[var(--mairie-error-text)]' : dragging ? 'border-[var(--mairie-accent)]' : 'border-[var(--mairie-control-border)]'} gap-[var(--mairie-space-m)] p-[var(--mairie-space-m)]`}
       >
         <Avatar src={value ?? undefined} alt="" fallback={initials} size="xl" />
         <input {...withoutMarker(props)} ref={ref} id={inputId} type="file" accept={accept.join(',')} required={required} disabled={disabled}
           aria-invalid={shownError ? true : undefined} aria-describedby={fieldDescriptionIds(inputId, hint, shownError)}
           onChange={event => { pick(event.target.files); /* the same file can be picked again after « Retirer » */ event.target.value = ''; }} className="sr-only" />
-        <div className="flex min-w-0 flex-1 flex-col" style={{ gap: 'var(--mairie-space-xs)', fontSize: 'var(--mairie-text-s)' }}>
+        <div className="flex min-w-0 flex-1 flex-col gap-[var(--mairie-space-xs)] text-[length:var(--mairie-text-s)]">
           {hasPhoto ? (
             <>
               <p className="truncate font-medium text-[var(--mairie-text)]">{file ? `${file.name} · ${formatSize(file.size)}` : 'Photo de profil actuelle'}</p>
-              <div className="flex items-center" style={{ gap: 'var(--mairie-space-xs)' }}>
+              <div className="flex items-center gap-[var(--mairie-space-xs)]">
                 <label htmlFor={inputId} className={link}>Remplacer</label>
                 <span aria-hidden="true" className="text-[var(--mairie-muted)]">·</span>
                 <CancelButton label="Retirer" size="xs" variant="ghost" onClick={remove} disabled={disabled} />
@@ -85,11 +84,11 @@ export const ProfilePhotoField = React.forwardRef<HTMLInputElement, ProfilePhoto
             </>
           ) : (
             <>
-              <span className="inline-flex items-center font-medium text-[var(--mairie-text)]" style={{ gap: 'var(--mairie-space-xs)' }}>
+              <span className="inline-flex items-center font-medium text-[var(--mairie-text)] gap-[var(--mairie-space-xs)]">
                 <Icon icon={Upload} size="s" className="text-[var(--mairie-muted)]" />
                 <label htmlFor={inputId} className="cursor-pointer">Glisser un fichier ou <span className={link}>parcourir</span></label>
               </span>
-              <p className="text-[var(--mairie-muted)]" style={{ fontSize: 'var(--mairie-text-xs)' }}>PNG, JPG · {formatSize(maxSize)} max</p>
+              <p className="text-[var(--mairie-muted)] text-[length:var(--mairie-text-xs)]">PNG, JPG · {formatSize(maxSize)} max</p>
             </>
           )}
         </div>
