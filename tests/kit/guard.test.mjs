@@ -96,7 +96,7 @@ test('MAIR-1307 pages get a CSP without inline styles and the matching Reporting
   const result = await guard(request());
   const policy = result.headers.get('content-security-policy');
   assert.match(policy, /style-src-attr 'none'/); assert.doesNotMatch(policy, /unsafe-inline/);
-  assert.match(policy, /report-to csp-endpoint; report-uri \/api\/csp-report$/);
+  assert.match(policy, /report-to csp-endpoint$/); assert.doesNotMatch(policy, /report-uri/);
   assert.equal(result.headers.get('reporting-endpoints'), 'csp-endpoint="/api/csp-report"');
   const custom = createAuthGuard({ ...base, paths: {}, cspReportPath: '/security/csp' });
   assert.equal((await custom(request())).headers.get('reporting-endpoints'), 'csp-endpoint="/security/csp"');

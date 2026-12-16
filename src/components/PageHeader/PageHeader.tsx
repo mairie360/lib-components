@@ -27,13 +27,13 @@ export const PageHeader = ({ title, subtitle, showDate = false, actions, variant
   <header {...props} {...componentMarker('PageHeader', props)} data-variant={variant === 'welcome' ? 'welcome' : actions ? 'with-actions' : showDate ? 'with-date' : 'default'} className={`flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between ${className}`.trim()}>
     {variant === 'welcome' ? (
       <div className="min-w-0">
-        <Text className="!text-[length:34px] !leading-[1.15] tracking-[-0.02em]" as="h1" weight="bold" data-preset="WelcomeTitle">{title}</Text>
+        <Text className="!text-[length:34px] leading-[1.15] tracking-[-0.02em]" as="h1" weight="bold" data-preset="WelcomeTitle">{title}</Text>
         {subtitle && <Help className="mt-[2px]" size="s">{subtitle}</Help>}
       </div>
     ) : (
       <div className="min-w-0">
         {size === 'l'
-          ? <Text as="h1" data-preset="PageTitle" data-title-size="l" className="!text-[length:28px] !font-[650] !leading-[1.25] tracking-[-0.015em]">{title}</Text>
+          ? <Text as="h1" data-preset="PageTitle" data-title-size="l" className="!text-[length:28px] !font-[650] leading-[1.25] tracking-[-0.015em]">{title}</Text>
           : <PageTitle>{title}</PageTitle>}
         {/* MAIR-1377: 14 px subtitle, as in the artifact. */}
         {subtitle && <Help size="s" className="mt-0.5">{subtitle}</Help>}
