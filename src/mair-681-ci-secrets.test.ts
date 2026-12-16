@@ -26,6 +26,7 @@ const EXPECTED: Record<string, string[]> = {
   'database_cicd.yml': BUILD,
   'frontend-cicd.yml': BUILD,
   'auto-approve.yml': [],
+  'mutation_cicd.yml': [],
   'frontend-dev-exception.yml': [],
   'gdpr-pr-cicd.yml': REVIEW,
   'promote-prod.yml': ['ANTHROPIC_API_KEY', 'N8N_WEBHOOK_SECRET', ...REVIEW, ...RELEASE_APP],
