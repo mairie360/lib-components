@@ -42,13 +42,14 @@ test('MAIR-1307 shared CSP reports violations to the same-origin endpoint by def
   assert.equal(CSP_REPORT_GROUP, 'csp-endpoint');
   assert.equal(DEFAULT_CSP_REPORT_PATH, '/api/csp-report');
   const policy = buildContentSecurityPolicy('example');
-  assert.match(policy, /(^|; )report-to csp-endpoint(;|$)/);
-  assert.match(policy, /(^|; )report-uri \/api\/csp-report$/);
+  assert.match(policy, /(^|; )report-to csp-endpoint$/);
+  // ZAP 10055 raises a notice on the deprecated report-uri: the policy uses the Reporting API alone.
+  assert.doesNotMatch(policy, /report-uri/);
   assert.equal(buildReportingEndpoints(), 'csp-endpoint="/api/csp-report"');
 });
 test('MAIR-1307 the report endpoint is configurable or can be left out', () => {
   const custom = buildContentSecurityPolicy('example', false, { reportPath: '/security/csp' });
-  assert.match(custom, /report-uri \/security\/csp$/);
+  assert.match(custom, /report-to csp-endpoint$/); assert.doesNotMatch(custom, /report-uri/);
   assert.equal(buildReportingEndpoints('/security/csp'), 'csp-endpoint="/security/csp"');
   const silent = buildContentSecurityPolicy('example', false, { reportPath: false });
   assert.doesNotMatch(silent, /report-(to|uri)/);

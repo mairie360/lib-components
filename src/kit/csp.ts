@@ -14,8 +14,7 @@ export type ContentSecurityPolicyOptions = {
   connectSources?: readonly (string | undefined)[];
   /**
    * Same-origin path receiving the violation reports (`report-to` through the
-   * `Reporting-Endpoints` header, `report-uri` for browsers without the Reporting
-   * API). `false` declares no report endpoint.
+   * `Reporting-Endpoints` header). `false` declares no report endpoint.
    */
   reportPath?: string | false;
 };
@@ -68,7 +67,10 @@ export function buildContentSecurityPolicy(nonce: string, isDevelopment = false,
     "form-action 'self'",
     "frame-ancestors 'none'",
   ];
-  if (reportPath) directives.push(`report-to ${CSP_REPORT_GROUP}`, `report-uri ${reportPath}`);
+  // Reporting API only: the deprecated `report-uri` makes ZAP raise « CSP: Notices »
+  // (10055), which the fronts' scans fail on and cannot ignore without ignoring every
+  // CSP alert. Browsers without the Reporting API send no report.
+  if (reportPath) directives.push(`report-to ${CSP_REPORT_GROUP}`);
   return directives.join("; ");
 }
 
