@@ -51,6 +51,11 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(function Text(
   ref,
 ) {
   const Element = as as React.ElementType;
+  // MAIR-1377 titles set their own line height: the base one then steps aside, so the title needs no `!`.
+  // A forced (`!important`) line height, letter or word spacing would beat the text spacing a user applies
+  // (RGAA 10.12 / WCAG 1.4.12): Tailwind's important utilities sit in a cascade layer, and a layered
+  // `!important` wins over the unlayered `!important` of a text-spacing stylesheet.
+  const leading = /(^|\s)leading-/.test(className) ? '' : 'leading-[1.5]';
   return (
     <Element
       {...props}
@@ -58,7 +63,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(function Text(
       ref={ref}
       data-size={size}
       data-tone={tone}
-      className={`${textSizeClass[size]} leading-[1.5] ${toneClasses[tone]} ${weights[weight]} ${uppercase ? 'uppercase tracking-wide' : ''} ${truncate ? 'block truncate' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
+      className={`${textSizeClass[size]} ${leading} ${toneClasses[tone]} ${weights[weight]} ${uppercase ? 'uppercase tracking-wide' : ''} ${truncate ? 'block truncate' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
     >
       {children}
     </Element>
@@ -85,9 +90,10 @@ const PageTitleBase = preset('PageTitle', { as: 'h1', size: 'xl', weight: 'bold'
  * artifact's `.t-page`, above the 12-20 px text scale. An explicit `size` or `weight` keeps the scale.
  */
 export const PageTitle = React.forwardRef<HTMLElement, TextPresetProps>(function PageTitle({ size, weight, className, ...props }, ref) {
-  // Literal classes (no inline style: the fronts' CSP refuses it, MAIR-1307); `!` wins over the scale classes of Text.
+  // Literal classes (no inline style: the fronts' CSP refuses it, MAIR-1307); `!` wins over the scale classes of
+  // Text for the size only, never for the line height (RGAA 10.12, see Text).
   const classes = [
-    size === undefined ? '!text-[length:28px] !leading-[1.25] tracking-[-0.015em]' : '',
+    size === undefined ? '!text-[length:28px] leading-[1.25] tracking-[-0.015em]' : '',
     weight === undefined ? '!font-[650]' : '',
     className,
   ].filter(Boolean).join(' ') || undefined;

@@ -19,7 +19,7 @@ describe('MAIR-1377 global rules of municipal-theme.css', () => {
   it('leaves page titles and subtitles to their components, not to a `main h1` rule', () => {
     expect(css).not.toMatch(/main h1/);
     expect(css).not.toMatch(/font-weight: 750/);
-    expect(source('components/Text/Text.tsx')).toContain('!text-[length:28px] !leading-[1.25] tracking-[-0.015em]');
+    expect(source('components/Text/Text.tsx')).toContain('!text-[length:28px] leading-[1.25] tracking-[-0.015em]');
   });
 
   it('sizes controls on the 40 px control scale, not 44 px', () => {
