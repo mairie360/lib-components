@@ -27,13 +27,13 @@ export interface AlertProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
 
 const icons: Record<Tone, LucideIcon> = { primary: Info, secondary: Info, neutral: Info, success: CircleCheck, warning: TriangleAlert, danger: CircleX, info: Info };
 const colours: Record<Tone, string> = {
-  primary: 'bg-[var(--mairie-accent-surface)] text-[var(--mairie-accent)] border-[color:var(--mairie-accent)]',
-  secondary: 'bg-[var(--mairie-secondary-surface)] text-[var(--mairie-secondary)] border-[color:var(--mairie-secondary)]',
-  neutral: 'bg-[var(--mairie-surface-raised)] text-[var(--mairie-text)] border-[color:var(--mairie-control-border)]',
-  success: 'bg-[var(--mairie-success-surface)] text-[var(--mairie-success-text)] border-[color:var(--mairie-success-text)]',
-  warning: 'bg-[var(--mairie-warning-surface)] text-[var(--mairie-warning-text)] border-[color:var(--mairie-warning-text)]',
-  danger: 'bg-[var(--mairie-error-surface)] text-[var(--mairie-error-text)] border-[color:var(--mairie-error-text)]',
-  info: 'bg-[var(--mairie-info-surface)] text-[var(--mairie-info-text)] border-[color:var(--mairie-info-text)]',
+  primary: 'bg-[var(--mairie-accent-surface)] text-[var(--mairie-accent)]',
+  secondary: 'bg-[var(--mairie-secondary-surface)] text-[var(--mairie-secondary)]',
+  neutral: 'bg-[var(--mairie-surface-raised)] text-[var(--mairie-text)]',
+  success: 'bg-[var(--mairie-success-surface)] text-[var(--mairie-success-text)]',
+  warning: 'bg-[var(--mairie-warning-surface)] text-[var(--mairie-warning-text)]',
+  danger: 'bg-[var(--mairie-error-surface)] text-[var(--mairie-error-text)]',
+  info: 'bg-[var(--mairie-info-surface)] text-[var(--mairie-info-text)]',
 };
 const padding: Record<AlertSize, string> = { s: 'p-[var(--mairie-space-s)]', m: 'p-[var(--mairie-space-m)]', l: 'p-[var(--mairie-space-l)]' };
 
@@ -51,7 +51,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert
   const shown = useLiveRegionContent(role === 'status');
   return (
     <div {...props} {...componentMarker('Alert', props)} ref={ref} role={role} data-tone={tone} data-size={size}
-      className={`flex items-start gap-3 border-l-4 rounded-[var(--mairie-radius-m)] ${padding[size]} ${colours[tone]} ${className}`.trim()}>
+      className={`flex items-start gap-3 rounded-[var(--mairie-radius-m)] ${padding[size]} ${colours[tone]} ${className}`.trim()}>
       <span className="shrink-0 pt-0.5"><Icon icon={icon ?? icons[tone]} size={size === 'l' ? 'l' : 'm'} /></span>
       <div className="min-w-0 flex-1">
         {shown && (

@@ -48,7 +48,7 @@ export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(function S
         aria-describedby={hint ? `${inputId}-hint` : undefined}
         aria-valuetext={(() => { const text = format(current); return typeof text === 'string' || typeof text === 'number' ? String(text) : undefined; })()}
         onChange={(event) => { const next = Number(event.target.value); if (value === undefined) setInternal(next); onChange?.(next); }}
-        className="w-full cursor-pointer accent-[var(--mairie-action-background)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed h-[var(--mairie-control-xs)]"
+        className="w-full cursor-pointer accent-[var(--mairie-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed h-[var(--mairie-control-xs)]"
       />
       {hint ? <p id={`${inputId}-hint`} className="text-[var(--mairie-muted)] text-[length:var(--mairie-text-s)]">{hint}</p> : null}
     </div>

@@ -311,7 +311,7 @@ body.mairie-ui .app-accessible-footer :is(div, nav, a, button, span), .app-acces
  * RGAA 10.4 / 10.12: widths and text sizes are in rem so they follow enlarged text, entries grow
  * with their label (min-height, wrapping) and, while the band rests, labels and commune are taken
  * out of the flow (visually hidden) instead of overflowing the clipped band. */
-@media (min-width: 1024px) {
+@media (min-width: 640px) {
   body.mairie-ui .app-published-sidebar { display: none; }
   body.mairie-ui .app-desktop-navigation {
     position: relative; z-index: 25; display: flex; flex-direction: column; flex-shrink: 0;
@@ -325,6 +325,9 @@ body.mairie-ui .app-accessible-footer :is(div, nav, a, button, span), .app-acces
    * as the width), so nothing under the pointer moves when the band opens or closes: a click that
    * started on the module before the band closed used to end on another element. */
   body.mairie-ui .app-desktop-navigation:is([data-expanded="true"], :has(:focus-visible)) { width: 15.5rem; margin-right: -11rem; }
+  /* Kept open with « Déplier », the band takes its place in the row and the module moves aside once, on that
+   * click: the overlay above is for a passing pointer or keyboard focus. */
+  body.mairie-ui .app-desktop-navigation[data-pinned="true"]:is([data-expanded="true"], :has(:focus-visible)) { margin-right: 0; }
   /* MAIR-1423: once open, the brand and the menu are laid out at the open width straight away (the band
    * clips them while its width animates). Laid out at the growing width, the labels wrapped onto several
    * lines for 280 ms and pushed the commands down under the pointer: a press on « Projets » was released
@@ -474,7 +477,8 @@ html[data-theme="dark"] body.mairie-ui .page-current-date { color: var(--mairie-
 html[data-theme="dark"] body.mairie-ui span[class~="bg-[#f4f2ef]"] { background-color: var(--mairie-surface-raised); }
 
 /* MAIR-608: loading shimmer (Figma Base/Skeleton) and toast countdown. Motion only for users allowing it. */
-.mairie-skeleton { background: var(--mairie-surface-raised); }
+/* At rest (reduced motion) the bone keeps a tone of its own: the raised surface is the colour of the page. */
+.mairie-skeleton { background: color-mix(in srgb, var(--mairie-border) 60%, var(--mairie-surface)); }
 @keyframes mairie-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: no-preference) {
   .mairie-skeleton-animated {
@@ -568,6 +572,8 @@ body.mairie-ui .app-focus-content, .app-focus-content { grid-area: content; min-
 .mairie-ill-flag { fill: var(--mairie-module-calendar); transform-box: fill-box; transform-origin: left center; }
 .mairie-ill-tray { fill: var(--mairie-surface); }
 .mairie-ill-faint { opacity: 0.45; }
+.mairie-ill-error { fill: var(--mairie-error-surface); stroke: var(--mairie-error-text); stroke-width: 3; stroke-linecap: round; }
+.mairie-ill-muted { fill: none; stroke: var(--mairie-control-border); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .mairie-ill-trail { fill: none; stroke: var(--mairie-control-border); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 3 5; }
 .mairie-ill-envelope { fill: var(--mairie-surface); stroke: var(--mairie-module-messaging); stroke-width: 2.5; }
 .mairie-ill-envelope-line { fill: none; stroke: var(--mairie-module-messaging); stroke-width: 2.5; stroke-linejoin: round; }

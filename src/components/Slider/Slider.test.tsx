@@ -18,3 +18,8 @@ describe('Slider (MAIR-608)', () => {
     expect(screen.getByRole('slider')).not.toHaveAttribute('aria-valuetext');
   });
 });
+
+it('MAIR-1479 fills its track in the accent green, so the browser draws the rest of it light', () => {
+  render(<Slider label="Taille de police" min={14} max={24} defaultValue={16} />);
+  expect(screen.getByRole('slider')).toHaveClass('accent-[var(--mairie-accent)]');
+});

@@ -79,3 +79,13 @@ describe('MAIR-1215 an open column does not cut its cards (RGAA 10.4 / 10.12)', 
   });
 });
 
+
+it('MAIR-1479 keeps the height of its cards, dots its status and points the chevron up while open', () => {
+  const { container, rerender } = render(<KanbanColumn title="À faire" collapsible><article>Carte</article></KanbanColumn>);
+  const column = container.querySelector('section')!;
+  expect(column).toHaveClass('h-fit');
+  expect(column.querySelector('h3 [aria-hidden="true"].rounded-full')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Replier la colonne À faire' }).querySelector('svg')).toHaveClass('[transform:rotate(180deg)]');
+  rerender(<KanbanColumn title="À faire" collapsible collapsed><article>Carte</article></KanbanColumn>);
+  expect(screen.getByRole('button', { name: 'Déplier la colonne À faire' }).querySelector('svg')).toHaveClass('[transform:none]');
+});

@@ -67,12 +67,12 @@ export function KanbanColumn({
       aria-labelledby={titleId}
       data-collapsed={folded || undefined}
       data-drop-active={dropActive || undefined}
-      className={`flex min-w-0 flex-col border bg-[var(--mairie-surface-raised)] transition-colors motion-reduce:transition-none ${dropActive ? 'border-dashed border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)]' : 'border-[var(--mairie-border)]'} ${className} rounded-[var(--mairie-radius-l)] p-[var(--mairie-space-s)] ${folded ? 'gap-[0px]' : 'gap-[var(--mairie-space-s)]'}`.trim()}
+      className={`flex h-fit min-w-0 flex-col border bg-[var(--mairie-surface-raised)] transition-colors motion-reduce:transition-none ${dropActive ? 'border-dashed border-[var(--mairie-accent)] bg-[var(--mairie-accent-surface)]' : 'border-[var(--mairie-border)]'} ${className} rounded-[var(--mairie-radius-l)] p-[var(--mairie-space-s)] ${folded ? 'gap-[0px]' : 'gap-[var(--mairie-space-s)]'}`.trim()}
       style={style}
     >
       <header className="flex items-center gap-[var(--mairie-space-s)] p-[2px_4px]">
         <h3 id={titleId} className="m-0 flex min-w-0 items-center gap-[var(--mairie-space-s)]">
-          <StatusPill tone={tone} label={title} size="s" />
+          <StatusPill dot tone={tone} label={title} size="s" />
           {count !== undefined ? <span className="tabular-nums text-[var(--mairie-muted)] text-[length:var(--mairie-text-s)]"><span className="sr-only">, </span>{count}<span className="sr-only"> {count > 1 ? 'cartes' : 'carte'}</span></span> : null}
         </h3>
         <span className="flex-1" />
@@ -86,7 +86,7 @@ export function KanbanColumn({
             onClick={toggle}
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--mairie-muted)] hover:bg-[var(--mairie-surface)] hover:text-[var(--mairie-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)]"
           >
-            <Icon icon={ChevronDown} size="s" className={`transition-transform motion-reduce:transition-none ${folded ? '[transform:rotate(-90deg)]' : '[transform:none]'} duration-[280ms] ease-[var(--mairie-ease-standard)]`} />
+            <Icon icon={ChevronDown} size="s" className={`transition-transform motion-reduce:transition-none ${folded ? '[transform:none]' : '[transform:rotate(180deg)]'} duration-[280ms] ease-[var(--mairie-ease-standard)]`} />
           </button>
         ) : null}
       </header>

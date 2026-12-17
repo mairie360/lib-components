@@ -50,6 +50,9 @@ export const dialogBackdropClass = 'fixed inset-0 z-50 bg-[var(--mairie-overlay-
 const DIALOG = ':is([role="dialog"], [role="alertdialog"])[aria-modal="true"]';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** A field to type or choose in: where the work of a form dialog starts. */
+const FIELD = 'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]), select, textarea, [role="combobox"]';
+
 /** Keeps Tab inside the panel and restores focus to the opener on close. */
 export function useDialogFocus(open: boolean, panel: React.RefObject<HTMLElement | null>, onClose: () => void, initialFocusRef?: React.RefObject<HTMLElement | null>) {
   // The latest onClose is read through a ref: an inline closure re-created on every parent
@@ -67,7 +70,11 @@ export function useDialogFocus(open: boolean, panel: React.RefObject<HTMLElement
     // Own tab stops only: not disabled by a fieldset, not inside a nested dialog.
     const focusables = () => Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(element => !element.matches(':disabled') && element.closest(DIALOG) === node);
     // A busy dialog whose controls are all disabled still takes focus, on its panel.
-    (initialFocusRef?.current ?? focusables()[0] ?? node).focus();
+    // A form starts on its first field rather than on « Fermer »; a dialog to read starts on its first control.
+    const controls = focusables();
+    const fields = controls.filter(element => element.matches(FIELD) && element.getAttribute('aria-readonly') !== 'true' && !(element as HTMLInputElement).readOnly);
+    // A disabled or hidden control does not take the focus: the next candidate does, the panel at last.
+    [initialFocusRef?.current, ...fields, ...controls, node].some(candidate => { candidate?.focus(); return Boolean(candidate) && doc.activeElement === candidate; });
     // A dialog nested inside this one owns its own keys (Tab scope, Escape).
     const ownKey = (event: KeyboardEvent) => {
       const target = event.target as Element | null;

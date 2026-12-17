@@ -42,7 +42,7 @@ export const ConfirmDeleteButton = preset('ConfirmDelete', { label: 'Confirmer l
 export const RefreshButton = preset('Refresh', { label: 'Actualiser', icon: RefreshCw, variant: 'outline', tone: 'neutral' });
 /** Réessayer: retries after an error or unavailable state. */
 // MAIR-1377: the artifact's « Réessayer » is the green primary action.
-export const RetryButton = preset('Retry', { label: 'Réessayer', icon: RefreshCw, variant: 'solid', tone: 'primary' });
+export const RetryButton = preset('Retry', { label: 'Réessayer', icon: RefreshCw, variant: 'solid', tone: 'secondary' });
 /** Fermer: closes a modal, drawer or notice. */
 export const CloseButton = preset('Close', { label: 'Fermer', icon: X, variant: 'ghost', tone: 'neutral' });
 /** Retour / Retour à la connexion. */

@@ -22,8 +22,8 @@ describe('Modal (MAIR-608)', () => {
     await user.click(screen.getByRole('button', { name: 'Ouvrir' }));
     const dialog = screen.getByRole('dialog', { name: 'Nouveau projet' });
     expect(dialog).toHaveAttribute('aria-modal', 'true'); expect(dialog).toHaveAttribute('data-size', 'l'); expect(dialog).toHaveClass('max-w-[800px]');
-    expect(screen.getByRole('button', { name: 'Fermer la fenêtre' })).toHaveFocus();
-    await user.tab(); expect(screen.getByLabelText('Adresse e-mail')).toHaveFocus();
+    // MAIR-1479: a form starts on its first field.
+    expect(screen.getByLabelText('Adresse e-mail')).toHaveFocus();
     await user.tab(); expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveFocus();
     await user.tab(); expect(screen.getByRole('button', { name: 'Fermer la fenêtre' })).toHaveFocus();
     await user.tab({ shift: true }); expect(screen.getByRole('button', { name: 'Enregistrer' })).toHaveFocus();
@@ -141,5 +141,18 @@ describe('MAIR-1131 Modal footer slots and steps', () => {
     render(<Modal open title="Simple" onClose={() => undefined}>Contenu</Modal>);
     expect(document.querySelector('[data-modal-steps]')).toBeNull();
     expect(document.querySelector('footer')).toBeNull();
+  });
+});
+
+describe('MAIR-1479 initial focus', () => {
+  it('skips checkboxes, disabled and read-only fields to reach the first one to fill in', () => {
+    render(<Modal open title="Nouvel agent" onClose={() => undefined}>
+      <input type="checkbox" aria-label="Actif" /><input aria-label="Identifiant" readOnly /><input aria-label="Service" disabled /><textarea aria-label="Note" />
+    </Modal>);
+    expect(screen.getByLabelText('Note')).toHaveFocus();
+  });
+  it('starts a dialog to read on its first control, never on an action of its footer', () => {
+    render(<Modal open title="Conseil municipal" onClose={() => undefined} footer={<button type="button">Supprimer</button>}><p>Salle du conseil</p></Modal>);
+    expect(screen.getByRole('button', { name: 'Fermer la fenêtre' })).toHaveFocus();
   });
 });
