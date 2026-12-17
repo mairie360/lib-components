@@ -6,7 +6,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { Size, Tone } from '@mairie360/lib-components/theme';
 import { Icon } from '../Icon';
 import { componentMarker } from '../component-marker';
-import { controlHeightClass, controlSquareClass, iconBoxClass, textSizeClass } from '../scale-classes';
+import { buttonIconSize, controlHeightClass, controlSquareClass, iconBoxClass, textSizeClass } from '../scale-classes';
 
 export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'link';
 
@@ -18,7 +18,7 @@ export interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonE
   variant?: ButtonVariant;
   /** Semantic colour; the normalised presets (CreateButton, DeleteButton…) pick it for you. */
   tone?: Tone;
-  /** Height, padding, text and icon follow the shared scale (xs 24 px … xl 56 px). */
+  /** Height, padding and text follow the shared scale (xs 24 px … xl 56 px); the icon is 16 px from s to l. */
   size?: Size;
   /** Shows a spinner, sets aria-busy and disables the button while an action is pending. */
   loading?: boolean;
@@ -123,7 +123,7 @@ export function buttonSizing(size: Size, square = false): React.CSSProperties {
 /** MAIR-1377: labels at weight 550, as in the artifact (`.btn`, `.linkbtn`). */
 export const buttonBaseClass = 'inline-flex shrink-0 items-center justify-center font-[550] leading-none transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--mairie-accent)] disabled:cursor-not-allowed disabled:opacity-50';
 
-/** Spinner sized like the button icon; decorative, the button itself carries aria-busy. */
+/** Spinner of the given icon size; decorative, the button itself carries aria-busy. */
 export const ButtonSpinner = ({ size }: { size: Size }) => (
   <span aria-hidden="true" className={`inline-block animate-spin rounded-full border-2 border-current border-t-transparent ${iconBoxClass[size]}`} />
 );
@@ -138,7 +138,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
   ref,
 ) {
   const appearance = buttonAppearance(variant, tone);
-  const glyph = loading ? <ButtonSpinner size={size} /> : icon ? <Icon icon={icon} size={size} /> : null;
+  const glyph = loading ? <ButtonSpinner size={buttonIconSize[size]} /> : icon ? <Icon icon={icon} size={buttonIconSize[size]} /> : null;
   if (href && !disabled && !loading) {
     // The ref then points at the anchor; the button-only attributes (type, form…) do not apply.
     const anchorProps: Record<string, unknown> = { ...props };

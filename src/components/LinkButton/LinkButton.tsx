@@ -7,6 +7,7 @@ import type { Size, Tone } from '@mairie360/lib-components/theme';
 import { buttonAppearance, buttonBaseClass, buttonSizeClass } from '../Button';
 import { Icon } from '../Icon';
 import { componentMarker } from '../component-marker';
+import { buttonIconSize } from '../scale-classes';
 
 export interface LinkButtonProps extends Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'children'> {
   /** Renders an anchor when given, a button otherwise (same look). */
@@ -48,7 +49,7 @@ export const LinkButton = React.forwardRef<HTMLAnchorElement | HTMLButtonElement
     </span>
   ) : (
     <>
-      {icon ? <Icon icon={icon} size={size} /> : null}
+      {icon ? <Icon icon={icon} size={iconOnly ? size : buttonIconSize[size]} /> : null}
       {iconOnly ? null : content}
     </>
   );

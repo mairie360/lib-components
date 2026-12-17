@@ -38,3 +38,18 @@ it('focuses « Annuler » first, shows the confirm icon and blocks dismissal whi
   fireEvent.mouseDown(screen.getByRole('alertdialog').parentElement!);
   expect(onCancel).not.toHaveBeenCalled();
 });
+
+it('MAIR-1479 starts on « Annuler » unless the caller asks for the first control', () => {
+  const props = { open: true, title: 'Supprimer ?', message: 'Irréversible.', onConfirm: () => undefined, onCancel: () => undefined };
+  const { unmount } = render(<ConfirmModal {...props} />);
+  expect(screen.getByRole('button', { name: 'Annuler' })).toHaveFocus();
+  unmount();
+  render(<ConfirmModal {...props} initialFocus="first" />);
+  expect(screen.getByRole('button', { name: 'Fermer la fenêtre' })).toHaveFocus();
+});
+
+it('MAIR-1479 keeps the focus inside a confirmation opened while its request runs', () => {
+  render(<ConfirmModal open busy title="Supprimer ?" message="Irréversible." onConfirm={() => undefined} onCancel={() => undefined} />);
+  expect(screen.getByRole('button', { name: 'Annuler' })).toBeDisabled();
+  expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+});

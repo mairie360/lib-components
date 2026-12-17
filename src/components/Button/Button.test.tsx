@@ -27,7 +27,8 @@ describe('Button (MAIR-608)', () => {
     render(<Button label={size} size={size} icon={Calendar} />);
     const button = screen.getByRole('button', { name: size });
     expect(button).toHaveClass(`h-[var(--mairie-control-${size})]`);
-    expect(button.querySelector('svg')).toHaveClass(`size-[var(--mairie-icon-${size})]`);
+    // MAIR-1479: next to a text the icon is 16 px from s to l, as in the artifact.
+    expect(button.querySelector('svg')).toHaveClass(`size-[var(--mairie-icon-${{ xs: 'xs', s: 's', m: 's', l: 's', xl: 'm' }[size]})]`);
   });
 
   it.each(tones)('accepts the %s tone on every variant', (tone) => {

@@ -3,7 +3,7 @@
 import React, { useId } from 'react';
 
 import type { Size, Tone } from '@mairie360/lib-components/theme';
-import { BodySmall, Caption } from '../Text';
+import { BodySmall } from '../Text';
 import { componentMarker } from '../component-marker';
 import { percentWidthClass } from '../scale-classes';
 
@@ -36,7 +36,7 @@ export const ProgressMeter = ({ label, value, size = 'm', tone = 'primary', show
     <div {...props} {...componentMarker('ProgressMeter', props)} data-size={size} data-tone={tone} className={`flex flex-col gap-1 ${className}`.trim()}>
       <div className="flex items-baseline justify-between gap-2">
         <BodySmall as="span" id={id} weight="medium">{label}</BodySmall>
-        {showValue && <Caption tone="default">{percent} %</Caption>}
+        {showValue && <BodySmall as="span" weight="semibold" className="tabular-nums">{percent} %</BodySmall>}
       </div>
       <div role="progressbar" aria-labelledby={id} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${percent} %`}
         className={`w-full overflow-hidden rounded-full border border-[var(--mairie-border)] bg-[var(--mairie-surface-raised)] ${heights[size]}`}>

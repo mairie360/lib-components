@@ -9,6 +9,7 @@ import { CreateButton, RetryButton } from '../ButtonPresets';
 import { Help, PanelTitle } from '../Text';
 import { componentMarker } from '../component-marker';
 import { EmptyIllustration } from './components/EmptyIllustration';
+import { FailureIllustration } from './components/FailureIllustration';
 import { LoadingDots } from './components/LoadingDots';
 import { LoadingMessage } from './components/LoadingMessage';
 
@@ -46,7 +47,7 @@ const padding: Record<DataStateSize, string> = { s: 'p-[var(--mairie-space-m)]',
  * The one block for a data area without content: loading, empty, unavailable, error
  * (MAIR-608, Figma `Base/DataState`). Loading is a live status; the other states name a region.
  * MAIR-1098: loading shows three rising dots; empty at m and l shows the town hall illustration
- * (an icon at s). Animations are cut under prefers-reduced-motion.
+ * (an icon at s), error and unavailable draw their own sign. Animations are cut under prefers-reduced-motion.
  */
 export const DataState = ({ state, title, description, size = 'm', onRetry, onCreate, createLabel, action, titleAs = 'h3', className = '', ...props }: DataStateProps) => {
   const titleId = useId();
@@ -69,9 +70,11 @@ export const DataState = ({ state, title, description, size = 'm', onRetry, onCr
     <section {...props} {...componentMarker('DataState', props)} aria-labelledby={titleId} data-state={state} data-size={size} className={`flex flex-col items-center gap-2 text-center ${padding[size]} ${className}`.trim()}>
       {state === 'empty' && size !== 's'
         ? <EmptyIllustration size={size} />
-        : <span className={tone === 'danger' ? 'text-[var(--mairie-error-text)]' : tone === 'warning' ? 'text-[var(--mairie-warning-text)]' : 'text-[var(--mairie-muted)]'}><Icon icon={glyph} size={iconSize} /></span>}
+        : size !== 's' && state !== 'empty'
+          ? <FailureIllustration state={state} size={size} />
+          : <span className={tone === 'danger' ? 'text-[var(--mairie-error-text)]' : tone === 'warning' ? 'text-[var(--mairie-warning-text)]' : 'text-[var(--mairie-muted)]'}><Icon icon={glyph} size={iconSize} /></span>}
       <PanelTitle as={titleAs} id={titleId} size={size === 'l' ? 'l' : 'm'}>{heading}</PanelTitle>
-      {body && <Help className="max-w-prose">{body}</Help>}
+      {body && <Help className="max-w-[40ch]">{body}</Help>}
       {button && <div className="mt-2 flex flex-wrap justify-center gap-2">{button}</div>}
     </section>
   );

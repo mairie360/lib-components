@@ -82,6 +82,8 @@ export interface HeaderProps {
   user?: User;
   /** Callback to toggle the sidebar */
   setSidebarOpen?: (open: boolean) => void;
+  /** Width from which a navigation stays on screen and the menu button leaves: `lg` (1024 px, default) or `sm` (640 px). */
+  navigationFrom?: 'sm' | 'lg';
   /** Ref to the button that opens the mobile navigation. */
   menuButtonRef?: React.Ref<HTMLButtonElement>;
   /** Function to handle page navigation from header */
@@ -145,6 +147,7 @@ const accountItemClass = 'cursor-pointer !h-9 !gap-2.5 !rounded-md !px-2.5 !py-0
 export const Header = ({
   user,
   setSidebarOpen,
+  navigationFrom = 'lg',
   menuButtonRef,
   onPageChange,
   profileHref = null,
@@ -218,7 +221,7 @@ export const Header = ({
           ref={menuButtonRef}
           type="button"
           aria-label="Ouvrir la navigation"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-[var(--mairie-text)] transition-colors hover:border-[var(--mairie-accent)]/30 hover:bg-[var(--mairie-success-action-background)]/10 lg:hidden"
+          className={`inline-flex h-9 w-9 items-center justify-center rounded-md border border-transparent text-[var(--mairie-text)] transition-colors hover:border-[var(--mairie-accent)]/30 hover:bg-[var(--mairie-success-action-background)]/10 ${navigationFrom === 'sm' ? 'sm:hidden' : 'lg:hidden'}`}
           onClick={() => setSidebarOpen?.(true)}
         >
           <Menu className="h-5 w-5" />

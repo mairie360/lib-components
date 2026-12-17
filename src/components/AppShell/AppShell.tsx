@@ -181,7 +181,7 @@ export const AppShell = ({
     };
 
     const closeOnDesktop = () => {
-      if (window.innerWidth >= 1024) setSidebarOpen(false);
+      if (window.innerWidth >= (collapsibleSidebar ? 640 : 1024)) setSidebarOpen(false);
     };
 
     document.addEventListener('keydown', handleKeyDown);
@@ -191,7 +191,14 @@ export const AppShell = ({
       window.removeEventListener('resize', closeOnDesktop);
       if (menuButtonRef.current?.isConnected) menuButtonRef.current.focus();
     };
-  }, [sidebarOpen]);
+  }, [sidebarOpen, collapsibleSidebar]);
+
+  // The width from which the navigation replaces the drawer depends on the sidebar: changing it may hide an open drawer.
+  const drawerMode = React.useRef(collapsibleSidebar);
+  React.useEffect(() => {
+    if (drawerMode.current !== collapsibleSidebar) setSidebarOpen(false);
+    drawerMode.current = collapsibleSidebar;
+  }, [collapsibleSidebar]);
 
   // One header for every front: the logo always comes from the library (`brandLogoSrc` and its `brandLogoAlt` are ignored here) and the
   // commune from the shell's `commune` prop, falling back to the legacy `brandLabel` / `headerProps.commune`.
@@ -267,7 +274,7 @@ export const AppShell = ({
         {!focus && !collapsibleSidebar && <div className="hidden shrink-0 lg:block">{renderSidebar()}</div>}
 
         {sidebarOpen && (
-          <div ref={drawerRef} tabIndex={-1} className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation mobile">
+          <div ref={drawerRef} tabIndex={-1} className={`fixed inset-0 z-50 ${collapsibleSidebar ? 'sm:hidden' : 'lg:hidden'}`} role="dialog" aria-modal="true" aria-label="Navigation mobile">
             <button
               type="button"
               tabIndex={-1}
@@ -302,6 +309,8 @@ export const AppShell = ({
               user={user}
               isAdmin={isAdmin}
               setSidebarOpen={setSidebarOpen}
+              // The collapsible rail stays on screen from the tablet on; the plain sidebar needs a desktop.
+              navigationFrom={collapsibleSidebar ? 'sm' : 'lg'}
               menuButtonRef={menuButtonRef}
               onPageChange={headerCanNavigate ? navigate : undefined}
               onLogout={onLogout}

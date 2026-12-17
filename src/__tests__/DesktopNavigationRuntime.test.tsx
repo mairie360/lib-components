@@ -185,3 +185,36 @@ it('MAIR-548 collapses after a click once the pointer leaves, and still expands 
   await user.keyboard('{Tab}');
   expect(aside).toHaveAttribute('data-expanded', 'true');
 });
+
+describe('MAIR-1479 navigation kept open', () => {
+  const nav = () => <DesktopNavigation hrefs={{ settings: '/settings' }} onCollapsedChange={() => undefined} />;
+  afterEach(() => { window.localStorage.clear(); jest.restoreAllMocks(); });
+
+  it('takes its place beside the module only when pinned, not under a passing pointer', () => {
+    const { container } = render(nav());
+    const aside = container.querySelector('aside.app-desktop-navigation')!;
+    fireEvent.pointerMove(aside);
+    expect(aside).toHaveAttribute('data-expanded', 'true');
+    expect(aside).not.toHaveAttribute('data-pinned');
+    fireEvent.click(screen.getByRole('button', { name: 'Déplier la navigation' }));
+    expect(aside).toHaveAttribute('data-pinned', 'true');
+  });
+
+  it('is still open after a reload, and forgets it once folded', () => {
+    const first = render(nav());
+    fireEvent.click(screen.getByRole('button', { name: 'Déplier la navigation' }));
+    first.unmount();
+    const second = render(nav());
+    expect(second.container.querySelector('aside')).toHaveAttribute('data-pinned', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Replier la navigation' }));
+    expect(window.localStorage).toHaveLength(0);
+  });
+
+  it('still opens when the browser refuses the storage', () => {
+    jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('denied'); });
+    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
+    const { container } = render(nav());
+    fireEvent.click(screen.getByRole('button', { name: 'Déplier la navigation' }));
+    expect(container.querySelector('aside')).toHaveAttribute('data-pinned', 'true');
+  });
+});
