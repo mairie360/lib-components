@@ -27,12 +27,12 @@ export interface ConfirmModalProps extends Omit<ModalProps, 'children' | 'footer
   busy?: boolean;
   /** Icon of the primary confirm button (`destructive={false}`), e.g. LogOut. */
   confirmIcon?: LucideIcon;
-  /** Initial focus: the first control (default) or « Annuler », the safe choice (MAIR-834). */
+  /** Initial focus: « Annuler », the safe choice (default), or the first control. */
   initialFocus?: 'first' | 'cancel';
 }
 
 /** Confirmation of an irreversible action, on `Modal` size xs (MAIR-608, Figma `Modal/Confirm`). */
-export const ConfirmModal = ({ message, onCancel, onConfirm, isOpen, open = isOpen ?? false, confirmLabel, cancelLabel, destructive = true, busy = false, onClose = onCancel, size = 'xs', closeOnBackdrop = true, confirmIcon, initialFocus = 'first', initialFocusRef, ...props }: ConfirmModalProps) => {
+export const ConfirmModal = ({ message, onCancel, onConfirm, isOpen, open = isOpen ?? false, confirmLabel, cancelLabel, destructive = true, busy = false, onClose = onCancel, size = 'xs', closeOnBackdrop = true, confirmIcon, initialFocus = 'cancel', initialFocusRef, ...props }: ConfirmModalProps) => {
   const cancelRef = useRef<HTMLButtonElement>(null);
   return (
     // While the request runs, Escape, the backdrop and the header close cannot dismiss the dialog.

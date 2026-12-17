@@ -220,3 +220,17 @@ describe('MAIR-1218 navigation passes RGAA 10.4 and 10.12', () => {
     expect(rule('.app-navigation-commune')).toContain('max-width: 8.75rem');
   });
 });
+
+describe('MAIR-1479 shell and loading styles', () => {
+  it('gives the pinned navigation its full footprint, so it never covers the module', () => {
+    expect(desktop).toMatch(/\.app-desktop-navigation\[data-pinned="true"\]:is\(\[data-expanded="true"\], :has\(:focus-visible\)\) \{ margin-right: 0; \}/);
+  });
+  it('keeps the rail on screen from the tablet on', () => {
+    expect(css).toMatch(/@media \(min-width: 640px\) \{\s*body\.mairie-ui \.app-published-sidebar \{ display: none; \}/);
+  });
+  it('leaves a skeleton at rest visible on the page background', () => {
+    const rest = css.match(/\n\.mairie-skeleton \{([^}]*)\}/)![1];
+    expect(rest).toContain('var(--mairie-border)');
+    expect(rest).not.toContain('--mairie-surface-raised');
+  });
+});

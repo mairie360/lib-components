@@ -68,3 +68,11 @@ describe('Alert (MAIR-608, Figma Base/Alert + presets)', () => {
   });
 });
 
+
+it('MAIR-1479 has no side bar: the tone is carried by the surface, the icon and the title', () => {
+  render(<ErrorAlert title="Service indisponible" />);
+  const alert = screen.getByRole('alert');
+  expect(alert.className).not.toMatch(/(^| )border/);
+  expect(alert).toHaveClass('bg-[var(--mairie-error-surface)]');
+  expect(alert.querySelector('svg')).toBeInTheDocument();
+});

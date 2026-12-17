@@ -52,6 +52,9 @@ export const iconBoxClass: Record<Size, string> = {
   xl: 'size-[var(--mairie-icon-xl)]',
 };
 
+/** Icon next to a button's text: 16 px from the small to the large button (artifact « Front unique Mairie360 »). */
+export const buttonIconSize: Record<Size, Size> = { xs: 'xs', s: 's', m: 's', l: 's', xl: 'm' };
+
 /** width and height: var(--mairie-avatar-<size>) */
 export const avatarBoxClass: Record<Size, string> = {
   xs: 'size-[var(--mairie-avatar-xs)]',

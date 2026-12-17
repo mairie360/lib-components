@@ -18,3 +18,8 @@ describe('ProgressMeter (MAIR-608)', () => {
     expect(screen.getByRole('progressbar').parentElement).toHaveAttribute('data-tone', tone);
   });
 });
+
+it('MAIR-1479 writes the percentage at 14 px in semibold', () => {
+  render(<ProgressMeter label="Progression" value={67} />);
+  expect(screen.getByText('67 %')).toHaveClass('text-[length:var(--mairie-text-s)]', 'font-semibold');
+});

@@ -91,3 +91,14 @@ describe('MAIR-1215 the title follows the heading levels of the page (RGAA 9.1)'
   });
 });
 
+
+it('MAIR-1479 draws the sign of a failed area at m and l, keeps the icon at s, and retries in the secondary tone', () => {
+  const { container, rerender } = render(<DataState state="error" onRetry={() => undefined} />);
+  expect(container.querySelector('[data-illustration="error"]')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Réessayer' })).toHaveAttribute('data-tone', 'secondary');
+  rerender(<DataState state="unavailable" size="l" />);
+  expect(container.querySelector('[data-illustration="unavailable"]')).toHaveAttribute('width', '88');
+  rerender(<DataState state="unavailable" size="s" />);
+  expect(container.querySelector('[data-illustration]')).toBeNull();
+  expect(container.querySelector('svg')).toBeInTheDocument();
+});

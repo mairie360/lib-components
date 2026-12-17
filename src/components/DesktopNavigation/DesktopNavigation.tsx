@@ -1,5 +1,6 @@
 "use client";
 
+import { readNavigationPinned, saveNavigationPinned } from './navigation-pinned';
 import { defaultSidebarItems, navigationCount, navigationLabel } from '../Sidebar';
 import { Counter } from '../Counter';
 import { mairie360LogoSrc } from '../../assets/logo';
@@ -37,7 +38,7 @@ function safeDestination(value: string | undefined) {
  * focuses a command without keeping the band open once the pointer leaves). The open band
  * overlays the module and keeps its resting footprint, so the module never moves (MAIR-1423).
  * Mobile navigation stays in AppShell.
- * MAIR-1377 (artifact « Front unique Mairie360 »): a « Déplier / Replier » button at the bottom keeps it open,
+ * MAIR-1377 (artifact « Front unique Mairie360 »): a « Déplier / Replier » button at the bottom keeps it open, beside the module instead of over it, on this browser,
  * each module icon takes its module colour, and the commune shows under « Commune » once open.
  */
 export function DesktopNavigation({ activeItem = 'dashboard', isAdmin = false, hrefs, onNavigate, onPageChange, sidebarProps, onCollapsedChange, inactive = false }: Props) {
@@ -50,6 +51,10 @@ export function DesktopNavigation({ activeItem = 'dashboard', isAdmin = false, h
   const pointerPressed = useRef(false);
   const expanded = !inactive && (pinned || hovered || focused);
   const items = (sidebarProps?.items ?? defaultSidebarItems).filter(item => (!item.adminOnly || isAdmin) && (safeDestination(hrefs[item.id]) || onPageChange));
+
+  // The server does not know the choice of this browser: it is read once mounted.
+  useEffect(() => { setPinned(readNavigationPinned()); }, []);
+  const togglePinned = () => { const next = !pinned; setPinned(next); saveNavigationPinned(next); };
 
   useEffect(() => { onCollapsedChange(!expanded); }, [expanded, onCollapsedChange]);
   useEffect(() => { setLogoFailed(false); }, [sidebarProps?.brandLogoSrc]);
@@ -69,7 +74,7 @@ export function DesktopNavigation({ activeItem = 'dashboard', isAdmin = false, h
   const logo = sidebarProps?.brandLogoSrc === undefined ? mairie360LogoSrc : sidebarProps.brandLogoSrc;
   const brandLabel = sidebarProps?.brandLabel?.trim();
 
-  return <aside {...componentMarker('DesktopNavigation')} ref={asideRef} className="app-desktop-navigation" aria-label="Navigation principale" data-expanded={expanded} inert={inactive}
+  return <aside {...componentMarker('DesktopNavigation')} ref={asideRef} className="app-desktop-navigation" aria-label="Navigation principale" data-expanded={expanded} data-pinned={(pinned && !inactive) || undefined} inert={inactive}
     // MAIR-1423: only a pointer that moves over the band opens it. Chrome also sends `mouseover` /
     // `mouseenter` (without any move) to a pointer that never moved, parked at 0,0, each time the
     // layout changes; that opened the band over the module and held it open, covering what a click
@@ -100,7 +105,7 @@ export function DesktopNavigation({ activeItem = 'dashboard', isAdmin = false, h
         </button>;
       })}
     </nav>
-    <button type="button" className="app-navigation-toggle" aria-expanded={expanded} aria-label={pinned ? 'Replier la navigation' : 'Déplier la navigation'} onClick={() => setPinned(value => !value)}>
+    <button type="button" className="app-navigation-toggle" aria-expanded={expanded} aria-label={pinned ? 'Replier la navigation' : 'Déplier la navigation'} onClick={togglePinned}>
       <ChevronsRight aria-hidden="true" size={20} />
       <span className="app-navigation-label" aria-hidden="true">{pinned ? 'Replier' : 'Déplier'}</span>
     </button>
