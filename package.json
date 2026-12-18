@@ -79,7 +79,7 @@
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "braces": "file:./vendor/braces",
-    "chromatic": "^18.0.0",
+    "chromatic": "^19.0.0",
     "daisyui": "^5.0.35",
     "dotenv-cli": "^11.0.0",
     "eslint": "^9.39.5",
