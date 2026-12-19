@@ -5,6 +5,18 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { AppShell } from '../components/AppShell';
 import { defaultSidebarItems } from '../components/Sidebar';
 
+// MAIR-1374: the fronts put `mairie-ui` on <body>, which the styles of the collapsible navigation band
+// are scoped under; without it Storybook rendered the band hidden and the RGAA check never saw it.
+const withBodyClass: NonNullable<StoryObj<typeof AppShell>['decorators']> = [
+  (Story) => {
+    React.useEffect(() => {
+      document.body.classList.add('mairie-ui');
+      return () => document.body.classList.remove('mairie-ui');
+    }, []);
+    return <Story />;
+  },
+];
+
 const meta: Meta<typeof AppShell> = {
   title: 'Components/Navigation/AppShell',
   component: AppShell,
@@ -54,11 +66,13 @@ export const MobileKeyboardNavigation: StoryObj<typeof AppShell> = {
 
 /** MAIR-1092: the footer is no longer part of the page base; `showFooter` brings it back. */
 export const WithFooter: StoryObj<typeof AppShell> = {
+  decorators: withBodyClass,
   args: { collapsibleSidebar: true, showFooter: true, footerProps: { year: 2026 } },
 };
 
 /** MAIR-1092 / MAIR-1093: the collapsible white band (72 ↔ 248 px); hover the entries to see their icon animations. */
 export const CollapsibleNavigation: StoryObj<typeof AppShell> = {
+  decorators: withBodyClass,
   args: {
     collapsibleSidebar: true,
     isAdmin: true,
@@ -72,6 +86,7 @@ export const CollapsibleNavigation: StoryObj<typeof AppShell> = {
  * and navigation counters, which must stay inside the band with doubled text (RGAA 10.4) and text spacing (10.12).
  */
 export const SharedHeaderWithCounters: StoryObj<typeof AppShell> = {
+  decorators: withBodyClass,
   args: {
     collapsibleSidebar: true,
     isAdmin: true,

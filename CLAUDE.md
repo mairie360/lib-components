@@ -25,7 +25,7 @@ npm run build-storybook                  # static Storybook in storybook-static/
 npm run lighthouse                       # build Storybook + Lighthouse; fails if any story's a11y score < 0.76
 ```
 
-CI runs the shared reusable workflow `mairie360/CICD/.github/workflows/front-libs-cicd.yml` (see `.github/workflows/cicd.yaml`); its steps are not defined in this repo. It runs on pull requests, manual dispatch and pushes to `main` only; the workflow token is read-only by default and only the `CICD` job gets `contents`/`packages`/`pages`/`id-token: write`, the cap the reusable `package` and `storybook` jobs need (MAIR-436, pinned by `src/__tests__/WorkflowPermissions.test.ts`).
+CI runs the shared reusable workflow `mairie360/CICD/.github/workflows/front-libs-cicd.yml` (see `.github/workflows/cicd.yaml`); its steps are not defined in this repo. Its RGAA job gates at `rgaa_min_rate: 100` on the complete rate (every applicable criterion, decided by the checks or by an explained AI verdict) and, with `rgaa_require_components: true`, fails when an exported component is shown by no state of `rgaa.yaml` (MAIR-1374: a new export needs a story and a state; `components.without_element` lists those that render no element of their own). The CICD pins point at the MAIR-1374 branch commit until its release (`# v6.6.0`): re-pin on the release tag before merging. It runs on pull requests, manual dispatch and pushes to `main` only; the workflow token is read-only by default and only the `CICD` job gets `contents`/`packages`/`pages`/`id-token: write`, the cap the reusable `package` and `storybook` jobs need (MAIR-436, pinned by `src/__tests__/WorkflowPermissions.test.ts`).
 
 ## Component tree convention
 

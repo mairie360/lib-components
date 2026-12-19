@@ -92,6 +92,8 @@ export function NotificationCenter({ source, onClose, onUnreadCount }: {
   }
 
   const visible = items.filter(item => (filter === 'all' || item.category === filter) && (!unreadOnly || !item.read));
+  const [announced, setAnnounced] = React.useState(false);
+  React.useEffect(() => { const timer = setTimeout(() => setAnnounced(true), 0); return () => clearTimeout(timer); }, []);
   const unread = items.filter(item => !item.read);
   return <div {...componentMarker('NotificationCenter')} className="fixed inset-0 z-[70] flex justify-end bg-[var(--mairie-overlay-background)]/35" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="notification-center-title" className="h-full w-full max-w-[440px] overflow-y-auto bg-[var(--mairie-surface)] p-5 text-[var(--mairie-text)] shadow-xl" onKeyDown={event => {
@@ -110,7 +112,9 @@ export function NotificationCenter({ source, onClose, onUnreadCount }: {
           <label className="flex items-center gap-2"><input type="checkbox" checked={unreadOnly} onChange={event => setUnreadOnly(event.target.checked)} />Non lues uniquement</label>
           <button type="button" className="rounded border px-3 py-2 disabled:opacity-50" disabled={loading || pending || !unread.length} onClick={() => void mark(unread.map(item => item.id))}>Tout marquer comme lu</button>
         </div>
-        {loading ? <p role="status">Chargement des notifications…</p> : null}
+        {/* RGAA 7.5 (MAIR-1374): the live region exists before its message, which it gets after the first
+            render; a region inserted together with its text is not announced. */}
+        <p role="status">{loading && announced ? 'Chargement des notifications…' : ''}</p>
         {error ? <p role="alert">{error}</p> : null}
         <button type="button" disabled={loading || pending} className="my-3 rounded border px-3 py-2" onClick={() => setRevision(value => value + 1)}>Actualiser les notifications</button>
         {!loading && !error && !visible.length ? <p>Aucune notification à afficher.</p> : null}
