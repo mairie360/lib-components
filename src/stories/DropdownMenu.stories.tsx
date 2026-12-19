@@ -6,6 +6,14 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuGroup,
+  DropdownMenuShortcut,
+  DropdownMenuCheckboxItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
 } from '../components/DropdownMenu';
 import { MoreHorizontal } from "lucide-react";
 
@@ -76,6 +84,33 @@ export const WithIcons: StoryObj<typeof DropdownMenu> = {
         <DropdownMenuItem>📄 Nouveau fichier</DropdownMenuItem>
         <DropdownMenuItem>⚙️ Paramètres</DropdownMenuItem>
         <DropdownMenuItem>Supprimer</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
+};
+
+/** MAIR-1374: every part of the menu (group, shortcut, checkbox and radio items, submenu), for the RGAA check of the lib. */
+export const AllParts: StoryObj<typeof DropdownMenu> = {
+  render: () => (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="px-4 py-2 bg-[var(--mairie-action-background)] text-[var(--mairie-on-action)] rounded">
+        Affichage
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuLabel>Projet</DropdownMenuLabel>
+        <DropdownMenuGroup>
+          <DropdownMenuItem>Ouvrir<DropdownMenuShortcut>Ctrl+O</DropdownMenuShortcut></DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem checked>Afficher les tâches terminées</DropdownMenuCheckboxItem>
+        <DropdownMenuRadioGroup value="liste">
+          <DropdownMenuRadioItem value="liste">Vue liste</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="tableau">Vue tableau</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>Plus d’actions</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent><DropdownMenuItem>Archiver</DropdownMenuItem></DropdownMenuSubContent>
+        </DropdownMenuSub>
       </DropdownMenuContent>
     </DropdownMenu>
   ),
