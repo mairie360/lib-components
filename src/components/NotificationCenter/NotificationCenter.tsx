@@ -92,6 +92,8 @@ export function NotificationCenter({ source, onClose, onUnreadCount }: {
   }
 
   const visible = items.filter(item => (filter === 'all' || item.category === filter) && (!unreadOnly || !item.read));
+  const [announced, setAnnounced] = React.useState(false);
+  React.useEffect(() => { const timer = setTimeout(() => setAnnounced(true), 0); return () => clearTimeout(timer); }, []);
   const unread = items.filter(item => !item.read);
   return <div {...componentMarker('NotificationCenter')} className="fixed inset-0 z-[70] flex justify-end bg-[var(--mairie-overlay-background)]/35" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
     <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="notification-center-title" className="h-full w-full max-w-[440px] overflow-y-auto bg-[var(--mairie-surface)] p-5 text-[var(--mairie-text)] shadow-xl" onKeyDown={event => {
@@ -104,13 +106,16 @@ export function NotificationCenter({ source, onClose, onUnreadCount }: {
       }
     }}>
       <div data-dialog-header="" className="flex items-center justify-between gap-3"><h2 id="notification-center-title" className="text-xl font-bold">Notifications</h2><button type="button" aria-label="Fermer les notifications" className="rounded border px-3 py-2" onClick={onClose}>Fermer</button></div>
+      {/* RGAA 7.5 (MAIR-1374): the live region exists before its message, which it gets after the first
+          render, and stays mounted when the source comes and goes; a region inserted together with its
+          text is not announced. */}
+      <p role="status">{source && loading && announced ? 'Chargement des notifications…' : ''}</p>
       {!source ? <p role="status" className="mt-5">Les notifications ne sont pas encore disponibles pour ce compte.</p> : <>
         <div className="my-5 flex flex-wrap gap-3">
           <label>Activités <select aria-label="Filtrer les notifications" className="rounded border border-[var(--mairie-control-border)] bg-[var(--mairie-control-background)] p-2 text-[var(--mairie-text)] [&_option]:bg-[var(--mairie-control-background)]" value={filter} onChange={event => setFilter(event.target.value)}>{[['all','Toutes'],['messages','Messages'],['projects','Projets'],['calendar','Calendrier']].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={unreadOnly} onChange={event => setUnreadOnly(event.target.checked)} />Non lues uniquement</label>
           <button type="button" className="rounded border px-3 py-2 disabled:opacity-50" disabled={loading || pending || !unread.length} onClick={() => void mark(unread.map(item => item.id))}>Tout marquer comme lu</button>
         </div>
-        {loading ? <p role="status">Chargement des notifications…</p> : null}
         {error ? <p role="alert">{error}</p> : null}
         <button type="button" disabled={loading || pending} className="my-3 rounded border px-3 py-2" onClick={() => setRevision(value => value + 1)}>Actualiser les notifications</button>
         {!loading && !error && !visible.length ? <p>Aucune notification à afficher.</p> : null}

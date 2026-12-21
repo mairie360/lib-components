@@ -3,7 +3,7 @@ import { fn } from 'storybook/test';
 import { Calendar } from 'lucide-react';
 
 import { Button } from '../components/Button';
-import { BackButton, CancelButton, CloseButton, ConfirmDeleteButton, DeleteGhostButton, CreateButton, DeleteButton, DownloadButton, EditButton, LogoutButton, RefreshButton, RetryButton, SaveButton, SendButton } from '../components/ButtonPresets';
+import { BackButton, CancelButton, CloseButton, ConfirmDeleteButton, CreatePasskeyButton, DeleteGhostButton, CreateButton, DeleteButton, DownloadButton, EditButton, LogoutButton, PasskeyButton, RefreshButton, RetryButton, SaveButton, SendButton } from '../components/ButtonPresets';
 import { CloseIconButton, DeleteIconButton, EditIconButton, IconButton, MoreIconButton, NextIconButton, NotificationsIconButton, PreviousIconButton, SearchIconButton } from '../components/IconButton';
 import { LinkButton } from '../components/LinkButton';
 import { sizes, tones } from '../kit/theme';
@@ -42,7 +42,7 @@ export const Loading: Story = { args: { label: 'Enregistrement…', loading: tru
 export const Presets: Story = {
   render: () => (
     <div className="flex flex-wrap items-center gap-3">
-      <CreateButton /><SaveButton /><CancelButton /><EditButton /><DeleteButton /><DeleteGhostButton /><ConfirmDeleteButton /><RefreshButton /><RetryButton /><CloseButton /><BackButton /><SendButton /><DownloadButton /><LogoutButton />
+      <CreateButton /><SaveButton /><CancelButton /><EditButton /><DeleteButton /><DeleteGhostButton /><ConfirmDeleteButton /><RefreshButton /><RetryButton /><CloseButton /><BackButton /><SendButton /><DownloadButton /><LogoutButton /><PasskeyButton /><CreatePasskeyButton />
     </div>
   ),
 };

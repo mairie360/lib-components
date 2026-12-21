@@ -36,3 +36,15 @@ it('rejects a mismatched acknowledgement without updating the badge', async () =
 });
 it.each(['javascript:alert(1)','//foreign.invalid','https://name:password@example.invalid','/path\\escape','/path\n'])('does not expose an unsafe notification link %s', value => { expect(notificationHref(value)).toBeUndefined(); });
 it('keeps configured, encoded web and same-origin relative destinations', () => { expect(notificationHref('/projects?id=p%2F1')).toBe('/projects?id=p%2F1'); expect(notificationHref('https://projects.example/')).toBe('https://projects.example/'); });
+
+it('MAIR-1374: the loading status region stays mounted, and empty, when the source comes and goes', async () => {
+  const list = jest.fn().mockResolvedValue([]);
+  const { rerender } = render(<NotificationCenter source={{ list, markRead: jest.fn() }} onClose={jest.fn()} />);
+  const region = screen.getAllByRole('status')[0];
+  await waitFor(() => expect(list).toHaveBeenCalled());
+  rerender(<NotificationCenter onClose={jest.fn()} />);
+  expect(screen.getAllByRole('status')[0]).toBe(region);
+  expect(region).toHaveTextContent('');
+  rerender(<NotificationCenter source={{ list, markRead: jest.fn() }} onClose={jest.fn()} />);
+  expect(screen.getAllByRole('status')[0]).toBe(region);
+});

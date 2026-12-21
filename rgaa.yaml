@@ -79,6 +79,11 @@ criteria:
   - "13.10"
   - "13.11"
 
+# MAIR-1374: exported components that render no element of their own, so no marker can show them:
+# the RGAA check requires every other exported component in a state (rgaa_require_components).
+components:
+  without_element: [DropdownMenuPortal, SelectScrollDownButton, SelectScrollUpButton]
+
 # One state per story (Storybook id). Opened states (menus, listboxes, tooltips) have steps.
 states:
   # Components/Navigation/AppShell
@@ -285,3 +290,86 @@ states:
       - hover: { text: ❓ }
       # The bubble text is also kept in place, hidden, as the trigger's description: wait for the bubble itself.
       - wait_for: { role: tooltip, name: Icône avec info }
+  # MAIR-1374: a state for every exported component (data-m360-component markers), opened where needed.
+  # Components/Navigation/AccessibleShell: the shell of the fronts, its navigation band and the notification center.
+  - id: navigation-accessibleshell--default
+    story: components-navigation-accessibleshell--default
+  - id: navigation-accessibleshell--notifications
+    description: Notification center opened from the bell
+    story: components-navigation-accessibleshell--default
+    steps:
+      - click: { role: button, name: Notifications }
+      - wait_for: { text: Nouveau message de Léa Roux }
+  - id: navigation-appshell--collapsible-navigation
+    story: components-navigation-appshell--collapsible-navigation
+  # Components/Feedback/Alert: the overlays, opened
+  - id: feedback-alert--modal-open
+    description: Modal opened from its button
+    story: components-feedback-alert--overlays
+    steps:
+      - click: { role: button, name: Nouveau projet, exact: true }
+      - wait_for: { role: dialog, name: Nouveau projet }
+  - id: feedback-alert--confirm-modal-open
+    description: Confirmation dialog opened (never confirmed)
+    story: components-feedback-alert--overlays
+    steps:
+      - click: { role: button, name: Supprimer, exact: true }
+      - wait_for: { text: Cette action est irréversible. }
+  - id: feedback-alert--drawer-open
+    description: Drawer opened from its button
+    story: components-feedback-alert--overlays
+    steps:
+      - click: { role: button, name: Voir la fiche }
+      - wait_for: { text: Détails du projet. }
+  - id: feedback-alert--toast-shown
+    description: Persistent error toast shown
+    story: components-feedback-alert--toast-shortcuts
+    steps:
+      - click: { role: button, name: Erreur, exact: true }
+      # The message is also in the live region: wait for the toast itself.
+      - wait_for: { selector: '[data-m360-component~="Toast"]' }
+  # Components/DropdownMenu/DropdownMenu: every part of the menu
+  - id: dropdownmenu-dropdownmenu--all-parts
+    description: Menu with every part, opened
+    story: components-dropdownmenu-dropdownmenu--all-parts
+    steps:
+      - click: { role: button, name: Affichage }
+      - wait_for: { text: Plus d’actions, exact: true }
+  - id: buttons-button--icon-button-presets
+    story: components-buttons-button--icon-button-presets
+  - id: display-gantt--project-planning
+    story: components-display-gantt--project-planning
+  - id: shared-sessiondetails--current-device
+    story: components-shared-sessiondetails--current-device
+  - id: forms-settingtoggle--with-icons
+    story: components-forms-settingtoggle--with-icons
+  - id: display-kanbancolumn--default
+    story: components-display-kanbancolumn--default
+  - id: feedback-onboarding--default
+    story: components-feedback-onboarding--default
+  - id: display-avatargroup--without-count
+    story: components-display-avatargroup--without-count
+  - id: forms-calendar--jours
+    story: components-forms-calendar--jours
+  - id: forms-datepicker--vide
+    story: components-forms-datepicker--vide
+  - id: forms-daterangepicker--vide
+    story: components-forms-daterangepicker--vide
+  - id: display-divider--plain
+    story: components-display-divider--plain
+  - id: feedback-notificationlist--panel
+    story: components-feedback-notificationlist--panel
+  - id: forms-onetimecodefield--totp
+    story: components-forms-onetimecodefield--totp
+  - id: display-pagehero--default
+    story: components-display-pagehero--default
+  - id: forms-profilephotofield--empty
+    story: components-forms-profilephotofield--empty
+  - id: navigation-publicbackdrop--default
+    story: components-navigation-publicbackdrop--default
+  - id: display-qrcode--default
+    story: components-display-qrcode--default
+  - id: forms-rating--display
+    story: components-forms-rating--display
+  - id: forms-recoverycodes--default
+    story: components-forms-recoverycodes--default

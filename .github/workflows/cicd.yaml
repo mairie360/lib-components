@@ -21,9 +21,12 @@ jobs:
       packages: write
       pages: write
       id-token: write
-    uses: mairie360/CICD/.github/workflows/front-libs-cicd.yml@40bc0b182b0ce3f1a1d8ade1e7dcf622d61efbcf # v6.5.1
+    uses: mairie360/CICD/.github/workflows/front-libs-cicd.yml@55190ef8542ea27ba7f1fa5b75d8878ced0651d8 # v6.8.0
     with:
-      cicd_version: "40bc0b182b0ce3f1a1d8ade1e7dcf622d61efbcf" # v6.5.1
+      cicd_version: "55190ef8542ea27ba7f1fa5b75d8878ced0651d8" # v6.8.0
+      # MAIR-1374: every exported component must be shown by a story. The 100 % rate gate (rgaa_min_rate)
+      # waits for the seven remaining deterministic failures to be fixed (design first, then code).
+      rgaa_require_components: true
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       N8N_WEBHOOK_SECRET: ${{ secrets.N8N_WEBHOOK_SECRET }}
