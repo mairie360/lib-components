@@ -24,8 +24,10 @@ jobs:
     uses: mairie360/CICD/.github/workflows/front-libs-cicd.yml@55190ef8542ea27ba7f1fa5b75d8878ced0651d8 # v6.8.0
     with:
       cicd_version: "55190ef8542ea27ba7f1fa5b75d8878ced0651d8" # v6.8.0
-      # MAIR-1374: every exported component must be shown by a story. The 100 % rate gate (rgaa_min_rate)
-      # waits for the seven remaining deterministic failures to be fixed (design first, then code).
+      # MAIR-1374: every exported component must be shown by a story. The complete rate measured on the
+      # stories is 36.2 % (25 criteria invalidated, 12 not approved): the gate is a ratchet just under it,
+      # raised as the failures are fixed (design first, then code), up to 100.
+      rgaa_min_rate: 30
       rgaa_require_components: true
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}

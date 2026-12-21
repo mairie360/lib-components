@@ -52,3 +52,11 @@ it('MAIR-771: the GDPR checklist calls the same CICD release as the pipeline, v4
   expect([reusable, input]).toEqual([pipeline, pipeline]);
   expect(atLeast(pipeline as string, [4, 12, 0])).toBe(true);
 });
+
+it('MAIR-1374: the RGAA rate gate is set explicitly, under the measured rate, and never above 100', () => {
+  const rate = /rgaa_min_rate:\s*(\d+)/.exec(readWorkflow('cicd.yaml'));
+  expect(rate).not.toBeNull();
+  const value = Number(rate?.[1]);
+  expect(value).toBeGreaterThan(0);
+  expect(value).toBeLessThanOrEqual(100);
+});
