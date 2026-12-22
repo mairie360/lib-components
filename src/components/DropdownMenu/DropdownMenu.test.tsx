@@ -175,6 +175,29 @@ describe('MAIR-1506 menu au clavier', () => {
     await user.keyboard('{End}{Enter}'); expect(onArchive).toHaveBeenCalledTimes(1); expect(trigger()).toHaveFocus();
   });
 
+  it('reaches an entry whose caller gave it another role, and passes over the hidden ones', async () => {
+    const user = userEvent.setup();
+    // jsdom focuses a hidden element, which a browser refuses.
+    const refuse = (node: HTMLElement | null) => { if (node) node.focus = () => undefined; };
+    render(<DropdownMenu><DropdownMenuTrigger>Compte</DropdownMenuTrigger><DropdownMenuContent>
+      <DropdownMenuItem asChild><button ref={refuse}>Caché</button></DropdownMenuItem>
+      <DropdownMenuItem asChild><button role="button">Ouvrir</button></DropdownMenuItem>
+      <DropdownMenuItem asChild><button ref={refuse}>Caché aussi</button></DropdownMenuItem>
+      <DropdownMenuItem>Fermer</DropdownMenuItem>
+    </DropdownMenuContent></DropdownMenu>);
+    await user.tab(); await user.keyboard('{Enter}'); expect(screen.getByRole('button', { name: 'Ouvrir' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}'); expect(item('Fermer')).toHaveFocus();
+    await user.keyboard('{ArrowDown}'); expect(screen.getByRole('button', { name: 'Ouvrir' })).toHaveFocus();
+    await user.keyboard('{ArrowUp}'); expect(item('Fermer')).toHaveFocus();
+  });
+
+  it.each(['{Enter}', ' '])('%p opens the menu once from a focusable child that is not a button', async (key) => {
+    const user = userEvent.setup(); const onOpenChange = jest.fn();
+    render(<DropdownMenu onOpenChange={onOpenChange}><DropdownMenuTrigger asChild><span role="button" tabIndex={0}>Compte</span></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>Un</DropdownMenuItem></DropdownMenuContent></DropdownMenu>);
+    await user.tab(); await user.keyboard(key);
+    expect(onOpenChange.mock.calls).toEqual([[true]]); expect(item('Un')).toHaveFocus();
+  });
+
   it('RGAA 11.6: only a named wrapper is a group', () => {
     render(<DropdownMenu open><DropdownMenuContent><DropdownMenuGroup><DropdownMenuItem>Un</DropdownMenuItem></DropdownMenuGroup><DropdownMenuRadioGroup aria-label="Vue" value="a"><DropdownMenuRadioItem value="a">Liste</DropdownMenuRadioItem></DropdownMenuRadioGroup><DropdownMenuSub><DropdownMenuSubContent>Plus</DropdownMenuSubContent></DropdownMenuSub></DropdownMenuContent></DropdownMenu>);
     expect(screen.getAllByRole('group')).toEqual([screen.getByRole('group', { name: 'Vue' })]);

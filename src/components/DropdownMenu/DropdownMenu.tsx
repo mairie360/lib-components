@@ -32,7 +32,8 @@ const DropdownMenuContext = React.createContext<DropdownMenuContextValue>({
   returnFocus: () => {},
 });
 
-const ENTRY = '[role^="menuitem"]:not(:disabled):not([aria-disabled="true"])';
+// By slot too: an entry stays reachable when the caller gives it another role.
+const ENTRY = ':is([role^="menuitem"], [data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-radio-item"]):not(:disabled):not([aria-disabled="true"])';
 const DIALOG = ':is([role="dialog"], [role="alertdialog"])[aria-modal="true"]';
 
 /** Inset ring: the content clips its overflow, and the theme's own offset is unlayered. */
@@ -40,9 +41,16 @@ const entryFocusClass = 'focus-visible:outline-2 focus-visible:outline-solid foc
 
 const enabledEntries = (content: HTMLElement | null) => Array.from(content?.querySelectorAll<HTMLElement>(ENTRY) ?? []);
 
+/** Focuses the first candidate that takes the focus (a hidden entry does not), or the menu itself. */
+function focusFirstOf(candidates: HTMLElement[], content: HTMLElement | null) {
+  const focused = candidates.some((entry) => { entry.focus(); return document.activeElement === entry; });
+  if (!focused) content?.focus();
+}
+
 /** Focuses the first or last enabled entry, or the menu itself when it has none. */
 function focusEntry(content: HTMLElement | null, position: EntryPosition) {
-  (enabledEntries(content).at(position === 'first' ? 0 : -1) ?? content)?.focus();
+  const entries = enabledEntries(content);
+  focusFirstOf(position === 'first' ? entries : entries.reverse(), content);
 }
 
 /** A key pressed in another modal dialog (one opened while the menu stays open) belongs to that dialog. */
@@ -132,11 +140,17 @@ function DropdownMenuTrigger({ children, asChild, ...props }: DropdownMenuTrigge
     props.onClick?.(e);
   };
 
-  // Enter and Space are the native click of the button.
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     child?.props.onKeyDown?.(e);
     props.onKeyDown?.(e);
-    if (e.defaultPrevented || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+    if (e.defaultPrevented) return;
+    if ((e.key === 'Enter' || e.key === ' ') && !e.currentTarget.matches('button, a[href]')) {
+      // Enter and Space are the native click of a button; another focusable child gets it here.
+      e.preventDefault();
+      if (!e.repeat) e.currentTarget.click();
+      return;
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     e.preventDefault();
     const position = e.key === 'ArrowDown' ? 'first' : 'last';
     if (open) { focusEntry(contentRef.current, position); return; }
@@ -251,9 +265,13 @@ function DropdownMenuContent({
     event.preventDefault();
     const entries = enabledEntries(content);
     const index = entries.findIndex((entry) => entry.contains(document.activeElement));
-    const next = event.key === 'ArrowDown' ? entries[index + 1] : event.key === 'ArrowUp' ? entries[index - 1] : undefined;
-    if (next) next.focus();
-    else focusEntry(content, event.key === 'ArrowDown' || event.key === 'Home' ? 'first' : 'last');
+    if (event.key === 'Home' || event.key === 'End' || index < 0) {
+      focusEntry(content, event.key === 'Home' || event.key === 'ArrowDown' ? 'first' : 'last');
+      return;
+    }
+    // The other entries in the order the key meets them, around the ends of the menu.
+    const following = [...entries.slice(index + 1), ...entries.slice(0, index)];
+    focusFirstOf(event.key === 'ArrowDown' ? following : following.reverse(), entries[index]);
   };
 
   return (
