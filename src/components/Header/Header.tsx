@@ -180,6 +180,7 @@ export const Header = ({
   // MAIR-834: the menu item hands focus back to the account trigger before the confirmation opens,
   // so the dialog restores focus there on Annuler, the close button or Échap.
   const accountTriggerRef = React.useRef<HTMLButtonElement>(null);
+  const accountId = React.useId();
   const [logoutOpen, setLogoutOpen] = React.useState(false);
   const [loggingOut, setLoggingOut] = React.useState(false);
   const requestLogout = () => {
@@ -285,11 +286,13 @@ export const Header = ({
           <DropdownMenuContent
             align="end"
             sideOffset={6}
+            // MAIR-1506: the arrow keys only stop on the entries; the account is read when the menu opens.
+            aria-describedby={accountId}
             // MAIR-1377: the artifact's account menu (`.menu`): 220 px, radius 10, 6 px of padding, the e-mail as label,
             // « Mon profil », « Paramètres », then « Se déconnecter » after a rule, 36 px entries.
             className="!w-[260px] !min-w-[220px] !rounded-[10px] !border-[var(--mairie-border)] bg-[var(--mairie-surface)] !p-1.5 shadow-[var(--mairie-shadow-pop)]"
           >
-            <div data-header-account className="px-2.5 pb-1 pt-1.5 text-xs font-semibold text-[var(--mairie-muted)]">
+            <div id={accountId} data-header-account className="px-2.5 pb-1 pt-1.5 text-xs font-semibold text-[var(--mairie-muted)]">
               <span className="block break-all">{displayEmail || displayName}</span>
               {displayService && <span className="mt-0.5 block break-words font-normal">{displayService}</span>}
             </div>

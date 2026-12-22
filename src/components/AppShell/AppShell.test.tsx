@@ -69,7 +69,7 @@ describe('AppShell', () => {
     expect(onNavigate).toHaveBeenCalledWith('/projects', 'projects');
 
     fireEvent.click(screen.getByRole('button', { name: /Marie Martin/ }));
-    fireEvent.click(screen.getByRole('link', { name: 'Mon profil' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Mon profil' }));
     expect(onNavigate).toHaveBeenCalledWith('/settings', 'settings');
   });
 
@@ -139,7 +139,7 @@ describe('AppShell', () => {
     render(<AppShell user={user} hrefs={{ profile: 'javascript:alert(1)', settings: '/settings' }}><p>Contenu</p></AppShell>);
 
     fireEvent.click(screen.getByRole('button', { name: /Marie Martin/ }));
-    expect(screen.getByRole('link', { name: 'Mon profil' })).toHaveAttribute('href', '/settings');
+    expect(screen.getByRole('menuitem', { name: 'Mon profil' })).toHaveAttribute('href', '/settings');
   });
 
   it('opens and closes the mobile drawer without a second navigation implementation', () => {
