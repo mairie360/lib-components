@@ -175,6 +175,11 @@ describe('MAIR-1506 menu au clavier', () => {
     await user.keyboard('{End}{Enter}'); expect(onArchive).toHaveBeenCalledTimes(1); expect(trigger()).toHaveFocus();
   });
 
+  it('RGAA 11.6: only a named wrapper is a group', () => {
+    render(<DropdownMenu open><DropdownMenuContent><DropdownMenuGroup><DropdownMenuItem>Un</DropdownMenuItem></DropdownMenuGroup><DropdownMenuRadioGroup aria-label="Vue" value="a"><DropdownMenuRadioItem value="a">Liste</DropdownMenuRadioItem></DropdownMenuRadioGroup><DropdownMenuSub><DropdownMenuSubContent>Plus</DropdownMenuSubContent></DropdownMenuSub></DropdownMenuContent></DropdownMenu>);
+    expect(screen.getAllByRole('group')).toEqual([screen.getByRole('group', { name: 'Vue' })]);
+  });
+
   it('a sub trigger with an action is an entry, disabled or not', async () => {
     const user = userEvent.setup(); const onMore = jest.fn();
     const menu = (disabled: boolean) => <DropdownMenu open><DropdownMenuContent><DropdownMenuSub><DropdownMenuSubTrigger disabled={disabled} onClick={onMore}>Plus</DropdownMenuSubTrigger></DropdownMenuSub></DropdownMenuContent></DropdownMenu>;

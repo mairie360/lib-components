@@ -51,6 +51,9 @@ function belongsToOtherDialog(target: EventTarget | null, content: HTMLElement |
   return Boolean(owner && owner !== content?.closest(DIALOG));
 }
 
+/** A group needs a name (RGAA 11.6): without one from the caller the wrapper stays a plain `div`. */
+const groupRole = (props: React.AriaAttributes) => (props['aria-label'] || props['aria-labelledby'] ? 'group' : undefined);
+
 type KeyHandler = React.KeyboardEventHandler<HTMLElement> | undefined;
 
 /** Enter and Space click the entry, after the caller's own handlers and only where the browser does not do it itself. */
@@ -413,7 +416,7 @@ type DropdownMenuGroupProps = React.HTMLAttributes<HTMLDivElement>;
 
 function DropdownMenuGroup({ children, ...props }: DropdownMenuGroupProps) {
   return (
-    <div role="group" data-slot="dropdown-menu-group" {...props} {...componentMarker('DropdownMenuGroup', props)}>
+    <div role={groupRole(props)} data-slot="dropdown-menu-group" {...props} {...componentMarker('DropdownMenuGroup', props)}>
       {children}
     </div>
   );
@@ -506,7 +509,7 @@ function DropdownMenuRadioGroup({
 }: DropdownMenuRadioGroupProps) {
   return (
     <DropdownMenuRadioContext.Provider value={{ value, onValueChange }}>
-      <div role="group" data-slot="dropdown-menu-radio-group" {...props} {...componentMarker('DropdownMenuRadioGroup', props)}>
+      <div role={groupRole(props)} data-slot="dropdown-menu-radio-group" {...props} {...componentMarker('DropdownMenuRadioGroup', props)}>
         {children}
       </div>
     </DropdownMenuRadioContext.Provider>
@@ -637,7 +640,7 @@ function DropdownMenuSubContent({
 }: DropdownMenuSubContentProps) {
   return (
     <div
-      role="group"
+      role={groupRole(props)}
       data-slot="dropdown-menu-sub-content"
       className={`z-50 min-w-[8rem] overflow-hidden rounded-md border border-[var(--mairie-border)] bg-[var(--mairie-surface)] p-1 shadow-lg ${className}`}
       {...props} {...componentMarker('DropdownMenuSubContent', props)}
