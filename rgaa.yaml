@@ -144,27 +144,26 @@ states:
     description: Menu opened from its trigger
     story: components-dropdownmenu-dropdownmenu--default
     steps:
-      # No role="menu" on the opened menu yet (MAIR-473): wait for its first item.
       - click: { role: button }
-      - wait_for: { text: Option 1, exact: true }
+      - wait_for: { role: menu }
   - id: dropdownmenu-dropdownmenu--with-label
     description: Menu with a label, opened
     story: components-dropdownmenu-dropdownmenu--with-label
     steps:
       - click: { role: button, name: Actions }
-      - wait_for: { text: Mon Menu, exact: true }
+      - wait_for: { role: menu }
   - id: dropdownmenu-dropdownmenu--with-delete-action
     description: Menu with a delete action, opened (never clicked)
     story: components-dropdownmenu-dropdownmenu--with-delete-action
     steps:
       - click: { role: button, name: Options }
-      - wait_for: { text: Voir les détails, exact: true }
+      - wait_for: { role: menu }
   - id: dropdownmenu-dropdownmenu--with-icons
     description: Menu with icons, opened
     story: components-dropdownmenu-dropdownmenu--with-icons
     steps:
       - click: { role: button, name: Menu avec icônes }
-      - wait_for: { text: 📁 Nouveau dossier, exact: true }
+      - wait_for: { role: menu }
   # Components/Feedback/Alert
   - id: feedback-alert--default
     story: components-feedback-alert--default
@@ -201,6 +200,12 @@ states:
     story: components-header-header--admin
   - id: header-header--standard-user
     story: components-header-header--standard-user
+  - id: header-header--account-menu
+    description: Account menu opened from the user button (MAIR-1506)
+    story: components-header-header--standard-user
+    steps:
+      - click: { role: button, name: Alice Dupont }
+      - wait_for: { role: menuitem, name: Se déconnecter }
   # Components/Primitives/Icon & Logo
   - id: primitives-icon-logo--icon-sizes
     story: components-primitives-icon-logo--icon-sizes
@@ -334,7 +339,7 @@ states:
     story: components-dropdownmenu-dropdownmenu--all-parts
     steps:
       - click: { role: button, name: Affichage }
-      - wait_for: { text: Plus d’actions, exact: true }
+      - wait_for: { role: menu }
   - id: buttons-button--icon-button-presets
     story: components-buttons-button--icon-button-presets
   - id: display-gantt--project-planning

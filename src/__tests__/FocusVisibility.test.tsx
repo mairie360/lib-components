@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { compile } from 'tailwindcss';
 import postcss from 'postcss';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '../components/Select';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/DropdownMenu';
 
 async function focusIndicator(element: HTMLElement) {
   const compiler = await compile('@tailwind utilities;');
@@ -25,4 +26,11 @@ it('emits a visible local keyboard focus indicator for a selected list option', 
   await user.tab(); await user.keyboard('{Enter}{ArrowDown}');
   const option = screen.getByRole('option', { name: 'Budget' }); expect(option).toHaveFocus();
   expect(await focusIndicator(option)).toBe(true);
+});
+
+it('MAIR-1506 emits a visible local keyboard focus indicator for a menu entry', async () => {
+  const user = userEvent.setup(); render(<DropdownMenu><DropdownMenuTrigger>Compte</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>Paramètres</DropdownMenuItem></DropdownMenuContent></DropdownMenu>);
+  await user.tab(); await user.keyboard('{Enter}');
+  const entry = screen.getByRole('menuitem', { name: 'Paramètres' }); expect(entry).toHaveFocus();
+  expect(await focusIndicator(entry)).toBe(true);
 });

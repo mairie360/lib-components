@@ -1,4 +1,5 @@
 import { act, render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { Header, notificationsLabel } from './Header';
 import '@testing-library/jest-dom';
@@ -113,7 +114,7 @@ describe('Header component', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Admin Système/ }));
 
-    expect(screen.getByRole('link', { name: /Mon profil/ })).toHaveAttribute('href', '/profil');
+    expect(screen.getByRole('menuitem', { name: /Mon profil/ })).toHaveAttribute('href', '/profil');
   });
 
   it('calls onLogout at once when the confirmation is turned off', () => {
@@ -176,6 +177,49 @@ describe('Header component', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }));
       await act(async () => { finish(); });
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+  });
+
+  // MAIR-1506: « Paramètres » and « Se déconnecter » could not be reached from the keyboard.
+  describe('account menu from the keyboard (MAIR-1506)', () => {
+    const openMenu = async (props: Partial<React.ComponentProps<typeof Header>>) => {
+      const user = userEvent.setup();
+      const view = render(<Header user={adminUser} profileHref="/profil" onPageChange={jest.fn()} onLogout={jest.fn()} {...props} />);
+      const trigger = screen.getByRole('button', { name: /Admin Système/ });
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      trigger.focus(); await user.keyboard('{Enter}');
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      return { ...view, user, trigger };
+    };
+
+    it('opens on « Mon profil », announces the account and reaches « Paramètres »', async () => {
+      const onPageChange = jest.fn();
+      const { user, trigger, container } = await openMenu({ onPageChange });
+      expect(screen.getByRole('menu', { name: /Admin Système/ })).toHaveAccessibleDescription('admin@mairie360.fr');
+      expect(screen.getByRole('menuitem', { name: 'Mon profil' })).toHaveFocus();
+      expect((await axe(container)).violations).toEqual([]);
+      await user.keyboard('{ArrowDown}'); expect(screen.getByRole('menuitem', { name: 'Paramètres' })).toHaveFocus();
+      await user.keyboard('{Enter}');
+      expect(onPageChange).toHaveBeenCalledTimes(1); expect(onPageChange).toHaveBeenCalledWith('settings');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument(); expect(trigger).toHaveFocus();
+    });
+
+    it('signs out: « Se déconnecter », confirmation on Annuler, Escape back on the account button, then confirms', async () => {
+      const onLogout = jest.fn();
+      const { user, trigger } = await openMenu({ onLogout });
+      await user.keyboard('{End}{Enter}');
+      expect(screen.getByRole('alertdialog', { name: 'Se déconnecter ?' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Annuler' })).toHaveFocus(); expect(onLogout).not.toHaveBeenCalled();
+      await user.keyboard('{Escape}'); expect(trigger).toHaveFocus();
+      await user.keyboard('{Enter}{End} ');
+      screen.getByRole('button', { name: 'Se déconnecter' }).focus(); await user.keyboard('{Enter}');
+      expect(onLogout).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes with Escape and gives the focus back to the account button', async () => {
+      const { user, trigger } = await openMenu({});
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument(); expect(trigger).toHaveFocus();
     });
   });
 
