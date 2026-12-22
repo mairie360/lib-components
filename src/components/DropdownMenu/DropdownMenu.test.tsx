@@ -198,6 +198,20 @@ describe('MAIR-1506 menu au clavier', () => {
     expect(onOpenChange.mock.calls).toEqual([[true]]); expect(item('Un')).toHaveFocus();
   });
 
+  it.each(['{Enter}', ' '])('%p opens the menu once from a link', async (key) => {
+    const user = userEvent.setup(); const onOpenChange = jest.fn();
+    render(<DropdownMenu onOpenChange={onOpenChange}><DropdownMenuTrigger asChild><a href="#compte">Compte</a></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>Un</DropdownMenuItem></DropdownMenuContent></DropdownMenu>);
+    await user.tab(); await user.keyboard(key);
+    expect(onOpenChange.mock.calls).toEqual([[true]]); expect(item('Un')).toHaveFocus();
+  });
+
+  it('keeps the focus where the handler of an entry sends it', async () => {
+    const user = userEvent.setup();
+    render(<DropdownMenu><DropdownMenuTrigger>Compte</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem>Un</DropdownMenuItem><DropdownMenuItem onFocus={() => screen.getByRole('textbox').focus()}>Deux<input aria-label="Filtre" /></DropdownMenuItem><DropdownMenuItem>Trois</DropdownMenuItem></DropdownMenuContent></DropdownMenu>);
+    await user.tab(); await user.keyboard('{Enter}{Home}'); expect(item('Un')).toHaveFocus();
+    await user.keyboard('{ArrowDown}'); expect(screen.getByRole('textbox')).toHaveFocus();
+  });
+
   it('RGAA 11.6: only a named wrapper is a group', () => {
     render(<DropdownMenu open><DropdownMenuContent><DropdownMenuGroup><DropdownMenuItem>Un</DropdownMenuItem></DropdownMenuGroup><DropdownMenuRadioGroup aria-label="Vue" value="a"><DropdownMenuRadioItem value="a">Liste</DropdownMenuRadioItem></DropdownMenuRadioGroup><DropdownMenuSub><DropdownMenuSubContent>Plus</DropdownMenuSubContent></DropdownMenuSub></DropdownMenuContent></DropdownMenu>);
     expect(screen.getAllByRole('group')).toEqual([screen.getByRole('group', { name: 'Vue' })]);

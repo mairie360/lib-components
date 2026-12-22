@@ -47,7 +47,9 @@ const enabledEntries = (content: HTMLElement | null) => Array.from(content?.quer
 
 /** Focuses the first candidate that takes the focus (a hidden entry does not), or the menu itself. */
 function focusFirstOf(candidates: HTMLElement[], content: HTMLElement | null) {
-  const focused = candidates.some((entry) => { entry.focus(); return document.activeElement === entry; });
+  const before = document.activeElement;
+  // A focus that lands elsewhere was redirected by the entry's own handler: it is not overridden.
+  const focused = candidates.some((entry) => { entry.focus(); return document.activeElement === entry || document.activeElement !== before; });
   if (!focused) content?.focus();
 }
 
@@ -151,8 +153,8 @@ function DropdownMenuTrigger({ children, asChild, ...props }: DropdownMenuTrigge
     child?.props.onKeyDown?.(e);
     props.onKeyDown?.(e);
     if (e.defaultPrevented) return;
-    if ((e.key === 'Enter' || e.key === ' ') && !e.currentTarget.matches('button, a[href]')) {
-      // Enter and Space are the native click of a button; another focusable child gets it here.
+    if ((e.key === 'Enter' || e.key === ' ') && !e.currentTarget.matches(e.key === 'Enter' ? 'button, a[href]' : 'button')) {
+      // Enter and Space are the native click of a button, Enter alone that of a link; the rest is done here.
       e.preventDefault();
       if (!e.repeat) e.currentTarget.click();
       return;
