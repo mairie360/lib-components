@@ -8,6 +8,7 @@ import { Icon } from '../Icon';
 import { StepProgress, type StepProgressStep } from '../StepProgress';
 import { Help, ModalTitle } from '../Text';
 import { componentMarker, withoutMarker } from '../component-marker';
+import { trapFocus } from '../trapped-focus';
 import { useCssProperties } from '../use-css-properties';
 
 export interface ModalProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
@@ -95,8 +96,8 @@ export function useDialogFocus(open: boolean, panel: React.RefObject<HTMLElement
       if (!ownKey(event) || event.key !== 'Tab') return;
       const items = focusables(); if (items.length === 0) { event.preventDefault(); return; }
       const first = items[0]; const last = items[items.length - 1];
-      if (event.shiftKey && (doc.activeElement === first || !node.contains(doc.activeElement))) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && doc.activeElement === last) { event.preventDefault(); first.focus(); }
+      if (event.shiftKey && (doc.activeElement === first || !node.contains(doc.activeElement))) trapFocus(event, last);
+      else if (!event.shiftKey && doc.activeElement === last) trapFocus(event, first);
     };
     node.addEventListener('keydown', keydown);
     const view = doc.defaultView ?? window;

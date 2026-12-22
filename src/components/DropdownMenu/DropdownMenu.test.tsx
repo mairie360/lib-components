@@ -211,12 +211,29 @@ describe('MAIR-1506 menu au clavier', () => {
     rerender(menu(true)); await user.keyboard('{Enter}'); fireEvent.click(item('Plus')); expect(onMore).toHaveBeenCalledTimes(1);
   });
 
-  it('Tab in a Modal closes the menu and stays in the window; keys typed in a dialog above the menu are left alone', async () => {
+  const inModal = (menu: React.ReactNode) => <Modal open title="Fiche" onClose={() => undefined}>{menu}</Modal>;
+
+  it.each(['{Tab}', '{Shift>}{Tab}{/Shift}'])('%p on the last control of a Modal closes the menu and goes back to its trigger', async (key) => {
     const user = userEvent.setup();
-    render(<Modal open title="Fiche" onClose={() => undefined}><DropdownMenu><DropdownMenuTrigger>Compte</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem asChild><button>Archiver</button></DropdownMenuItem></DropdownMenuContent></DropdownMenu></Modal>);
+    render(inModal(<DropdownMenu><DropdownMenuTrigger>Compte</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem asChild><button>Archiver</button></DropdownMenuItem></DropdownMenuContent></DropdownMenu>));
     trigger().focus(); await user.keyboard('{Enter}'); expect(item('Archiver')).toHaveFocus();
-    await user.tab();
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument(); expect(screen.getByRole('dialog', { name: 'Fiche' })).toContainElement(document.activeElement as HTMLElement);
+    await user.keyboard(key);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument(); expect(trigger()).toHaveFocus();
+  });
+
+  it('in a Modal, does not undo the focus move a caller makes on Tab', async () => {
+    const user = userEvent.setup();
+    render(inModal(<><button>Ailleurs</button><DropdownMenu><DropdownMenuTrigger>Compte</DropdownMenuTrigger><DropdownMenuContent>
+      <DropdownMenuItem asChild><button onKeyDown={(event) => { if (event.key === 'Tab') { event.preventDefault(); screen.getByText('Ailleurs').focus(); } }}>Archiver</button></DropdownMenuItem></DropdownMenuContent></DropdownMenu></>));
+    trigger().focus(); await user.keyboard('{Enter}{Tab}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument(); expect(screen.getByRole('button', { name: 'Ailleurs' })).toHaveFocus();
+  });
+
+  it('leaves the focus in the Modal when the trigger of the menu is outside it', async () => {
+    const user = userEvent.setup();
+    render(<DropdownMenu open><DropdownMenuTrigger>Compte</DropdownMenuTrigger>{inModal(<DropdownMenuContent><DropdownMenuItem asChild><button>Archiver</button></DropdownMenuItem></DropdownMenuContent>)}</DropdownMenu>);
+    item('Archiver').focus(); await user.keyboard('{Tab}');
+    expect(screen.getByRole('button', { name: 'Fermer la fenêtre' })).toHaveFocus();
   });
 
   it('leaves the keys of a field or of a dialog inside the menu to them', async () => {

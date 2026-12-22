@@ -1,5 +1,6 @@
 import React from "react";
 import { asChildMarker, componentMarker } from '../component-marker';
+import { isFocusTrapped } from '../trapped-focus';
 import { useCssProperties } from '../use-css-properties';
 
 /**
@@ -17,8 +18,11 @@ interface DropdownMenuContextValue {
   /** Id of the trigger, which names the menu; undefined for a menu opened by another control. */
   triggerId?: string;
   setTriggerId: (id: string | undefined) => void;
-  /** Gives the focus back to the trigger, unless it already went somewhere outside the menu. */
-  returnFocus: () => void;
+  /**
+   * Gives the focus back to the trigger, unless it already went somewhere outside the menu. `trapped`: the focus trap
+   * of a dialog moved it; it is then taken back when the trigger is in the same dialog as the menu.
+   */
+  returnFocus: (trapped?: boolean) => void;
 }
 
 type EntryPosition = 'first' | 'last';
@@ -98,10 +102,13 @@ function DropdownMenu({ children, open: controlledOpen, onOpenChange }: Dropdown
   const contentRef = React.useRef<HTMLDivElement>(null);
   const openAtRef = React.useRef<EntryPosition>('first');
   const [triggerId, setTriggerId] = React.useState<string>();
-  const returnFocus = React.useCallback(() => {
+  const returnFocus = React.useCallback((trapped = false) => {
     const active = document.activeElement;
-    if (active && active !== document.body && !contentRef.current?.contains(active)) return;
-    rootRef.current?.querySelector<HTMLElement>('[data-slot="dropdown-menu-trigger"]')?.focus();
+    const content = contentRef.current;
+    const trigger = rootRef.current?.querySelector<HTMLElement>('[data-slot="dropdown-menu-trigger"]');
+    const outside = active && active !== document.body && !content?.contains(active);
+    if (outside && !(trapped && trigger?.closest(DIALOG) === content?.closest(DIALOG))) return;
+    trigger?.focus();
   }, []);
 
   return (
@@ -251,8 +258,11 @@ function DropdownMenuContent({
     const target = event.target as HTMLElement;
     if (belongsToOtherDialog(target, content) || target.matches('input, select, textarea')) return;
     if (event.defaultPrevented) {
-      // The focus trap of a Modal around the menu already moved the focus.
-      if (event.key === 'Tab' && !content?.contains(document.activeElement)) setOpen(false);
+      // The focus trap of a Modal around the menu, or a caller, already moved the focus: only the former is taken back.
+      if (event.key === 'Tab' && !content?.contains(document.activeElement)) {
+        returnFocus(isFocusTrapped(event.nativeEvent));
+        setOpen(false);
+      }
       return;
     }
     if (event.key === 'Tab') {
