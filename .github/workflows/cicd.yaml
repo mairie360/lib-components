@@ -21,9 +21,9 @@ jobs:
       packages: write
       pages: write
       id-token: write
-    uses: mairie360/CICD/.github/workflows/front-libs-cicd.yml@55190ef8542ea27ba7f1fa5b75d8878ced0651d8 # v6.8.0
+    uses: mairie360/CICD/.github/workflows/front-libs-cicd.yml@ef99e8e12391b94f27be741f8365948d096286c2 # v6.8.1
     with:
-      cicd_version: "55190ef8542ea27ba7f1fa5b75d8878ced0651d8" # v6.8.0
+      cicd_version: "ef99e8e12391b94f27be741f8365948d096286c2" # v6.8.1
       # MAIR-1374: every exported component must be shown by a story. The complete rate measured on the
       # stories is 36.2 % (25 criteria invalidated, 12 not approved): the gate is a ratchet just under it,
       # raised as the failures are fixed (design first, then code), up to 100.
