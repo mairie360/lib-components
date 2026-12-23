@@ -66,13 +66,20 @@ describe('MAIR-1096 NotificationList', () => {
     expect(screen.getByRole('button', { name: 'Tout marquer comme lu' })).toBeDisabled();
   });
 
-  it('filters the unread rows and says when everything is read', async () => {
-    const user = userEvent.setup();
-    const { rerender } = render(<NotificationList items={items} now={now} />);
-    await user.click(screen.getByRole('radio', { name: 'Non lues (2)' }));
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
-    rerender(<NotificationList items={items.map(item => ({ ...item, read: true }))} now={now} />);
-    expect(screen.getByRole('region', { name: 'Tout est lu' })).toBeInTheDocument();
+  // MAIR-1513: a read notification is deleted (MAIR-1392), « Toutes » and « Non lues » always held the same rows.
+  it.each(['panel', 'page', 'drawer'] as const)('MAIR-1513 shows every row without a filter (%s)', variant => {
+    const { rerender } = render(<NotificationList items={items} now={now} variant={variant} onMarkRead={jest.fn()} />);
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByText(/^Non lues/)).toBeNull();
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    // The counter and « Tout marquer comme lu » stay.
+    expect(screen.getByRole('status', { name: '2 notifications non lues' })).toHaveTextContent('2');
+    expect(screen.getByRole('button', { name: 'Tout marquer comme lu' })).toBeEnabled();
+    // Read rows a front still holds stay listed: nothing hides them any more.
+    rerender(<NotificationList items={items.map(item => ({ ...item, read: true }))} now={now} variant={variant} />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.queryByText('Tout est lu')).toBeNull();
   });
 
   it('shows a limited number of rows, then more on demand', async () => {

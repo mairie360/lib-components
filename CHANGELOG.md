@@ -4,6 +4,10 @@ Versions published to GitHub Packages. The CI computes them from the conventiona
 (see « Version (MAIR-861) » in the README); this file says what each upgrade brings to a front.
 Dependency updates (Renovate) are left out.
 
+## 3.1.3 (patch, unreleased) — MAIR-1513
+
+- `NotificationList`: no « Toutes / Non lues » filter nor « Tout est lu » state any more. The fronts delete a notification once it is read (MAIR-1392), so both views held the same rows. No prop changes; the type `NotificationListFilter` stays exported but is deprecated. A front test that looks for the radio group « Filtrer les notifications » must drop it.
+
 ## 2.16.0 (minor, unreleased) — MAIR-1246 « Sortir le code dupliqué entre Login_Web_Service et Mairie360_Web_Service »
 
 Runtime the two fronts used to copy (audit and decisions: `docs/en/shared-front-runtime.md`, `docs/fr/socle-runtime-fronts.md`). Nothing changes for a front that does not adopt it.

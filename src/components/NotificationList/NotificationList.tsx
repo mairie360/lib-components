@@ -8,7 +8,6 @@ import { DataState } from '../DataState';
 import { Drawer } from '../Drawer';
 import { IconButton } from '../IconButton';
 import type { NotificationItem } from '../NotificationCenter';
-import { SegmentedControl } from '../SegmentedControl';
 import { Overline, PanelTitle } from '../Text';
 import { componentMarker, withoutMarker } from '../component-marker';
 import { NotificationListItem } from './components/NotificationListItem';
@@ -16,6 +15,7 @@ import { groupNotifications } from './notification-groups';
 
 export type NotificationListVariant = 'panel' | 'page' | 'drawer';
 export type NotificationListState = 'ready' | 'loading' | 'error' | 'unavailable';
+/** @deprecated MAIR-1513: the list has no filter any more. Kept so that an existing type import still compiles; remove it in the next major. */
 export type NotificationListFilter = 'all' | 'unread';
 
 export interface NotificationListProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
@@ -46,7 +46,8 @@ export interface NotificationListProps extends Omit<React.HTMLAttributes<HTMLEle
 /**
  * The standard list of notifications (MAIR-1096, Figma `NotificationList`): one look in the bell panel, on
  * the notifications page and in a drawer. Header with the unread Counter and « Tout marquer comme lu »,
- * Toutes / Non lues filter, groups Aujourd’hui / Hier / Plus tôt, loading / empty / error through DataState.
+ * groups Aujourd’hui / Hier / Plus tôt, loading / empty / error through DataState. No read / unread filter: the
+ * fronts delete a notification once it is read (MAIR-1392), so both views would hold the same rows (MAIR-1513).
  * The fronts only provide the data and the callbacks; the list is controlled (it never marks a row itself).
  */
 export function NotificationList({
@@ -54,16 +55,13 @@ export function NotificationList({
   className = '', style, ...props
 }: NotificationListProps) {
   const titleId = React.useId();
-  const [filter, setFilter] = React.useState<NotificationListFilter>('all');
   const step = limit && limit > 0 ? Math.trunc(limit) : Infinity;
-  // Pages shown beyond the first one; a filter change starts again from the first page.
+  // Pages shown, the first one included.
   const [pages, setPages] = React.useState(1);
   const shown = step * pages;
-  const changeFilter = (next: NotificationListFilter) => { setFilter(next); setPages(1); };
   const reference = now ?? new Date();
   const unread = items.filter(item => !item.read);
-  const filtered = filter === 'unread' ? unread : items;
-  const visible = filtered.slice(0, shown);
+  const visible = items.slice(0, shown);
   const groups = groupNotifications(visible, reference);
   const stateSize = variant === 'panel' ? 's' : 'm';
   const markAll = onMarkAllRead ?? (onMarkRead ? () => onMarkRead(unread.map(item => item.id)) : undefined);
@@ -73,7 +71,6 @@ export function NotificationList({
   else if (state === 'error') content = <DataState state="error" size={stateSize} title="Les notifications n’ont pas pu être chargées." onRetry={onRetry} />;
   else if (state === 'unavailable') content = <DataState state="unavailable" size={stateSize} title="Notifications indisponibles." onRetry={onRetry} />;
   else if (items.length === 0) content = <DataState state="empty" size={stateSize} title="Aucune notification" description="Vous serez prévenu ici des messages, tâches et réunions qui vous concernent." />;
-  else if (filtered.length === 0) content = <DataState state="empty" size={stateSize} title="Tout est lu" description="Aucune notification non lue." />;
   else content = (
     <>
       {groups.map(group => (
@@ -84,16 +81,16 @@ export function NotificationList({
           </ul>
         </div>
       ))}
-      {filtered.length > visible.length ? (
+      {items.length > visible.length ? (
         <div className="flex justify-center border-t border-[var(--mairie-border)] p-2">
-          <Button variant="ghost" tone="neutral" size="s" label={`Afficher plus (${filtered.length - visible.length})`} onClick={() => setPages(value => value + 1)} />
+          <Button variant="ghost" tone="neutral" size="s" label={`Afficher plus (${items.length - visible.length})`} onClick={() => setPages(value => value + 1)} />
         </div>
       ) : null}
     </>
   );
 
   const toolbar = (
-    <div className={`flex flex-col gap-[var(--mairie-space-s)] ${variant === 'drawer' ? 'p-[0_0_var(--mairie-space-s)]' : 'p-[var(--mairie-space-m)_var(--mairie-space-m)_var(--mairie-space-s)]'}`}>
+    <div className={variant === 'drawer' ? 'p-[0_0_var(--mairie-space-s)]' : 'p-[var(--mairie-space-m)_var(--mairie-space-m)_var(--mairie-space-s)]'}>
       <div className="flex items-center gap-[var(--mairie-space-s)]">
         {variant === 'drawer' ? null : <PanelTitle id={titleId} as="h2" className="m-0">{title}</PanelTitle>}
         <Counter value={unread.length} max={99} label={`${unread.length} notification${unread.length > 1 ? 's' : ''} non lue${unread.length > 1 ? 's' : ''}`} />
@@ -101,10 +98,6 @@ export function NotificationList({
         {markAll ? <Button variant="link" size="s" label="Tout marquer comme lu" disabled={state !== 'ready' || unread.length === 0} onClick={markAll} /> : null}
         {variant === 'panel' && onClose ? <IconButton preset="close" size="s" label="Fermer les notifications" onClick={onClose} /> : null}
       </div>
-      {state === 'ready' && items.length > 0 ? (
-        <SegmentedControl<NotificationListFilter> label="Filtrer les notifications" size="s" className="self-start" value={filter} onChange={changeFilter}
-          options={[{ key: 'all', label: 'Toutes' }, { key: 'unread', label: unread.length ? `Non lues (${unread.length})` : 'Non lues' }]} />
-      ) : null}
     </div>
   );
   const body = <div data-notification-list-body className={`border-t border-[var(--mairie-border)] ${variant === 'drawer' ? '' : 'min-h-0 flex-1 overflow-y-auto'}`.trim()}>{content}</div>;
