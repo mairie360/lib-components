@@ -35,10 +35,10 @@ export const Loading: Story = { args: { state: 'loading' } };
 export const Empty: Story = { args: { items: [], variant: 'page' } };
 export const Failure: Story = { args: { state: 'error' } };
 
-/** Marks rows read as the front would: click a row, « Marquer comme lu » or « Tout marquer comme lu ». */
+/** Drops the read rows as the fronts do (a read notification is deleted, MAIR-1392): click a row, « Marquer comme lu » or « Tout marquer comme lu ». */
 function Live() {
   const [list, setList] = React.useState(items);
-  const markRead = (ids: string[]) => setList(current => current.map(item => (ids.includes(item.id) ? { ...item, read: true } : item)));
+  const markRead = (ids: string[]) => setList(current => current.filter(item => !ids.includes(item.id)));
   return <NotificationList items={list} now={now} variant="page" onMarkRead={markRead} onNavigate={() => undefined} />;
 }
 export const Interactive: Story = { render: () => <Live /> };
